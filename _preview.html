@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>preview</title>
+<style>html,body{margin:0;background:#ddd;display:flex;justify-content:center;align-items:flex-start}
+iframe{border:0;background:#fff;box-shadow:0 0 12px rgba(0,0,0,.25)}</style></head>
+<body>
+<script>
+var p = new URLSearchParams(location.search);
+var w = parseInt(p.get('w')||'390',10), h = parseInt(p.get('h')||'844',10);
+var f = document.createElement('iframe');
+f.width = w; f.height = h; f.src = '/?v=m'+(p.get('hash')||'');
+document.body.appendChild(f);
+</script>
+</body></html>
