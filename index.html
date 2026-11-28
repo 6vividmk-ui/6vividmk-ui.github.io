@@ -100,13 +100,13 @@ a{color:inherit;text-decoration:none}
 }
 
 /* ---------------- notice ---------------- */
-.notice{display:flex;align-items:center;gap:14px;margin:0;padding:15px 20px;border-radius:0;background:#fff;border-bottom:1px solid var(--line)}
+.notice{display:flex;align-items:center;gap:12px;margin:0;padding:14px 18px;border-radius:0;background:#fff;border-bottom:1px solid var(--line)}
 .notice .ni{width:30px;height:30px;flex:none;border-radius:50%;border:1px solid var(--line);background:#fff;display:grid;place-items:center;color:#3a3a3a}
 .notice .ni svg{width:15px;height:15px;stroke-width:1.4}
 .notice .nb{flex:1;min-width:0}
 .notice .nt{display:block;font-size:11.5px;font-weight:500;letter-spacing:.01em}
-.notice .nd{display:block;font-size:10px;color:var(--muted);margin-top:3px;line-height:1.6;font-weight:300}
-.notice .na{flex:none;font-size:9px;font-weight:700;letter-spacing:.14em;color:var(--kakao);background:var(--kakao-bg);border-radius:0;padding:8px 11px;padding-left:calc(11px + .14em)}
+.notice .nd{display:block;font-size:9.5px;color:var(--muted);margin-top:3px;line-height:1.6;font-weight:300}
+.notice .na{flex:none;white-space:nowrap;font-size:9px;font-weight:700;letter-spacing:.14em;color:var(--kakao);background:var(--kakao-bg);border-radius:0;padding:8px 11px;padding-left:calc(11px + .14em)}
 @media(min-width:900px){
   .notice{margin:0 auto;max-width:1240px;padding:18px 40px;border-bottom:1px solid var(--line);border-top:1px solid var(--line-soft);margin-top:0}
 }
@@ -259,8 +259,9 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
   .d-body{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);max-width:1240px;margin:0 auto;width:100%;padding:32px 40px 120px;gap:0 56px;align-items:start}
   .gal{grid-column:1;overflow:hidden;align-self:start}
   .gal-track figure{aspect-ratio:4/5;max-height:78vh}
-  .d-info{grid-column:2;padding:10px 0 4px}
-  .d-note{grid-column:2}
+  .d-info{padding:10px 0 4px}
+  .d-side{grid-column:2;grid-row:1;min-width:0;align-self:start}
+  .d-note{margin-top:28px}
   .d-gallery-head{grid-column:1/-1;margin-top:44px;padding-left:0;padding-right:0}
   .d-stack{grid-column:1/-1}
   .d-stack img{max-width:900px;margin:0 auto}
@@ -878,6 +879,7 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
         '</div>'+
         '<div class="gdots" id="gdots"></div>'+
       '</div>'+
+      '<div class="d-side">'+
       '<div class="d-info">'+
         '<div class="d-brand">'+esc(p.b||'')+'</div>'+
         '<h1 class="d-name">'+esc(p.n)+'</h1>'+
@@ -889,6 +891,7 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
         '<b>상품사진 + 카톡 문의</b><br>'+
         '아래 버튼을 누르면 <b>보고 계신 상품 사진</b>을 저장하거나 공유할 수 있고, 상품명이 복사되며 카카오톡 상담창이 열립니다.<br>'+
         '복사된 상품명을 그대로 붙여넣고 <b>사진을 함께 보내주시면</b> 재고·사이즈·가격을 빠르게 안내해 드립니다.'+
+      '</div>'+
       '</div>'+
       '<div class="d-gallery-head"><h3>DETAIL</h3><span>상품컷 + 모델컷 전체 '+imgs.length+'컷</span></div>'+
       '<div class="d-stack">'+imgs.map(function(u,i){
