@@ -522,7 +522,12 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   function thumb(u){ return u + '?imageView2/2/w/500/format/jpg'; }
   function big(u){ return u + '?imageView2/2/w/1200/format/jpg'; }
   function mid(u){ return u + '?imageView2/2/w/800/format/jpg'; }
-  function fetchJSON(u){ return fetch(u).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); }
+  var DATA_V = '';
+  function fetchJSON(u){
+    var sep = u.indexOf('?') >= 0 ? '&' : '?';
+    var url = DATA_V ? (u + sep + 'v=' + encodeURIComponent(DATA_V)) : u;
+    return fetch(url).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); });
+  }
 
   /* ---------------- 찜 ---------------- */
   var WKEY = 'vivid_wish_v1';
@@ -558,7 +563,10 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
 
   /* ---------------- boot ---------------- */
   loadWish();
-  fetchJSON('data/meta.json').then(function(m){
+  fetch('data/meta.json?t=' + Date.now(), { cache: 'no-store' })
+    .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function(m){
+    DATA_V = m.updated || String(Date.now());
     META = m;
     m.categories.forEach(function(c){ CATS[c.slug] = c; });
     m.groups.forEach(function(g){ GRP[g.key] = g; });
