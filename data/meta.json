@@ -1,5 +1,5 @@
 {
-"updated": "2026-11-28T19:57:58Z",
+"updated": "2026-11-28T20:00:46Z",
 "total": 34576,
 "categories": [
 {
@@ -556,9 +556,10 @@
 {
 "key": "watch",
 "label": "시계·주얼리",
-"count": 421,
-"chunks": 2,
+"count": 1016,
+"chunks": 3,
 "cats": [
+"jewelry",
 "watch"
 ]
 },
