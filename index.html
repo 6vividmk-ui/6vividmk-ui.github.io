@@ -378,7 +378,9 @@ footer .notice{font-size:10.5px;color:#a29889;margin-top:14px;line-height:1.7}
     if(p.s === 'bag'){
       meta = p.z ? '<span>'+esc(p.z)+'</span>' : '';
     } else {
-      meta = '<span class="p-cat">'+esc(p.c)+'</span>' + (p.z ? '<span class="dot"></span><span>'+esc(p.z)+'</span>' : '');
+      var dupCat = p.n.indexOf(p.c) >= 0;
+      meta = (dupCat ? '' : '<span class="p-cat">'+esc(p.c)+'</span>') +
+             (p.z ? (dupCat ? '' : '<span class="dot"></span>') + '<span>'+esc(p.z)+'</span>' : '');
     }
     return '<button class="card" data-id="'+esc(p.i)+'" style="animation-delay:'+Math.min(i*12,180)+'ms">'+
       '<div class="thumb">'+
@@ -388,7 +390,7 @@ footer .notice{font-size:10.5px;color:#a29889;margin-top:14px;line-height:1.7}
       '</div>'+
       '<div class="card-body">'+
         '<p class="p-name">'+esc(p.n)+'</p>'+
-        '<div class="p-meta">'+meta+'</div>'+
+        (meta ? '<div class="p-meta">'+meta+'</div>' : '')+
       '</div>'+
     '</button>';
   }
