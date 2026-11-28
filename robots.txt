@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://6vividmk-ui.github.io/sitemap.xml

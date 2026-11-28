@@ -7,10 +7,54 @@
 <meta name="theme-color" content="#ffffff">
 <title>VIVID 비비드 | 셀렉티드 럭셔리 쇼룸</title>
 <meta name="description" content="비비드 셀렉티드 쇼룸 — 샤넬·루이비통·에르메스 등 럭셔리 가방, 의류, 신발, 주얼리 큐레이션. 상품 사진은 카카오톡으로 문의하세요.">
+<!-- ===== VIVID SEO block : index.html <head> 안, <meta name="description"> 바로 다음에 붙입니다 ===== -->
+<link rel="canonical" href="https://6vividmk-ui.github.io/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="VIVID 비비드">
+<meta property="og:title" content="VIVID 비비드 | 셀렉티드 럭셔리 쇼룸">
+<meta property="og:description" content="비비드 셀렉티드 쇼룸 — 샤넬·에르메스·루이비통·디올 등 럭셔리 브랜드의 가방·의류·신발·주얼리를 큐레이션해 실물 사진으로 소개합니다. 상품 문의는 카카오톡으로 받습니다.">
+<meta property="og:url" content="https://6vividmk-ui.github.io/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="VIVID 비비드 | 셀렉티드 럭셔리 쇼룸">
+<meta name="twitter:description" content="비비드 셀렉티드 쇼룸 — 샤넬·에르메스·루이비통·디올 등 럭셔리 브랜드의 가방·의류·신발·주얼리를 큐레이션해 실물 사진으로 소개합니다. 상품 문의는 카카오톡으로 받습니다.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://6vividmk-ui.github.io/#website",
+      "url": "https://6vividmk-ui.github.io/",
+      "name": "VIVID 비비드",
+      "alternateName": "비비드 셀렉티드 쇼룸",
+      "description": "샤넬·에르메스·루이비통·디올 등 럭셔리 브랜드의 가방·의류·신발·주얼리를 큐레이션해 실물 사진으로 소개하는 한국어 셀렉티드 쇼룸입니다.",
+      "inLanguage": "ko-KR",
+      "publisher": { "@id": "https://6vividmk-ui.github.io/#store" }
+    },
+    {
+      "@type": "OnlineStore",
+      "@id": "https://6vividmk-ui.github.io/#store",
+      "name": "VIVID 비비드",
+      "alternateName": "비비드 셀렉티드 쇼룸",
+      "url": "https://6vividmk-ui.github.io/",
+      "description": "럭셔리 브랜드 가방·의류·신발·주얼리 셀렉티드 쇼룸. 상품별 재고·사이즈·가격은 카카오톡으로 문의받고, 입고 전 실물 검수 후 발송합니다.",
+      "inLanguage": "ko-KR",
+      "areaServed": { "@type": "Country", "name": "대한민국" },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer service",
+        "url": "http://qr.kakao.com/talk/.0GsQJDoHxz7QwpxVW4RUowJHHE-",
+        "availableLanguage": ["ko"]
+      }
+    }
+  ]
+}
+</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23ffffff'/><text x='50' y='68' font-family='Georgia' font-size='58' fill='%23121212' text-anchor='middle'>V</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://xcimg.szwego.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@400&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -273,9 +317,63 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,14px);z-index:200;background:rgba(12,12,12,.92);color:#fff;
   font-size:11px;letter-spacing:.04em;padding:12px 18px;border-radius:0;opacity:0;pointer-events:none;transition:.26s;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ---------------- mondayoff 톤: 상단 공지 띠 / 카테고리 메뉴 / TODAY UPDATE / 플로팅 카톡 ---------------- */
+.topnote{display:flex;align-items:center;justify-content:center;gap:9px;padding:9px 14px;background:#121212;color:#fff;
+  font-size:10.5px;letter-spacing:.02em;line-height:1.4;text-align:center}
+.topnote .tn-dot{width:4px;height:4px;border-radius:50%;background:var(--kakao-bg);flex:none}
+.topnote .tn-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:74vw;font-weight:300}
+.topnote .tn-a{flex:none;color:var(--kakao-bg);font-weight:700;font-size:10px;letter-spacing:.08em}
+.catmenu{display:flex;gap:20px;justify-content:center;align-items:center;padding:13px 16px;background:#fff;
+  border-bottom:1px solid var(--line-soft);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.catmenu::-webkit-scrollbar{display:none}
+.catmenu a{flex:none;font-size:10.5px;letter-spacing:.16em;color:#2a2a2a;text-transform:uppercase;font-weight:400;
+  padding:3px 0;border-bottom:1px solid transparent}
+.catmenu a.on{color:#000;border-bottom-color:#121212;font-weight:500}
+.hero-btns{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
+.hero-kakao{display:inline-flex;align-items:center;gap:7px;padding:13px 20px;border-radius:0;background:var(--kakao-bg);
+  color:var(--kakao);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.hero-kakao svg{width:15px;height:15px}
+@media(min-width:900px){
+  .topnote{padding:10px 20px;font-size:11px}
+  .topnote .tn-t{max-width:none}
+  .catmenu{padding:16px 40px;gap:34px}
+  .catmenu a{font-size:11px;letter-spacing:.2em}
+  .catmenu a:hover{border-bottom-color:#121212}
+  .hero-btns{justify-content:flex-start}
+}
+.today{max-width:1240px;margin:0 auto;padding:44px 0 8px}
+.today-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:0 20px 14px;border-bottom:1px solid var(--line)}
+.today-head h2{font-family:"Cormorant Garamond",Georgia,serif;font-size:16px;letter-spacing:.3em;margin:0;font-weight:500;text-transform:uppercase}
+.today-head .more{font-size:9px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.today-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:2px;padding:2px 0 0}
+.today-grid .card{border:0}
+.today-more{padding:22px 20px 6px;text-align:center}
+.today-more a{display:inline-block;font-size:9.5px;letter-spacing:.24em;text-transform:uppercase;color:#2a2a2a;
+  border-bottom:1px solid #121212;padding-bottom:6px}
+@media(min-width:600px){ .today-grid{grid-template-columns:repeat(3,1fr)} }
+@media(min-width:900px){
+  .today{padding:64px 40px 8px}
+  .today-head{padding:0 0 15px}
+  .today-grid{grid-template-columns:repeat(6,1fr);gap:10px;padding-top:16px}
+  .today-more{padding:30px 0 6px}
+}
+.fab{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:96;display:inline-flex;
+  align-items:center;gap:8px;height:52px;padding:0 16px;border-radius:999px;background:var(--kakao-bg);color:var(--kakao);
+  box-shadow:0 8px 22px rgba(0,0,0,.16);font-size:11px;font-weight:700;letter-spacing:.04em;transition:bottom .25s,transform .2s}
+.fab svg{width:21px;height:21px}
+.fab:active{transform:scale(.97)}
+body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
+@media(max-width:420px){ .fab .fab-l{display:none} .fab{width:52px;padding:0;justify-content:center} }
 </style>
 </head>
 <body>
+
+<a class="topnote" href="http://qr.kakao.com/talk/.0GsQJDoHxz7QwpxVW4RUowJHHE-" target="_blank" rel="noopener noreferrer">
+  <span class="tn-dot"></span>
+  <span class="tn-t">찾으시는 상품, 사진만 카카오톡으로 보내주세요</span>
+  <span class="tn-a">카톡 문의 →</span>
+</a>
 
 <header class="hdr" id="hdr">
   <button class="ic" id="menuBtn" aria-label="전체 카테고리 열기">
@@ -292,6 +390,8 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
     </button>
   </div>
 </header>
+
+<nav class="catmenu" id="catMenu" aria-label="대분류"></nav>
 
 <div class="drawer-bg" id="drawerBg"></div>
 <nav class="drawer" id="drawer" aria-label="전체 카테고리">
@@ -321,10 +421,16 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
         <span class="k">Selected Showroom</span>
         <h1>Quiet Luxury,<br>Curated for You</h1>
         <p>샤넬 · 에르메스 · 루이비통 — 비비드가 고른 럭셔리 셀렉션</p>
-        <a class="hero-cta" href="#catalog" id="heroCta">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          컬렉션 보기
-        </a>
+        <div class="hero-btns">
+          <a class="hero-cta" href="#catalog" id="heroCta">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            컬렉션 보기
+          </a>
+          <a class="hero-kakao" href="http://qr.kakao.com/talk/.0GsQJDoHxz7QwpxVW4RUowJHHE-" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.2l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.4.1.9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.5S17.1 3 12 3z"/></svg>
+            카톡 문의
+          </a>
+        </div>
       </div>
     </div>
   </section>
@@ -335,12 +441,16 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
       <span class="nt">찾으시는 상품, 사진만 보내주세요</span>
       <span class="nd">상품 사진을 카카오톡으로 보내주시면 최상급으로 바로 찾아드립니다.</span>
     </span>
-    <span class="na">사진 문의</span>
+    <span class="na">카톡 문의</span>
   </a>
 
-  <section class="rail" id="railNewSec">
-    <div class="rail-head"><h2>NEW ARRIVALS</h2><span class="more">이번 주 신상품</span></div>
-    <div class="rail-track" id="railNew"></div>
+  <section class="today" id="todaySec">
+    <div class="today-head">
+      <h2>TODAY UPDATE</h2>
+      <span class="more" id="todayDate">방금 업데이트</span>
+    </div>
+    <div class="today-grid" id="todayGrid"></div>
+    <div class="today-more"><a href="#catalog" id="todayMore">전체 상품 보기 <span>→</span></a></div>
   </section>
 
   <section class="catalog" id="catalog">
@@ -384,6 +494,11 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
     <div class="copy">본 사이트의 상품 이미지·정보는 실제 판매 상품을 안내하기 위한 자료입니다.<br>재고·가격·사이즈는 카카오톡으로 문의해 주세요. © VIVID</div>
   </div>
 </footer>
+
+<a class="fab" id="fabKakao" href="http://qr.kakao.com/talk/.0GsQJDoHxz7QwpxVW4RUowJHHE-" target="_blank" rel="noopener noreferrer" aria-label="카카오톡 문의">
+  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.2l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.4.1.9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.5S17.1 3 12 3z"/></svg>
+  <span class="fab-l">카톡 문의</span>
+</a>
 
 <section class="detail" id="detail" hidden aria-label="상품 상세"></section>
 <div class="toast" id="toast"></div>
@@ -449,6 +564,7 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
     m.groups.forEach(function(g){ GRP[g.key] = g; });
     renderDrawer();
     renderTabs();
+    renderCatMenu();
     selectGroup('전체');
     loadRails();
     openFromHash();
@@ -595,21 +711,36 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
     hashOpening = true;
     var id = decodeURIComponent(h.slice(4));
     loadSearchIndex().then(function(arr){
+      hashOpening = false;                 // 다음 공유 링크도 열 수 있도록 항상 초기화
       for(var i=0;i<arr.length;i++){
         if(arr[i].i === id){ openFromSearch(arr[i].x, id, arr[i].k, false); return; }
       }
-    }).catch(function(){});
+    }).catch(function(){ hashOpening = false; });
   }
   window.addEventListener('hashchange', function(){ if(detail && detail.hidden) openFromHash(); });
 
   /* ---------------- rails ---------------- */
+  var todayItems = [], todayBound = false;
   function loadRails(){
     fetchJSON('data/n/all-0.json').then(function(list){
       var news = list.slice(0, 12);
-      el('railNew').innerHTML = news.map(function(p){ return railCard(p); }).join('');
-      bindRail(el('railNew'), news);
+      todayItems = news;
+      el('todayGrid').innerHTML = news.map(function(p,i){ return cardHTML(p,i); }).join('');
+      var t = news.length ? (news[0].t || 0) : 0;
+      var d = t ? new Date(t*1000) : null;
+      el('todayDate').textContent = d ? ((d.getMonth()+1)+'.'+d.getDate()+' 업데이트 · 최신순') : '최신순';
+      if(!todayBound){
+        todayBound = true;
+        el('todayGrid').addEventListener('click', function(e){
+          var h = e.target.closest('.heart');
+          if(h){ e.preventDefault(); e.stopPropagation(); var p = todayById(h.dataset.wish); if(p) toggleWish(p); return; }
+          var c = e.target.closest('.card'); if(!c) return;
+          var prod = todayById(c.dataset.id); if(prod) openProduct(prod, true);
+        });
+      }
     }).catch(function(){});
   }
+  function todayById(id){ for(var i=0;i<todayItems.length;i++){ if(todayItems[i].i === id) return todayItems[i]; } return null; }
   function railCard(p){
     return '<button class="rail-card" data-id="'+esc(p.i)+'">'+
       '<div class="ph"><img loading="lazy" decoding="async" alt="'+esc(p.n)+'" src="'+esc(thumb(p.m[0]))+'" onload="this.classList.add(\'loaded\')"></div>'+
@@ -627,6 +758,14 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
     var names = ['전체'].concat(META.groups.map(function(g){ return g.label; }));
     tabsEl.innerHTML = names.map(function(g){
       return '<button class="tab'+(state.group===g?' active':'')+'" data-group="'+esc(g)+'">'+esc(g)+'</button>';
+    }).join('');
+  }
+  function renderCatMenu(){
+    var menu = el('catMenu'); if(!menu || !META) return;
+    var names = ['전체'].concat(META.groups.map(function(g){ return g.label; }));
+    menu.innerHTML = names.map(function(n){
+      var on = (!state.cat && state.group === n) ? ' class="on"' : '';
+      return '<a href="#catalog" data-group="'+esc(n)+'"'+on+'>'+esc(n)+'</a>';
     }).join('');
   }
   function groupOf(label){
@@ -649,7 +788,7 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
   function selectGroup(label, cat){
     state.group = label; state.cat = cat || null; state.q = '';
     state.mode = cat ? 'cat' : 'feed';
-    renderTabs(); renderBrands();
+    renderTabs(); renderBrands(); renderCatMenu();
     el('catName').textContent = cat && CATS[cat] ? CATS[cat].label : (label === '전체' ? 'ALL ITEMS' : label);
     el('catCount').textContent = ((cat && CATS[cat]) ? CATS[cat].count : groupOf(label).count).toLocaleString('en-US') + ' items';
     reset(); updateLine(); loadNext(); loadMoreFill();
@@ -657,7 +796,7 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
   function selectCat(slug){
     state.cat = slug || null;
     state.mode = slug ? 'cat' : 'feed';
-    renderBrands();
+    renderBrands(); renderCatMenu();
     el('catName').textContent = slug && CATS[slug] ? CATS[slug].label : (state.group === '전체' ? 'ALL ITEMS' : state.group);
     el('catCount').textContent = ((slug && CATS[slug]) ? CATS[slug].count : groupOf(state.group).count).toLocaleString('en-US') + ' items';
     reset(); updateLine(); loadNext(); loadMoreFill();
@@ -665,6 +804,16 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
   tabsEl.addEventListener('click', function(e){
     var t = e.target.closest('[data-group]'); if(!t) return;
     selectGroup(t.dataset.group);
+  });
+  el('catMenu').addEventListener('click', function(e){
+    var a = e.target.closest('[data-group]'); if(!a) return;
+    e.preventDefault();
+    selectGroup(a.dataset.group);
+    document.getElementById('catalog').scrollIntoView({behavior:'smooth', block:'start'});
+  });
+  el('todayMore').addEventListener('click', function(e){
+    e.preventDefault();
+    document.getElementById('catalog').scrollIntoView({behavior:'smooth', block:'start'});
   });
   brandsEl.addEventListener('click', function(e){
     var t = e.target.closest('[data-cat]'); if(!t) return;
@@ -831,6 +980,7 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
     cur = p; galIdx = 0;
     detail.hidden = false;
     detail.innerHTML = detailHTML(p);
+    document.body.classList.add('detail-open');
     detail.scrollTop = 0;
     requestAnimationFrame(function(){ detail.classList.add('on'); });
     document.body.style.overflow = 'hidden';
@@ -952,6 +1102,7 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
     hideDetail();
   }
   function hideDetail(){
+    document.body.classList.remove('detail-open');
     detail.classList.remove('on');
     document.body.style.overflow = '';
     setTimeout(function(){ if(!detail.classList.contains('on')){ detail.hidden = true; detail.innerHTML=''; } }, 300);
