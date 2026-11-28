@@ -1,6 +1,6 @@
 {
-"updated": "2026-11-28T21:44:55Z",
-"total": 34366,
+"updated": "2026-11-28T22:05:01Z",
+"total": 33139,
 "latest": 1795872612,
 "categories": [
 {
@@ -8,7 +8,7 @@
 "label": "CHANEL",
 "group": "clothes",
 "gl": "의류",
-"count": 1172,
+"count": 928,
 "chunks": 4
 },
 {
@@ -24,7 +24,7 @@
 "label": "PRADA",
 "group": "clothes",
 "gl": "의류",
-"count": 542,
+"count": 408,
 "chunks": 2
 },
 {
@@ -32,7 +32,7 @@
 "label": "MIU MIU",
 "group": "clothes",
 "gl": "의류",
-"count": 857,
+"count": 698,
 "chunks": 3
 },
 {
@@ -48,7 +48,7 @@
 "label": "CHANEL",
 "group": "shoes",
 "gl": "신발",
-"count": 2208,
+"count": 2193,
 "chunks": 8
 },
 {
@@ -64,7 +64,7 @@
 "label": "지갑",
 "group": "etc",
 "gl": "스카프·잡화",
-"count": 1528,
+"count": 1527,
 "chunks": 6
 },
 {
@@ -80,15 +80,15 @@
 "label": "DIOR",
 "group": "clothes",
 "gl": "의류",
-"count": 929,
-"chunks": 4
+"count": 709,
+"chunks": 3
 },
 {
 "slug": "c-louis-vuitton",
 "label": "LOUIS VUITTON",
 "group": "clothes",
 "gl": "의류",
-"count": 446,
+"count": 322,
 "chunks": 2
 },
 {
@@ -104,7 +104,7 @@
 "label": "LOEWE",
 "group": "clothes",
 "gl": "의류",
-"count": 53,
+"count": 36,
 "chunks": 1
 },
 {
@@ -120,7 +120,7 @@
 "label": "MIU MIU",
 "group": "shoes",
 "gl": "신발",
-"count": 1180,
+"count": 1175,
 "chunks": 4
 },
 {
@@ -128,7 +128,7 @@
 "label": "CELINE",
 "group": "shoes",
 "gl": "신발",
-"count": 515,
+"count": 511,
 "chunks": 2
 },
 {
@@ -136,15 +136,15 @@
 "label": "HERMÈS",
 "group": "clothes",
 "gl": "의류",
-"count": 349,
-"chunks": 2
+"count": 213,
+"chunks": 1
 },
 {
 "slug": "c-moncler",
 "label": "MONCLER",
 "group": "clothes",
 "gl": "의류",
-"count": 467,
+"count": 408,
 "chunks": 2
 },
 {
@@ -152,7 +152,7 @@
 "label": "PRADA",
 "group": "shoes",
 "gl": "신발",
-"count": 1008,
+"count": 1002,
 "chunks": 4
 },
 {
@@ -160,7 +160,7 @@
 "label": "CELINE",
 "group": "clothes",
 "gl": "의류",
-"count": 120,
+"count": 88,
 "chunks": 1
 },
 {
@@ -176,7 +176,7 @@
 "label": "FENDI",
 "group": "clothes",
 "gl": "의류",
-"count": 8,
+"count": 5,
 "chunks": 1
 },
 {
@@ -192,7 +192,7 @@
 "label": "DIOR",
 "group": "shoes",
 "gl": "신발",
-"count": 1012,
+"count": 1007,
 "chunks": 4
 },
 {
@@ -224,7 +224,7 @@
 "label": "BOTTEGA VENETA",
 "group": "shoes",
 "gl": "신발",
-"count": 81,
+"count": 80,
 "chunks": 1
 },
 {
@@ -232,7 +232,7 @@
 "label": "LORO PIANA",
 "group": "clothes",
 "gl": "의류",
-"count": 23,
+"count": 15,
 "chunks": 1
 },
 {
@@ -264,7 +264,7 @@
 "label": "THE ROW",
 "group": "shoes",
 "gl": "신발",
-"count": 23,
+"count": 22,
 "chunks": 1
 },
 {
@@ -272,7 +272,7 @@
 "label": "GUCCI",
 "group": "clothes",
 "gl": "의류",
-"count": 35,
+"count": 21,
 "chunks": 1
 },
 {
@@ -280,7 +280,7 @@
 "label": "SAINT LAURENT",
 "group": "clothes",
 "gl": "의류",
-"count": 67,
+"count": 40,
 "chunks": 1
 },
 {
@@ -296,7 +296,7 @@
 "label": "LORO PIANA",
 "group": "shoes",
 "gl": "신발",
-"count": 162,
+"count": 161,
 "chunks": 1
 },
 {
@@ -312,7 +312,7 @@
 "label": "BOTTEGA VENETA",
 "group": "clothes",
 "gl": "의류",
-"count": 7,
+"count": 6,
 "chunks": 1
 },
 {
@@ -344,7 +344,7 @@
 "label": "MAX MARA",
 "group": "clothes",
 "gl": "의류",
-"count": 2,
+"count": 1,
 "chunks": 1
 },
 {
@@ -368,7 +368,7 @@
 "label": "VALENTINO",
 "group": "clothes",
 "gl": "의류",
-"count": 11,
+"count": 6,
 "chunks": 1
 },
 {
@@ -400,7 +400,7 @@
 "label": "VALENTINO",
 "group": "shoes",
 "gl": "신발",
-"count": 27,
+"count": 26,
 "chunks": 1
 },
 {
@@ -416,7 +416,7 @@
 "label": "ROGER VIVIER",
 "group": "shoes",
 "gl": "신발",
-"count": 37,
+"count": 34,
 "chunks": 1
 },
 {
@@ -507,7 +507,7 @@
 {
 "key": "clothes",
 "label": "의류",
-"count": 5088,
+"count": 3904,
 "chunks": 4,
 "latest": 1795872612,
 "cats": [
@@ -523,16 +523,16 @@
 "c-loewe",
 "c-gucci",
 "c-loro-piana",
+"c-bottega-veneta",
 "c-valentino",
 "c-fendi",
-"c-bottega-veneta",
 "c-max-mara"
 ]
 },
 {
 "key": "shoes",
 "label": "신발",
-"count": 7970,
+"count": 7928,
 "chunks": 4,
 "latest": 1795865644,
 "cats": [
@@ -571,7 +571,7 @@
 {
 "key": "etc",
 "label": "스카프·잡화",
-"count": 2508,
+"count": 2507,
 "chunks": 4,
 "latest": 1795772369,
 "cats": [
