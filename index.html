@@ -444,6 +444,7 @@ footer .copy{margin-top:26px;padding-top:16px;border-top:1px solid #e4dbcf;font-
     renderTabs();
     selectGroup('전체');
     loadRails();
+    openFromHash();
   }).catch(function(){
     grid.innerHTML = '<div class="empty"><div class="big">Loading</div><p>잠시 후 다시 시도해 주세요.</p></div>';
   });
@@ -573,11 +574,26 @@ footer .copy{margin-top:26px;padding-top:16px;border-top:1px solid #e4dbcf;font-
     });
   }
 
-  function openFromSearch(slug, id, chunk){
+  function openFromSearch(slug, id, chunk, push){
     fetchJSON('data/c/' + slug + '-' + chunk + '.json').then(function(list){
-      for(var i=0;i<list.length;i++){ if(list[i].i === id) return openProduct(list[i], true); }
+      for(var i=0;i<list.length;i++){ if(list[i].i === id) return openProduct(list[i], push !== false); }
     }).catch(function(){});
   }
+
+  // 공유된 상품 링크(#/p/<id>)로 들어온 경우 그 상품을 바로 연다
+  var hashOpening = false;
+  function openFromHash(){
+    var h = location.hash || '';
+    if(h.indexOf('#/p/') !== 0 || hashOpening) return;
+    hashOpening = true;
+    var id = decodeURIComponent(h.slice(4));
+    loadSearchIndex().then(function(arr){
+      for(var i=0;i<arr.length;i++){
+        if(arr[i].i === id){ openFromSearch(arr[i].x, id, arr[i].k, false); return; }
+      }
+    }).catch(function(){});
+  }
+  window.addEventListener('hashchange', function(){ if(detail && detail.hidden) openFromHash(); });
 
   /* ---------------- rails ---------------- */
   function loadRails(){
