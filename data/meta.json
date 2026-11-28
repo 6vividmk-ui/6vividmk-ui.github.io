@@ -1,7 +1,39 @@
 {
-"updated": "2026-11-28T19:47:03Z",
-"total": 34575,
+"updated": "2026-11-28T19:55:30Z",
+"total": 34591,
 "categories": [
+{
+"slug": "s-gucci",
+"label": "GUCCI",
+"group": "shoes",
+"gl": "신발",
+"count": 53,
+"chunks": 1
+},
+{
+"slug": "s-roger-vivier",
+"label": "ROGER VIVIER",
+"group": "shoes",
+"gl": "신발",
+"count": 42,
+"chunks": 1
+},
+{
+"slug": "s-valentino",
+"label": "VALENTINO",
+"group": "shoes",
+"gl": "신발",
+"count": 31,
+"chunks": 1
+},
+{
+"slug": "wallet",
+"label": "지갑",
+"group": "etc",
+"gl": "스카프·잡화",
+"count": 594,
+"chunks": 2
+},
 {
 "slug": "chanel",
 "label": "CHANEL",
@@ -323,14 +355,6 @@
 "chunks": 2
 },
 {
-"slug": "s-gucci",
-"label": "GUCCI",
-"group": "shoes",
-"gl": "신발",
-"count": 47,
-"chunks": 1
-},
-{
 "slug": "s-celine",
 "label": "CELINE",
 "group": "shoes",
@@ -345,14 +369,6 @@
 "gl": "신발",
 "count": 359,
 "chunks": 2
-},
-{
-"slug": "s-roger-vivier",
-"label": "ROGER VIVIER",
-"group": "shoes",
-"gl": "신발",
-"count": 37,
-"chunks": 1
 },
 {
 "slug": "s-maison-margiela",
@@ -411,14 +427,6 @@
 "chunks": 1
 },
 {
-"slug": "s-valentino",
-"label": "VALENTINO",
-"group": "shoes",
-"gl": "신발",
-"count": 27,
-"chunks": 1
-},
-{
 "slug": "s-balenciaga",
 "label": "BALENCIAGA",
 "group": "shoes",
@@ -432,14 +440,6 @@
 "group": "watch",
 "gl": "시계·주얼리",
 "count": 421,
-"chunks": 2
-},
-{
-"slug": "wallet",
-"label": "지갑",
-"group": "etc",
-"gl": "스카프·잡화",
-"count": 593,
 "chunks": 2
 },
 {
@@ -529,7 +529,7 @@
 {
 "key": "shoes",
 "label": "신발",
-"count": 7965,
+"count": 7980,
 "chunks": 3,
 "cats": [
 "s-chanel",
@@ -557,7 +557,7 @@
 "key": "watch",
 "label": "시계·주얼리",
 "count": 421,
-"chunks": 3,
+"chunks": 2,
 "cats": [
 "watch"
 ]
@@ -565,7 +565,7 @@
 {
 "key": "etc",
 "label": "스카프·잡화",
-"count": 1603,
+"count": 1604,
 "chunks": 3,
 "cats": [
 "wallet",
