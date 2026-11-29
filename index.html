@@ -313,8 +313,8 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
   .d-cta .hint{flex:none;max-width:320px;text-align:right;margin-right:8px}
 }
 
-/* ---------------- toast ---------------- */
-.toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,14px);z-index:200;background:rgba(12,12,12,.92);color:#fff;
+/* ---------------- toast (화면 상단 — 갤럭시 소프트 키보드에 가리지 않도록) ---------------- */
+.toast{position:fixed;left:50%;top:var(--toast-top,calc(64px + env(safe-area-inset-top)));bottom:auto;transform:translate(-50%,-14px);z-index:200;background:rgba(12,12,12,.92);color:#fff;
   font-size:11px;letter-spacing:.04em;padding:12px 18px;border-radius:0;opacity:0;pointer-events:none;transition:.26s;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
@@ -1233,26 +1233,53 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
 
   /* ---------------- 관리자 삭제 (?admin=1) ---------------- */
   var adminBar = null;
+  /* 갤럭시 소프트 키보드 내리기: 입력칸에 포커스가 남아 있으면 키보드가 화면을 가린다 */
+  function dismissKeyboard(){
+    try{
+      var a = document.activeElement;
+      if(a && a !== document.body && typeof a.blur === 'function') a.blur();
+    }catch(e){}
+  }
+  /* 토스트가 관리자 바(상단 고정)에 가리지 않도록 바 높이만큼 내려서 띄운다 */
+  function syncToastTop(){
+    if(!adminBar || !adminBar.getBoundingClientRect) return;
+    try{
+      var r = adminBar.getBoundingClientRect();
+      document.documentElement.style.setProperty('--toast-top', Math.round(r.bottom + 10) + 'px');
+    }catch(e){}
+  }
+  function adminFold(min){
+    if(!adminBar) return;
+    adminBar.classList[min ? 'add' : 'remove']('ab-min');
+    var b = adminBar.querySelector('#admFold');
+    if(b){ b.textContent = min ? '펼치기' : '접기'; b.setAttribute('aria-expanded', min ? 'false' : 'true'); }
+    syncToastTop();
+  }
   function adminMsg(t){
     if(!adminBar) return;
     adminBar.querySelector('.ab-msg').textContent = t || '';
+    syncToastTop();
   }
   function adminBoot(){
     var st = document.createElement('style');
     st.textContent = '.adm-del{position:absolute;top:4px;left:4px;z-index:12;display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:36px;padding:0 9px;background:#c0392b;color:#fff;font:600 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.06em;border-radius:3px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-shadow:0 1px 5px rgba(0,0,0,.35);pointer-events:auto}'+
       '.adm-del:active{background:#9c2a1e}'+
-      '#adminBar{position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#151515;color:#fff;padding:10px 12px;border-radius:4px;font:12px/1.5 system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:6px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.35)}'+
-      '#adminBar input{flex:1 1 160px;min-width:120px;padding:7px 9px;border:1px solid #3a3a3a;background:#000;color:#fff;font-size:12px;border-radius:3px}'+
+      '#adminBar{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));bottom:auto;z-index:9999;background:rgba(21,21,21,.97);color:#fff;padding:9px 11px;border-radius:6px;font:12px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;gap:7px;box-shadow:0 8px 26px rgba(0,0,0,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}'+
+      '#adminBar .ab-head{display:flex;align-items:center;gap:8px}'+
+      '#adminBar .ab-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}'+
+      '#adminBar input{flex:1 1 150px;min-width:110px;padding:7px 9px;border:1px solid #3a3a3a;background:#000;color:#fff;font-size:12px;border-radius:3px}'+
       '#adminBar button{padding:7px 10px;background:#fff;color:#111;font-size:11px;border-radius:3px;font-weight:600}'+
       '#adminBar button.ghost{background:#2c2c2c;color:#ddd;font-weight:400}'+
-      '#adminBar .ab-msg{flex:1 1 100%;color:#9d9d9d;font-size:10.5px;min-height:14px}'+
-      '#adminBar .ab-t{font-size:10px;letter-spacing:.12em;color:#f0c419}'+
+      '#adminBar .ab-fold{margin-left:auto;padding:5px 9px;font-size:10px;font-weight:400}'+
+      '#adminBar .ab-msg{color:#9d9d9d;font-size:10.5px;min-height:14px}'+
+      '#adminBar .ab-t{flex:1 1 auto;font-size:10px;letter-spacing:.12em;color:#f0c419}'+
+      '#adminBar.ab-min .ab-row{display:none}'+
       '#adminBar input.ab-warnbox{border-color:#f0c419;box-shadow:0 0 0 2px rgba(240,196,25,.35)}'+
       '#adminBar.ab-warn{animation:abPulse .5s ease-in-out 3}'+
-      '@keyframes abPulse{0%,100%{box-shadow:0 6px 24px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 3px #f0c419}}'+
-      '#admConfirm{position:fixed;inset:0;z-index:10000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45);opacity:0;transition:opacity .18s}'+
+      '@keyframes abPulse{0%,100%{box-shadow:0 8px 26px rgba(0,0,0,.4)}50%{box-shadow:0 0 0 3px #f0c419}}'+
+      '#admConfirm{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);opacity:0;transition:opacity .18s;padding:16px;box-sizing:border-box}'+
       '#admConfirm.on{opacity:1}'+
-      '#admConfirm .ac-bx{width:100%;max-width:520px;background:#fff;color:#111;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-radius:10px 10px 0 0;font:13px/1.6 system-ui,sans-serif;transform:translateY(14px);transition:transform .18s}'+
+      '#admConfirm .ac-bx{width:100%;max-width:420px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;-webkit-overflow-scrolling:touch;background:#fff;color:#111;padding:20px 18px;border-radius:12px;font:13px/1.6 system-ui,sans-serif;transform:translateY(10px) scale(.98);transition:transform .18s;box-shadow:0 18px 48px rgba(0,0,0,.32)}'+
       '#admConfirm.on .ac-bx{transform:none}'+
       '#admConfirm .ac-t{font-size:15px;font-weight:600;margin-bottom:8px}'+
       '#admConfirm .ac-n{font-size:13px;color:#111}'+
@@ -1267,17 +1294,28 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     adminBar.id = 'adminBar';
     adminBar.setAttribute('role','region');
     adminBar.setAttribute('aria-label','관리자 삭제 모드');
-    adminBar.innerHTML = '<span class="ab-t">ADMIN 삭제 모드</span>'+
-      '<input id="admToken" type="password" placeholder="GitHub Personal Access Token (Contents 읽기·쓰기)" autocomplete="off">'+
-      '<button id="admSave" type="button">저장</button>'+
-      '<button id="admClear" type="button" class="ghost">토큰 지우기</button>'+
-      '<div class="ab-msg"></div>';
+    adminBar.innerHTML = '<div class="ab-head"><span class="ab-t">ADMIN 삭제 모드</span>'+
+        '<button id="admFold" type="button" class="ghost ab-fold" aria-expanded="true" aria-controls="admToken">접기</button></div>'+
+      '<div class="ab-row">'+
+        '<input id="admToken" type="password" placeholder="GitHub Personal Access Token (Contents 읽기·쓰기)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">'+
+        '<button id="admSave" type="button">저장</button>'+
+        '<button id="admClear" type="button" class="ghost">토큰 지우기</button>'+
+      '</div>'+
+      '<div class="ab-msg" role="status" aria-live="polite"></div>';
     document.body.appendChild(adminBar);
     var inp = adminBar.querySelector('#admToken');
     try{ inp.value = localStorage.getItem('vivid_admin_pat') || ''; }catch(e){}
+    adminBar.querySelector('#admFold').addEventListener('click', function(){
+      adminFold(!adminBar.classList.contains('ab-min'));
+    });
+    /* 키보드의 [완료]로도 저장되게 */
+    inp.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' || e.keyCode === 13){ e.preventDefault(); adminBar.querySelector('#admSave').click(); }
+    });
     adminBar.querySelector('#admSave').addEventListener('click', function(){
       var v = inp.value.trim();
       try{ localStorage.setItem('vivid_admin_pat', v); }catch(e){}
+      dismissKeyboard();
       if(!v){ adminMsg('토큰이 비어 있습니다. GitHub Personal Access Token을 붙여넣어 주세요.'); adminNeedToken(); return; }
       adminMsg('토큰을 이 브라우저에만 저장했습니다. 이제 상품의 빨간 [삭제] 버튼을 누르세요.');
       showToast('관리자 토큰을 저장했습니다');
@@ -1285,9 +1323,13 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     adminBar.querySelector('#admClear').addEventListener('click', function(){
       try{ localStorage.removeItem('vivid_admin_pat'); }catch(e){}
       inp.value = '';
+      dismissKeyboard();
       adminMsg('토큰을 지웠습니다.');
     });
     adminMsg('삭제할 상품의 빨간 [삭제] 버튼을 누르세요. 토큰은 이 브라우저(localStorage)에만 저장됩니다.');
+    syncToastTop();
+    window.addEventListener('resize', syncToastTop);
+    window.addEventListener('orientationchange', function(){ setTimeout(syncToastTop, 250); });
   }
   function admToken(){
     try{ return (localStorage.getItem('vivid_admin_pat') || '').trim(); }catch(e){ return ''; }
@@ -1327,8 +1369,9 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   }
   /* 토큰이 없을 때: 빨간 버튼을 누르면 관리자 바 입력칸으로 포커스 + 안내 */
   function adminNeedToken(){
+    adminFold(false);
     var inp = adminBar ? adminBar.querySelector('#admToken') : null;
-    adminMsg('먼저 아래 칸에 GitHub 토큰을 붙여넣고 [저장]을 눌러 주세요. (Contents 읽기·쓰기 권한 필요)');
+    adminMsg('먼저 위 관리자 바 입력칸에 GitHub 토큰을 붙여넣고 [저장]을 눌러 주세요. (Contents 읽기·쓰기 권한 필요)');
     if(adminBar){
       adminBar.classList.remove('ab-warn');
       void adminBar.offsetWidth;
@@ -1361,12 +1404,14 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       dlg.classList.remove('on');
       setTimeout(function(){ if(dlg.parentNode) dlg.parentNode.removeChild(dlg); }, 200);
     }
-    dlg.querySelector('.ac-no').addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); close(); });
+    dlg.querySelector('.ac-no').addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); dismissKeyboard(); close(); });
     dlg.addEventListener('click', function(e){ if(e.target === dlg) close(); });
-    dlg.querySelector('.ac-yes').addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); close(); onOk(); });
+    dlg.querySelector('.ac-yes').addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); dismissKeyboard(); close(); onOk(); });
     return dlg;
   }
   function adminDelete(p){
+    /* 삭제 버튼을 누르는 순간 열려 있던 갤럭시 키보드를 내려서 확인창이 가려지지 않게 한다 */
+    dismissKeyboard();
     if(!admToken()){ adminNeedToken(); return; }
     var d = String(p.d || '').trim();
     if(!d){ adminMsg('이 게시글은 상품번호가 없어 삭제할 수 없습니다.'); showToast('상품번호가 없어 삭제할 수 없습니다'); return; }
@@ -1423,7 +1468,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       var m = (e && e.message ? e.message : String(e));
       if(/\b(401|403)\b/.test(m)) m += ' — 토큰 권한(Contents: Read and write)과 만료를 확인해 주세요.';
       adminMsg('삭제 실패: ' + m);
-      showToast('삭제 실패 — 아래 관리자 바를 확인해 주세요');
+      showToast('삭제 실패 — 위 관리자 바를 확인해 주세요');
     });
   }
 
