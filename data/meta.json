@@ -1,10 +1,10 @@
 {
-"updated": "2026-11-29T15:03:14Z",
+"updated": "2026-11-29T15:12:02Z",
 "total": 29070,
 "categories": [
 {
 "slug": "c-louis-vuitton",
-"label": "의류",
+"label": "루이비통",
 "group": "clothes",
 "gl": "의류",
 "count": 334,
@@ -12,7 +12,7 @@
 },
 {
 "slug": "c-chanel",
-"label": "의류",
+"label": "샤넬",
 "group": "clothes",
 "gl": "의류",
 "count": 940,
@@ -20,7 +20,7 @@
 },
 {
 "slug": "hermes",
-"label": "가방",
+"label": "에르메스",
 "group": "bag",
 "gl": "가방",
 "count": 1882,
@@ -28,7 +28,7 @@
 },
 {
 "slug": "c-dior",
-"label": "의류",
+"label": "디올",
 "group": "clothes",
 "gl": "의류",
 "count": 716,
@@ -36,7 +36,7 @@
 },
 {
 "slug": "c-prada",
-"label": "의류",
+"label": "프라다",
 "group": "clothes",
 "gl": "의류",
 "count": 405,
@@ -44,7 +44,7 @@
 },
 {
 "slug": "c-miu-miu",
-"label": "의류",
+"label": "미우미우",
 "group": "clothes",
 "gl": "의류",
 "count": 698,
@@ -52,7 +52,7 @@
 },
 {
 "slug": "chanel",
-"label": "가방",
+"label": "샤넬",
 "group": "bag",
 "gl": "가방",
 "count": 5878,
@@ -60,7 +60,7 @@
 },
 {
 "slug": "s-chanel",
-"label": "신발",
+"label": "샤넬",
 "group": "shoes",
 "gl": "신발",
 "count": 2179,
@@ -68,7 +68,7 @@
 },
 {
 "slug": "c-moncler",
-"label": "의류",
+"label": "몽클레르",
 "group": "clothes",
 "gl": "의류",
 "count": 434,
@@ -76,7 +76,7 @@
 },
 {
 "slug": "c-loewe",
-"label": "의류",
+"label": "로에베",
 "group": "clothes",
 "gl": "의류",
 "count": 41,
@@ -84,7 +84,7 @@
 },
 {
 "slug": "prada",
-"label": "가방",
+"label": "프라다",
 "group": "bag",
 "gl": "가방",
 "count": 674,
@@ -100,7 +100,7 @@
 },
 {
 "slug": "lv",
-"label": "가방",
+"label": "루이비통",
 "group": "bag",
 "gl": "가방",
 "count": 1480,
@@ -108,7 +108,7 @@
 },
 {
 "slug": "ysl",
-"label": "가방",
+"label": "생로랑",
 "group": "bag",
 "gl": "가방",
 "count": 835,
@@ -116,7 +116,7 @@
 },
 {
 "slug": "miu-miu",
-"label": "가방",
+"label": "미우미우",
 "group": "bag",
 "gl": "가방",
 "count": 1235,
@@ -124,7 +124,7 @@
 },
 {
 "slug": "s-miu-miu",
-"label": "신발",
+"label": "미우미우",
 "group": "shoes",
 "gl": "신발",
 "count": 1150,
@@ -132,7 +132,7 @@
 },
 {
 "slug": "s-celine",
-"label": "신발",
+"label": "셀린느",
 "group": "shoes",
 "gl": "신발",
 "count": 509,
@@ -140,7 +140,7 @@
 },
 {
 "slug": "c-hermes",
-"label": "의류",
+"label": "에르메스",
 "group": "clothes",
 "gl": "의류",
 "count": 213,
@@ -148,7 +148,7 @@
 },
 {
 "slug": "s-prada",
-"label": "신발",
+"label": "프라다",
 "group": "shoes",
 "gl": "신발",
 "count": 998,
@@ -156,7 +156,7 @@
 },
 {
 "slug": "c-celine",
-"label": "의류",
+"label": "셀린느",
 "group": "clothes",
 "gl": "의류",
 "count": 88,
@@ -172,7 +172,7 @@
 },
 {
 "slug": "c-fendi",
-"label": "의류",
+"label": "펜디",
 "group": "clothes",
 "gl": "의류",
 "count": 6,
@@ -180,7 +180,7 @@
 },
 {
 "slug": "celine",
-"label": "가방",
+"label": "셀린느",
 "group": "bag",
 "gl": "가방",
 "count": 489,
@@ -188,7 +188,7 @@
 },
 {
 "slug": "s-dior",
-"label": "신발",
+"label": "디올",
 "group": "shoes",
 "gl": "신발",
 "count": 999,
@@ -196,7 +196,7 @@
 },
 {
 "slug": "dior",
-"label": "가방",
+"label": "디올",
 "group": "bag",
 "gl": "가방",
 "count": 286,
@@ -212,7 +212,7 @@
 },
 {
 "slug": "s-louis-vuitton",
-"label": "신발",
+"label": "루이비통",
 "group": "shoes",
 "gl": "신발",
 "count": 326,
@@ -220,7 +220,7 @@
 },
 {
 "slug": "s-bottega-veneta",
-"label": "신발",
+"label": "보테가베네타",
 "group": "shoes",
 "gl": "신발",
 "count": 80,
@@ -228,7 +228,7 @@
 },
 {
 "slug": "c-loro-piana",
-"label": "의류",
+"label": "로로피아나",
 "group": "clothes",
 "gl": "의류",
 "count": 15,
@@ -236,7 +236,7 @@
 },
 {
 "slug": "gucci",
-"label": "가방",
+"label": "구찌",
 "group": "bag",
 "gl": "가방",
 "count": 86,
@@ -244,7 +244,7 @@
 },
 {
 "slug": "balenciaga",
-"label": "가방",
+"label": "발렌시아가",
 "group": "bag",
 "gl": "가방",
 "count": 151,
@@ -252,7 +252,7 @@
 },
 {
 "slug": "the-row",
-"label": "가방",
+"label": "더로우",
 "group": "bag",
 "gl": "가방",
 "count": 292,
@@ -260,7 +260,7 @@
 },
 {
 "slug": "s-the-row",
-"label": "신발",
+"label": "더로우",
 "group": "shoes",
 "gl": "신발",
 "count": 22,
@@ -268,7 +268,7 @@
 },
 {
 "slug": "c-gucci",
-"label": "의류",
+"label": "구찌",
 "group": "clothes",
 "gl": "의류",
 "count": 21,
@@ -276,7 +276,7 @@
 },
 {
 "slug": "c-ysl",
-"label": "의류",
+"label": "생로랑",
 "group": "clothes",
 "gl": "의류",
 "count": 42,
@@ -284,7 +284,7 @@
 },
 {
 "slug": "s-saint-laurent",
-"label": "신발",
+"label": "생로랑",
 "group": "shoes",
 "gl": "신발",
 "count": 357,
@@ -292,7 +292,7 @@
 },
 {
 "slug": "s-loro-piana",
-"label": "신발",
+"label": "로로피아나",
 "group": "shoes",
 "gl": "신발",
 "count": 153,
@@ -300,7 +300,7 @@
 },
 {
 "slug": "goyard",
-"label": "가방",
+"label": "고야드",
 "group": "bag",
 "gl": "가방",
 "count": 127,
@@ -308,7 +308,7 @@
 },
 {
 "slug": "c-bottega-veneta",
-"label": "의류",
+"label": "보테가베네타",
 "group": "clothes",
 "gl": "의류",
 "count": 5,
@@ -316,7 +316,7 @@
 },
 {
 "slug": "s-maison-margiela",
-"label": "신발",
+"label": "마르지엘라",
 "group": "shoes",
 "gl": "신발",
 "count": 363,
@@ -324,7 +324,7 @@
 },
 {
 "slug": "bv",
-"label": "가방",
+"label": "보테가베네타",
 "group": "bag",
 "gl": "가방",
 "count": 225,
@@ -332,7 +332,7 @@
 },
 {
 "slug": "s-hermes",
-"label": "신발",
+"label": "에르메스",
 "group": "shoes",
 "gl": "신발",
 "count": 333,
@@ -340,7 +340,7 @@
 },
 {
 "slug": "c-max-mara",
-"label": "의류",
+"label": "막스마라",
 "group": "clothes",
 "gl": "의류",
 "count": 1,
@@ -348,7 +348,7 @@
 },
 {
 "slug": "s-loewe",
-"label": "신발",
+"label": "로에베",
 "group": "shoes",
 "gl": "신발",
 "count": 59,
@@ -356,7 +356,7 @@
 },
 {
 "slug": "s-alaia",
-"label": "신발",
+"label": "알라이아",
 "group": "shoes",
 "gl": "신발",
 "count": 201,
@@ -364,7 +364,7 @@
 },
 {
 "slug": "c-valentino",
-"label": "의류",
+"label": "발렌티노",
 "group": "clothes",
 "gl": "의류",
 "count": 6,
@@ -372,7 +372,7 @@
 },
 {
 "slug": "loewe",
-"label": "가방",
+"label": "로에베",
 "group": "bag",
 "gl": "가방",
 "count": 140,
@@ -380,7 +380,7 @@
 },
 {
 "slug": "s-gucci",
-"label": "신발",
+"label": "구찌",
 "group": "shoes",
 "gl": "신발",
 "count": 48,
@@ -388,7 +388,7 @@
 },
 {
 "slug": "s-balenciaga",
-"label": "신발",
+"label": "발렌시아가",
 "group": "shoes",
 "gl": "신발",
 "count": 2,
@@ -396,7 +396,7 @@
 },
 {
 "slug": "s-valentino",
-"label": "신발",
+"label": "발렌티노",
 "group": "shoes",
 "gl": "신발",
 "count": 26,
@@ -412,7 +412,7 @@
 },
 {
 "slug": "s-roger-vivier",
-"label": "신발",
+"label": "로저비비에",
 "group": "shoes",
 "gl": "신발",
 "count": 34,
@@ -420,7 +420,7 @@
 },
 {
 "slug": "maison-margiela",
-"label": "가방",
+"label": "마르지엘라",
 "group": "bag",
 "gl": "가방",
 "count": 18,
@@ -428,7 +428,7 @@
 },
 {
 "slug": "lemaire",
-"label": "가방",
+"label": "르메르",
 "group": "bag",
 "gl": "가방",
 "count": 27,
@@ -444,7 +444,7 @@
 },
 {
 "slug": "alaia",
-"label": "가방",
+"label": "알라이아",
 "group": "bag",
 "gl": "가방",
 "count": 37,
@@ -452,7 +452,7 @@
 },
 {
 "slug": "fendi",
-"label": "가방",
+"label": "펜디",
 "group": "bag",
 "gl": "가방",
 "count": 42,
@@ -468,7 +468,7 @@
 },
 {
 "slug": "s-manolo-blahnik",
-"label": "신발",
+"label": "마놀로블라닉",
 "group": "shoes",
 "gl": "신발",
 "count": 21,
