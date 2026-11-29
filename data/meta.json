@@ -1,6 +1,6 @@
 {
-"updated": "2026-11-29T02:47:14Z",
-"total": 33179,
+"updated": "2026-11-29T06:39:53Z",
+"total": 32990,
 "latest": 1795872612,
 "categories": [
 {
@@ -16,7 +16,7 @@
 "label": "HERMÈS",
 "group": "bag",
 "gl": "가방",
-"count": 2449,
+"count": 2440,
 "chunks": 9
 },
 {
@@ -40,15 +40,15 @@
 "label": "CHANEL",
 "group": "bag",
 "gl": "가방",
-"count": 7819,
-"chunks": 27
+"count": 7747,
+"chunks": 26
 },
 {
 "slug": "s-chanel",
 "label": "CHANEL",
 "group": "shoes",
 "gl": "신발",
-"count": 2193,
+"count": 2190,
 "chunks": 8
 },
 {
@@ -56,7 +56,7 @@
 "label": "PRADA",
 "group": "bag",
 "gl": "가방",
-"count": 791,
+"count": 769,
 "chunks": 3
 },
 {
@@ -64,7 +64,7 @@
 "label": "지갑",
 "group": "etc",
 "gl": "스카프·잡화",
-"count": 1528,
+"count": 1527,
 "chunks": 6
 },
 {
@@ -72,7 +72,7 @@
 "label": "LOUIS VUITTON",
 "group": "bag",
 "gl": "가방",
-"count": 1701,
+"count": 1692,
 "chunks": 6
 },
 {
@@ -80,7 +80,7 @@
 "label": "DIOR",
 "group": "clothes",
 "gl": "의류",
-"count": 710,
+"count": 709,
 "chunks": 3
 },
 {
@@ -96,7 +96,7 @@
 "label": "SAINT LAURENT",
 "group": "bag",
 "gl": "가방",
-"count": 1151,
+"count": 1128,
 "chunks": 4
 },
 {
@@ -112,7 +112,7 @@
 "label": "MIU MIU",
 "group": "bag",
 "gl": "가방",
-"count": 1551,
+"count": 1546,
 "chunks": 6
 },
 {
@@ -120,7 +120,7 @@
 "label": "MIU MIU",
 "group": "shoes",
 "gl": "신발",
-"count": 1175,
+"count": 1150,
 "chunks": 4
 },
 {
@@ -128,7 +128,7 @@
 "label": "CELINE",
 "group": "shoes",
 "gl": "신발",
-"count": 511,
+"count": 510,
 "chunks": 2
 },
 {
@@ -152,7 +152,7 @@
 "label": "PRADA",
 "group": "shoes",
 "gl": "신발",
-"count": 1002,
+"count": 998,
 "chunks": 4
 },
 {
@@ -184,7 +184,7 @@
 "label": "CELINE",
 "group": "bag",
 "gl": "가방",
-"count": 556,
+"count": 555,
 "chunks": 2
 },
 {
@@ -192,7 +192,7 @@
 "label": "DIOR",
 "group": "shoes",
 "gl": "신발",
-"count": 1007,
+"count": 999,
 "chunks": 4
 },
 {
@@ -288,7 +288,7 @@
 "label": "SAINT LAURENT",
 "group": "shoes",
 "gl": "신발",
-"count": 359,
+"count": 357,
 "chunks": 2
 },
 {
@@ -328,7 +328,7 @@
 "label": "BOTTEGA VENETA",
 "group": "bag",
 "gl": "가방",
-"count": 261,
+"count": 260,
 "chunks": 1
 },
 {
@@ -440,7 +440,7 @@
 "label": "주얼리",
 "group": "jewelry",
 "gl": "시계·주얼리",
-"count": 583,
+"count": 582,
 "chunks": 2
 },
 {
@@ -456,7 +456,7 @@
 "label": "FENDI",
 "group": "bag",
 "gl": "가방",
-"count": 62,
+"count": 61,
 "chunks": 1
 },
 {
@@ -480,7 +480,7 @@
 {
 "key": "bag",
 "label": "가방",
-"count": 17792,
+"count": 17649,
 "chunks": 4,
 "latest": 1795867831,
 "cats": [
@@ -507,7 +507,7 @@
 {
 "key": "clothes",
 "label": "의류",
-"count": 3943,
+"count": 3942,
 "chunks": 4,
 "latest": 1795872612,
 "cats": [
@@ -532,7 +532,7 @@
 {
 "key": "shoes",
 "label": "신발",
-"count": 7928,
+"count": 7885,
 "chunks": 4,
 "latest": 1795865644,
 "cats": [
@@ -560,7 +560,7 @@
 {
 "key": "watch",
 "label": "시계·주얼리",
-"count": 1008,
+"count": 1007,
 "chunks": 4,
 "latest": 1773587577,
 "cats": [
@@ -571,7 +571,7 @@
 {
 "key": "etc",
 "label": "스카프·잡화",
-"count": 2508,
+"count": 2507,
 "chunks": 4,
 "latest": 1795772369,
 "cats": [
