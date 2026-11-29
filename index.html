@@ -518,8 +518,15 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   function isDeleted(p){ return !!(p && p.d && DEL[String(p.d).trim()]); }
   function keepLive(list){ return (list||[]).filter(function(p){ return !isDeleted(p); }); }
   function loadDeleted(){
-    return fetch('data/deleted.json?t=' + Date.now(), { cache: 'no-store' })
-      .then(function(r){ if(!r.ok) return null; return r.json(); })
+    function grab(path){
+      return fetch(path + '?t=' + Date.now(), { cache: 'no-store' }).then(function(r){
+        if(!r.ok) return null; return r.json();
+      }).catch(function(){ return null; });
+    }
+    return grab('deleted.json').then(function(o){
+      if(o) return o;
+      return grab('data/deleted.json');
+    })
       .then(function(o){
         DEL = {}; DEL_ORDER = [];
         var arr = (o && o.items) || [];
@@ -1299,13 +1306,18 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     if(!d){ adminMsg('이 게시글은 상품번호가 없어 삭제할 수 없습니다.'); return; }
     if(!confirm('이 게시글을 삭제할까요?\n\n' + (p.n||'') + (p.d ? ' · ' + p.d : '') + '\n\n삭제하면 사이트에서 바로 사라지고, 다음 업데이트에도 다시 올라오지 않습니다.')) return;
     adminMsg('삭제 중… (1/3 삭제 목록 기록)');
-    ghGet('data/deleted.json').then(function(f){
+    ghGet('deleted.json').then(function(f){
       var obj = {};
       if(f){ try{ obj = JSON.parse(b64d(f.content)) || {}; }catch(e){ obj = {}; } }
       var items = (obj && obj.items) || [];
       if(!items.some(function(x){ return String((x && x.d) || x) === d; })) items.unshift({ d: d, n: p.n || '', x: p.x || '', at: new Date().toISOString() });
-      var out = { updated: new Date().toISOString(), items: items };
-      return ghPut('data/deleted.json', JSON.stringify(out, null, 1), f && f.sha, 'Data: delete post ' + d + ' (admin)');
+      var out = JSON.stringify({ updated: new Date().toISOString(), items: items }, null, 1);
+      // 정본(저장소 루트) → data/ 사본 순서로 기록. 루트 파일은 상대 파이프라인이 지우지 않는다.
+      return ghPut('deleted.json', out, f && f.sha, 'Data: delete post ' + d + ' (admin)').then(function(){
+        return ghGet('data/deleted.json').then(function(g){
+          return ghPut('data/deleted.json', out, g && g.sha, 'Data: delete list copy ' + d + ' (admin)');
+        }).catch(function(){ return null; });
+      });
     }).then(function(){
       adminMsg('삭제 중… (2/3 목록 파일 정리)');
       return ghGet('data/s-' + (p.s === 'jewelry' ? 'jewelry' : (p.s || 'shoes')) + '.json');
