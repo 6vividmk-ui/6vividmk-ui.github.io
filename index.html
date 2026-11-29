@@ -1564,6 +1564,15 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     return ghPut(path, JSON.stringify(data), sha, msg);
   }
 
+  function catLabel(slug, fallback){
+    if(META && META.categories){
+      for(var i=0;i<META.categories.length;i++){
+        if(META.categories[i].slug === slug) return META.categories[i].label || fallback || slug;
+      }
+    }
+    return fallback || slug || '';
+  }
+
   function adminMove(p){
     dismissKeyboard();
     if(!p){ adminMsg('상품 정보를 찾지 못했습니다. 새로고침 후 다시 시도해 주세요.'); showToast('이동 정보를 찾지 못했습니다'); return; }
@@ -1603,7 +1612,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
         '<div class="am-hd"><div><div class="am-t">게시판 이동</div>' +
           '<div class="am-s">' + esc(p.n || '') + (p.d ? ' · ' + esc(p.d) : '') + '</div></div>' +
           '<button type="button" class="am-x" aria-label="닫기">×</button></div>' +
-        '<div class="am-cur">현재 게시판 · <b>' + esc(p.c || '미지정') + '</b></div>' +
+        '<div class="am-cur">현재 게시판 · <b>' + esc(catLabel(p.x, p.c) || '미지정') + '</b></div>' +
         '<div class="am-scroll">' + body + '</div>' +
         '<div class="am-ft"><button type="button" class="am-cancel">취소</button></div>';
     document.body.appendChild(dlg);
@@ -1633,7 +1642,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     adminConfirmBox({
       title: '이 게시판으로 옮길까요?',
       name: p.n || '',
-      detail: (p.c || '현재 게시판') + '  →  ' + (cat.label || cat.slug),
+      detail: (catLabel(p.x, p.c) || '현재 게시판') + '  →  ' + (cat.label || cat.slug),
       warn: '‘' + (cat.label || cat.slug) + '’ 게시판 최신순 자리로 옮깁니다. 사진·상품번호(' + (p.d || '') + ')는 그대로입니다.',
       yes: '옮기기', cls: 'ac-go',
       onOk: function(){ adminMoveRun(p, cat); }
