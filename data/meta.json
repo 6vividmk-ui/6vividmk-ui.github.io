@@ -1,13 +1,13 @@
 {
-"updated": "2026-11-29T21:51:03Z",
-"total": 29150,
+"updated": "2026-11-29T22:01:34Z",
+"total": 29187,
 "categories": [
 {
 "slug": "c-louis-vuitton",
 "label": "루이비통",
 "group": "clothes",
 "gl": "의류",
-"count": 338,
+"count": 352,
 "chunks": 2
 },
 {
@@ -15,7 +15,7 @@
 "label": "샤넬",
 "group": "clothes",
 "gl": "의류",
-"count": 945,
+"count": 954,
 "chunks": 4
 },
 {
@@ -31,7 +31,7 @@
 "label": "디올",
 "group": "clothes",
 "gl": "의류",
-"count": 716,
+"count": 719,
 "chunks": 3
 },
 {
@@ -39,7 +39,7 @@
 "label": "프라다",
 "group": "clothes",
 "gl": "의류",
-"count": 406,
+"count": 409,
 "chunks": 2
 },
 {
@@ -159,7 +159,7 @@
 "label": "셀린느",
 "group": "clothes",
 "gl": "의류",
-"count": 88,
+"count": 90,
 "chunks": 1
 },
 {
@@ -343,7 +343,7 @@
 "label": "막스마라",
 "group": "clothes",
 "gl": "의류",
-"count": 1,
+"count": 7,
 "chunks": 1
 },
 {
@@ -506,9 +506,9 @@
 {
 "key": "clothes",
 "label": "의류",
-"count": 3976,
+"count": 4013,
 "chunks": 4,
-"latest": 1795964232,
+"latest": 1795989378,
 "cats": [
 "c-chanel",
 "c-dior",
@@ -522,10 +522,10 @@
 "c-loewe",
 "c-gucci",
 "c-loro-piana",
+"c-max-mara",
 "c-fendi",
 "c-valentino",
-"c-bottega-veneta",
-"c-max-mara"
+"c-bottega-veneta"
 ]
 },
 {
