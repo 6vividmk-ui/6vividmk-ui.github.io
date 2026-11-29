@@ -807,7 +807,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     loadSearchIndex().then(function(arr){
       var toks = q.toLowerCase().split(/\s+/);
       var hits = [];
-      for(var i=0;i<arr.length && hits.length<300;i++){
+      for(var i=0;i<arr.length;i++){
         var e = arr[i];
         var hay = (e.n + ' ' + e.b + ' ' + e.c + ' ' + (e.d||'')).toLowerCase();
         var ok = true;
@@ -816,6 +816,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       }
       hits = hits.filter(function(e){ return !DEL[String(e.d||'').trim()]; });
       state.items = hits;
+      el('catCount').textContent = hits.length ? hits.length.toLocaleString('en-US') + ' items' : '';
       if(!hits.length){
         grid.innerHTML = '<div class="empty"><div class="big">No items</div><p>조건에 맞는 상품이 없습니다.<br>다른 브랜드나 키워드로 찾아보세요.</p>'+
           '<a class="kakao-cta" href="'+KAKAO+'" target="_blank" rel="noopener noreferrer">찾는 상품 문의하기</a></div>';
