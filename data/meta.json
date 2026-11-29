@@ -1,5 +1,5 @@
 {
-"updated": "2026-11-29T21:27:30Z",
+"updated": "2026-11-29T21:34:09Z",
 "total": 29151,
 "categories": [
 {
@@ -481,7 +481,7 @@
 "label": "가방",
 "count": 13845,
 "chunks": 4,
-"latest": 1795953600,
+"latest": 1795969495,
 "cats": [
 "chanel",
 "hermes",
@@ -508,7 +508,7 @@
 "label": "의류",
 "count": 3976,
 "chunks": 4,
-"latest": 1795953600,
+"latest": 1795964232,
 "cats": [
 "c-chanel",
 "c-dior",
@@ -533,7 +533,7 @@
 "label": "신발",
 "count": 7985,
 "chunks": 4,
-"latest": 1795953600,
+"latest": 1795964083,
 "cats": [
 "s-chanel",
 "s-miu-miu",
@@ -561,7 +561,7 @@
 "label": "시계·주얼리",
 "count": 958,
 "chunks": 4,
-"latest": 1773587577,
+"latest": 1773644939,
 "cats": [
 "jewelry",
 "watch"
@@ -572,7 +572,7 @@
 "label": "스카프·잡화",
 "count": 2387,
 "chunks": 4,
-"latest": 1795852405,
+"latest": 1795948023,
 "cats": [
 "wallet",
 "hat",
