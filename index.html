@@ -779,6 +779,14 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       if(!todayBound){
         todayBound = true;
         el('todayGrid').addEventListener('click', function(e){
+          var mbtn = e.target.closest('.adm-move');
+          if(mbtn && ADMIN){
+            e.preventDefault(); e.stopPropagation();
+            var mp = todayById(mbtn.getAttribute('data-move'));
+            if(mp) adminMove(mp);
+            else { adminMsg('상품 정보를 찾지 못했습니다. 새로고침 후 다시 시도해 주세요.'); showToast('이동 정보를 찾지 못했습니다'); }
+            return;
+          }
           var dbtn = e.target.closest('.adm-del');
           if(dbtn && ADMIN){
             e.preventDefault(); e.stopPropagation();
@@ -795,7 +803,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       }
     }).catch(function(){});
   }
-  function todayById(id){ for(var i=0;i<todayItems.length;i++){ if(todayItems[i].i === id) return todayItems[i]; } return null; }
+  function todayById(id){ for(var i=0;i<todayItems.length;i++){ if(todayItems[i].i === id) return todayItems[i]; } var w = findLoaded(id); if(w) return w; for(var j=0;j<wish.length;j++){ if(wish[j].i === id) return wish[j]; } return null; }
   function railCard(p){
     return '<button class="rail-card" data-id="'+esc(p.i)+'">'+
       '<div class="ph"><img loading="lazy" decoding="async" alt="'+esc(p.n)+'" src="'+esc(thumb(p.m[0]))+'" onload="this.classList.add(\'loaded\')"></div>'+
