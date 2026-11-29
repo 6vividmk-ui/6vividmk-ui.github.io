@@ -219,8 +219,13 @@ a{color:inherit;text-decoration:none}
   .card .p-name{font-size:12px}
   .tab{font-size:12px}
 }
-.result-line{display:flex;justify-content:space-between;align-items:baseline;padding:16px 20px 0;font-size:9.5px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.result-line{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:16px 20px 0;font-size:9.5px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
 .result-line b{color:#3d3d3d;font-weight:500;letter-spacing:.14em}
+.rl-r{display:flex;align-items:center;gap:12px;flex:none}
+.sortbox{display:flex;align-items:center;gap:9px;flex:none}
+.sortb{font-size:9.5px;letter-spacing:.02em;color:#b4b4b4;padding:3px 0 2px;border-bottom:1px solid transparent;font-weight:300;transition:color .16s,border-color .16s}
+.sortb.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:500}
+@media(min-width:900px){.sortb{font-size:10px;letter-spacing:.03em}.sortb:hover{color:#121212}}
 @media(min-width:900px){.result-line{padding:20px 40px 0}}
 .sentinel{display:flex;justify-content:center;padding:26px 0 46px}
 .dots-load{display:flex;gap:5px}
@@ -511,7 +516,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       <nav class="tabs" id="tabs" aria-label="대분류"></nav>
       <div class="brands hide" id="brands" aria-label="브랜드"></div>
     </div>
-    <div class="result-line"><span id="resultText"></span><span id="countText"></span></div>
+    <div class="result-line"><span id="resultText"></span><span class="rl-r"><span class="sortbox" id="sortBox" role="group" aria-label="정렬"><button type="button" class="sortb on" data-sort="new" aria-pressed="true">최신순</button><button type="button" class="sortb" data-sort="old" aria-pressed="false">오래된순</button></span><span id="countText"></span></span></div>
     <div class="grid" id="grid"></div>
     <div class="sentinel" id="sentinel"><div class="dots-load"><i></i><i></i><i></i></div></div>
   </section>
@@ -563,7 +568,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   var SHOE_GUIDE = ['사이즈35~40(225~250)', '40(250) 사이즈 특수제작 교환,환불×', '굽 높이 문의주세요'].join('\n');
   var BATCH = 24;
   var META = null, CATS = {}, GRP = {};
-  var state = {group:'전체', cat:null, q:'', mode:'feed', page:0, items:[], busy:false, done:false};
+  var state = {group:'전체', cat:null, q:'', mode:'feed', page:0, items:[], busy:false, done:false, sort:'new'};
   /* ---------------- 삭제 반영 · 관리자(?admin=1) ---------------- */
   var DEL = {};                                   // data/deleted.json 의 게시번호
   var DEL_ORDER = [];
@@ -815,6 +820,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
         if(ok) hits.push(e);
       }
       hits = hits.filter(function(e){ return !DEL[String(e.d||'').trim()]; });
+      if(state.sort === 'old') hits = hits.slice().reverse();
       state.items = hits;
       el('catCount').textContent = hits.length ? hits.length.toLocaleString('en-US') + ' items' : '';
       if(!hits.length){
@@ -999,22 +1005,55 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     resultText.innerHTML = '<b>'+esc(label)+'</b>';
     countText.textContent = state.items.length + ' items';
   }
+  /* ---------------- 정렬 토글 (최신순 / 오래된순) ---------------- */
+  var sortBox = el('sortBox');
+  function renderSort(){
+    if(!sortBox) return;
+    var btns = sortBox.querySelectorAll('button[data-sort]');
+    for(var i=0;i<btns.length;i++){
+      var on = btns[i].getAttribute('data-sort') === state.sort;
+      if(on) btns[i].classList.add('on'); else btns[i].classList.remove('on');
+      btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+  function setSort(s){
+    if(s !== 'old' && s !== 'new') return;
+    if(state.sort === s){ renderSort(); return; }
+    state.sort = s; renderSort();
+    if(state.mode === 'search'){ runSearchInline(state.q); return; }
+    if(state.mode === 'wish'){ showWish(); return; }
+    reset(); updateLine(); loadNext(); loadMoreFill();
+  }
+  if(sortBox){
+    sortBox.addEventListener('click', function(e){
+      var b = e.target.closest('button[data-sort]');
+      if(!b) return;
+      setSort(b.getAttribute('data-sort'));
+    });
+  }
+
+  /* 정렬: 최신순(new)은 앞 페이지부터, 오래된순(old)은 끝 페이지부터 되짚으며 각 페이지 배열도 뒤집는다 */
+  function chunkCount(){
+    if(state.mode === 'cat'){
+      var c = CATS[state.cat];
+      return c ? (c.chunks || 0) : 0;
+    }
+    var g = groupOf(state.group);
+    return g.chunks || 0;
+  }
+  function chunkUrl(idx){
+    return (state.mode === 'cat' ? 'data/c/' + state.cat + '-' : 'data/n/' + groupOf(state.group).key + '-') + idx + '.json';
+  }
   function loadNext(){
     if(!META || state.busy || state.done) return;
     if(state.mode === 'search' || state.mode === 'wish') return;
+    var total = chunkCount();
+    var idx = state.sort === 'old' ? (total - 1 - state.page) : state.page;
+    if(!total || idx < 0 || idx >= total){ state.done = true; state.busy = false; sentinel.style.display='none'; return; }
     state.busy = true;
-    var url;
-    if(state.mode === 'cat'){
-      var c = CATS[state.cat];
-      if(!c || state.page >= c.chunks){ state.done = true; state.busy = false; sentinel.style.display='none'; return; }
-      url = 'data/c/' + state.cat + '-' + state.page + '.json';
-    } else {
-      var g = groupOf(state.group);
-      if(state.page >= (g.chunks || 0)){ state.done = true; state.busy = false; sentinel.style.display='none'; return; }
-      url = 'data/n/' + g.key + '-' + state.page + '.json';
-    }
-    fetchJSON(url).then(function(list){
+    fetchJSON(chunkUrl(idx)).then(function(list){
       state.page++;
+      if(state.sort === 'old') list = list.slice().reverse();
       appendCards(list);
       state.busy = false;
       if(!state.done && sentinel.getBoundingClientRect().top < window.innerHeight + 700) loadNext();
@@ -1121,19 +1160,24 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
 
   /* ---------------- 찜 목록 ---------------- */
   function showWish(){
-    state.mode = 'wish'; state.q = ''; state.items = wish.filter(function(p){ return !isDeleted(p); }); state.done = true;
+    state.mode = 'wish'; state.q = ''; state.items = wishShown(); state.done = true;
     el('catName').textContent = 'WISH LIST';
     el('catCount').textContent = wish.length + ' items';
     sentinel.style.display = 'none';
     renderWishList();
     updateLine();
   }
+  function wishShown(){
+    var list = wish.filter(function(p){ return !isDeleted(p); });
+    return state.sort === 'old' ? list.slice().reverse() : list;
+  }
   function renderWishList(){
-    if(!wish.length){
+    var list = wishShown();
+    if(!list.length){
       grid.innerHTML = '<div class="empty"><div class="big">Wishlist</div><p>아직 찜한 상품이 없습니다.<br>마음에 드는 상품의 하트를 눌러 모아 보세요.</p></div>';
       return;
     }
-    grid.innerHTML = wish.map(function(p,i){ return cardHTML(p, i); }).join('');
+    grid.innerHTML = list.map(function(p,i){ return cardHTML(p, i); }).join('');
   }
   el('wishBtn').addEventListener('click', function(){
     closeDrawer(); closeSearch();
