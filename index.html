@@ -993,7 +993,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   function updateLine(){
     if(state.mode === 'search'){
       resultText.innerHTML = '<b>검색</b> · “'+esc(state.q)+'”';
-      countText.textContent = state.items.length + ' items';
+      countText.textContent = state.items.length.toLocaleString('en-US') + ' items';
       return;
     }
     if(state.mode === 'wish'){
