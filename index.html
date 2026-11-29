@@ -285,6 +285,10 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .d-spec dd{margin:0;color:#333;flex:1;word-break:break-word}
 .d-note{margin:26px 0 0;background:#fafafa;border:1px solid var(--line-soft);border-radius:0;padding:16px 16px;font-size:10.5px;line-height:2;color:#777;font-weight:300}
 .d-note b{color:#2b2b2b;font-weight:500}
+.d-guide{margin:22px 0 0;border:1px solid var(--line);padding:15px 16px 16px;background:#fff}
+.d-guide .gl{display:block;font-size:8.5px;letter-spacing:.28em;color:var(--accent);font-weight:500;text-transform:uppercase;padding-left:.28em;margin-bottom:9px}
+.d-guide p{margin:0;font-size:11.5px;line-height:1.95;color:#333;font-weight:300;letter-spacing:.01em;white-space:pre-line}
+.d-guide p em{font-style:normal;color:#111;font-weight:500}
 .d-gallery-head{display:flex;align-items:baseline;justify-content:space-between;padding:34px 20px 12px;border-top:1px solid var(--line);margin-top:30px}
 .d-gallery-head h3{font-size:9.5px;letter-spacing:.3em;margin:0;font-family:"Noto Sans KR",sans-serif;font-weight:500;color:#222;text-transform:uppercase}
 .d-gallery-head span{font-size:9.5px;color:#a2a2a2;letter-spacing:.06em}
@@ -507,6 +511,8 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
 (function(){
   "use strict";
   var KAKAO = "http://qr.kakao.com/talk/.0GsQJDoHxz7QwpxVW4RUowJHHE-";
+  /* 신발 게시물 고정 안내 문구(지은님 지시 2026-11-29). data 상품의 `u` 값이 있으면 그 값을 쓴다. */
+  var SHOE_GUIDE = ['사이즈35~40(225~250)', '40(250) 사이즈 특수제작 교환,환불×', '굽 높이 문의주세요'].join('\n');
   var BATCH = 24;
   var META = null, CATS = {}, GRP = {};
   var state = {group:'전체', cat:null, q:'', mode:'feed', page:0, items:[], busy:false, done:false};
@@ -933,7 +939,8 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
         '<img loading="lazy" decoding="async" alt="'+esc(p.n)+'" src="'+esc(thumb(p.m[0]))+'" onload="this.classList.add(\'loaded\')" onerror="retryImg(this)">'+
         '<span class="brand-badge">'+esc(p.b||'')+'</span>'+
         (n>1 ? '<span class="thumb-count"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h11v11H4z" opacity=".55"/><path d="M9 9h11v11H9z"/></svg>'+n+'</span>' : '')+
-        (ADMIN ? '<span class="adm-del" data-del="'+esc(p.i)+'" role="button" aria-label="삭제">삭제</span>' : '')+
+        (ADMIN ? '<span class="adm-del" data-del="'+esc(p.i)+'" role="button" aria-label="삭제">삭제</span>'+
+                 '<span class="adm-move" data-move="'+esc(p.i)+'" role="button" aria-label="게시판 이동">이동</span>' : '')+
         '<span class="heart'+(isWished(p.i)?' on':'')+'" data-wish="'+esc(p.i)+'" role="button" aria-label="찜하기">'+
           '<svg viewBox="0 0 24 24" fill="'+(isWished(p.i)?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.6"><path d="M12 20s-7-4.4-7-9.3A4 4 0 0 1 12 7.6 4 4 0 0 1 19 10.7C19 15.6 12 20 12 20z"/></svg>'+
         '</span>'+
@@ -964,6 +971,14 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   }
 
   grid.addEventListener('click', function(e){
+    var mbtn = e.target.closest('.adm-move');
+    if(mbtn && ADMIN){
+      e.preventDefault(); e.stopPropagation();
+      var mp = findLoaded(mbtn.getAttribute('data-move'));
+      if(mp) adminMove(mp);
+      else { adminMsg('상품 정보를 찾지 못했습니다. 새로고침 후 다시 시도해 주세요.'); showToast('이동 정보를 찾지 못했습니다'); }
+      return;
+    }
     var dbtn = e.target.closest('.adm-del');
     if(dbtn && ADMIN){
       e.preventDefault(); e.stopPropagation();
@@ -1075,6 +1090,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       '<button class="ic" id="dBack" aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg></button>'+
       '<span class="logo">VIVID</span>'+
       '<div class="hdr-right">'+
+        (ADMIN ? '<button class="ic adm-move-ic" id="dMove" aria-label="게시판 이동">이동</button>' : '')+
         '<button class="ic" id="dHeart" data-wish="'+esc(p.i)+'" aria-label="찜하기" style="color:'+(w?'#c1534b':'inherit')+'">'+
           '<svg viewBox="0 0 24 24" fill="'+(w?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.6"><path d="M12 20s-7-4.4-7-9.3A4 4 0 0 1 12 7.6 4 4 0 0 1 19 10.7C19 15.6 12 20 12 20z"/></svg></button>'+
       '</div>'+
@@ -1096,6 +1112,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
         '<p class="d-sub">'+esc(p.c)+(p.z?' · '+esc(p.z):'')+'</p>'+
         '<span class="d-price">가격 · 재고 카카오톡 문의</span>'+
         '<dl class="d-specs">'+specs.map(function(s){ return '<div class="d-spec"><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>'; }).join('')+'</dl>'+
+        guideHTML(p)+
       '</div>'+
       '<div class="d-note">'+
         '<b>상품사진 + 카톡 문의</b><br>'+
@@ -1113,6 +1130,22 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       '<button class="btn-save" id="ctaSave" aria-label="상품 사진 저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4v11"/><path d="M8 11.5l4 4 4-4"/><path d="M5 19h14"/></svg></button>'+
       '<button class="btn-kakao" id="askBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.2l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.4.1.9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.5S17.1 3 12 3z"/></svg>카톡 문의</button>'+
     '</div>';
+  }
+
+  function guideText(p){
+    if(!p || p.s !== 'shoes') return '';
+    return p.u ? String(p.u) : SHOE_GUIDE;
+  }
+  function guideHTML(p){
+    var g = guideText(p);
+    if(!g) return '';
+    var lines = String(g).split('\n').map(function(l,i){
+      l = l.replace(/\s+$/,'');
+      if(!l) return '';
+      return (i === 1) ? '<em>'+esc(l)+'</em>' : esc(l);
+    }).filter(Boolean).join('\n');
+    if(!lines) return '';
+    return '<div class="d-guide"><span class="gl">Size Guide</span><p>'+lines+'</p></div>';
   }
 
   function bindDetail(p){
@@ -1139,6 +1172,8 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     }, {passive:true});
 
     el('dBack').addEventListener('click', closeDetail);
+    var dvm = el('dMove');
+    if(dvm) dvm.addEventListener('click', function(){ adminMove(p); });
     el('dHeart').addEventListener('click', function(){ toggleWish(p); var on = isWished(p.i);
       this.style.color = on ? '#c1534b' : ''; this.querySelector('svg').setAttribute('fill', on ? 'currentColor' : 'none'); });
     el('galSave').addEventListener('click', function(){ savePhoto(imgs[galIdx] || imgs[0], p, galIdx); });
@@ -1264,6 +1299,9 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     var st = document.createElement('style');
     st.textContent = '.adm-del{position:absolute;top:4px;left:4px;z-index:12;display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:36px;padding:0 9px;background:#c0392b;color:#fff;font:600 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.06em;border-radius:3px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-shadow:0 1px 5px rgba(0,0,0,.35);pointer-events:auto}'+
       '.adm-del:active{background:#9c2a1e}'+
+      '.adm-move{position:absolute;top:4px;left:50px;z-index:12;display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:36px;padding:0 9px;background:#f0c419;color:#1a1a1a;font:600 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.06em;border-radius:3px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-shadow:0 1px 5px rgba(0,0,0,.35);pointer-events:auto}'+
+      '.adm-move:active{background:#d8ae10}'+
+      '.adm-move-ic{width:auto;min-width:46px;height:32px;padding:0 10px;background:#f0c419;color:#1a1a1a;border-radius:3px;font:600 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.06em;display:inline-flex;align-items:center;justify-content:center;position:relative;touch-action:manipulation}'+
       '#adminBar{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));bottom:auto;z-index:9999;background:rgba(21,21,21,.97);color:#fff;padding:9px 11px;border-radius:6px;font:12px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;gap:7px;box-shadow:0 8px 26px rgba(0,0,0,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}'+
       '#adminBar .ab-head{display:flex;align-items:center;gap:8px}'+
       '#adminBar .ab-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}'+
@@ -1288,13 +1326,32 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       '#admConfirm .ac-btns{display:flex;gap:8px}'+
       '#admConfirm button{flex:1;min-height:46px;border:0;border-radius:6px;font-size:13px;font-weight:600;letter-spacing:0}'+
       '#admConfirm .ac-no{background:#f1f1f1;color:#333}'+
-      '#admConfirm .ac-yes{background:#c0392b;color:#fff}';
+      '#admConfirm .ac-yes{background:#c0392b;color:#fff}'+
+      '#admConfirm .ac-go{background:#f0c419;color:#151515}'+
+      '#admMove{position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);opacity:0;transition:opacity .18s;padding:16px;box-sizing:border-box}'+
+      '#admMove.on{opacity:1}'+
+      '#admMove .am-bx{width:100%;max-width:440px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:#fff;color:#111;border-radius:12px;font:13px/1.5 system-ui,sans-serif;transform:translateY(10px) scale(.98);transition:transform .18s;box-shadow:0 18px 48px rgba(0,0,0,.32);overflow:hidden}'+
+      '#admMove.on .am-bx{transform:none}'+
+      '#admMove .am-hd{display:flex;align-items:flex-start;gap:10px;padding:16px 16px 10px}'+
+      '#admMove .am-t{font-size:15px;font-weight:700}'+
+      '#admMove .am-s{font-size:11.5px;color:#777;margin-top:3px}'+
+      '#admMove .am-x{margin-left:auto;width:36px;height:36px;flex:none;border:0;border-radius:8px;background:#f2f2f2;color:#333;font-size:14px;font-weight:600;line-height:1}'+
+      '#admMove .am-cur{margin:0 16px 10px;padding:9px 11px;background:#fff8e1;border:1px solid #f0d98a;border-radius:8px;font-size:11.5px;color:#7a5b00}'+
+      '#admMove .am-scroll{overflow:auto;-webkit-overflow-scrolling:touch;padding:0 12px 6px;flex:1 1 auto;min-height:0}'+
+      '#admMove .am-g{font-size:9.5px;letter-spacing:.16em;color:#999;margin:12px 4px 6px}'+
+      '#admMove .am-i{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:0 12px;margin:0 0 5px;background:#fafafa;border:1px solid #ececec;border-radius:8px;color:#222;font:400 13px/1.2 system-ui,sans-serif;text-align:left;box-sizing:border-box}'+
+      '#admMove .am-i.on{background:#f0c419;border-color:#e0b400;font-weight:700}'+
+      '#admMove .am-i.on .am-cnt{color:#5b4500}'+
+      '#admMove .am-i .am-cnt{margin-left:auto;font-size:10.5px;color:#999;white-space:nowrap}'+
+      '#admMove .am-ft{display:flex;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #eee;background:#fff}'+
+      '#admMove .am-ft button{flex:1;min-height:46px;border:0;border-radius:8px;font-size:13px;font-weight:600}'+
+      '#admMove .am-cancel{background:#f1f1f1;color:#333}';
     document.head.appendChild(st);
     adminBar = document.createElement('div');
     adminBar.id = 'adminBar';
     adminBar.setAttribute('role','region');
     adminBar.setAttribute('aria-label','관리자 삭제 모드');
-    adminBar.innerHTML = '<div class="ab-head"><span class="ab-t">ADMIN 삭제 모드</span>'+
+    adminBar.innerHTML = '<div class="ab-head"><span class="ab-t">ADMIN 삭제·이동 모드</span>'+
         '<button id="admFold" type="button" class="ghost ab-fold" aria-expanded="true" aria-controls="admToken">접기</button></div>'+
       '<div class="ab-row">'+
         '<input id="admToken" type="password" placeholder="GitHub Personal Access Token (Contents 읽기·쓰기)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">'+
@@ -1317,7 +1374,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       try{ localStorage.setItem('vivid_admin_pat', v); }catch(e){}
       dismissKeyboard();
       if(!v){ adminMsg('토큰이 비어 있습니다. GitHub Personal Access Token을 붙여넣어 주세요.'); adminNeedToken(); return; }
-      adminMsg('토큰을 이 브라우저에만 저장했습니다. 이제 상품의 빨간 [삭제] 버튼을 누르세요.');
+      adminMsg('토큰을 이 브라우저에만 저장했습니다. 이제 상품의 빨간 [삭제]·노란 [이동] 버튼을 쓰세요.');
       showToast('관리자 토큰을 저장했습니다');
     });
     adminBar.querySelector('#admClear').addEventListener('click', function(){
@@ -1326,7 +1383,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       dismissKeyboard();
       adminMsg('토큰을 지웠습니다.');
     });
-    adminMsg('삭제할 상품의 빨간 [삭제] 버튼을 누르세요. 토큰은 이 브라우저(localStorage)에만 저장됩니다.');
+    adminMsg('상품의 빨간 [삭제] 또는 노란 [이동] 버튼을 누를 수 있습니다. 토큰은 이 브라우저(localStorage)에만 저장됩니다.');
     syncToastTop();
     window.addEventListener('resize', syncToastTop);
     window.addEventListener('orientationchange', function(){ setTimeout(syncToastTop, 250); });
@@ -1356,7 +1413,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
         return r.json();
       });
   }
-  function hideCard(id){
+  function hideCard(id, msg){
     var esc2 = (window.CSS && CSS.escape) ? CSS.escape(id) : String(id).replace(/"/g, '');
     var nodes = document.querySelectorAll('.card[data-id="' + esc2 + '"], .srow[data-id="' + esc2 + '"]');
     for(var i=0;i<nodes.length;i++){ if(nodes[i].parentNode) nodes[i].parentNode.removeChild(nodes[i]); }
@@ -1365,7 +1422,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       state.items = state.items.filter(function(p){ return p.i !== id; });
       ct.textContent = state.items.length + ' items';
     }
-    showToast('게시글을 삭제했습니다');
+    showToast(msg || '게시글을 삭제했습니다');
   }
   /* 토큰이 없을 때: 빨간 버튼을 누르면 관리자 바 입력칸으로 포커스 + 안내 */
   function adminNeedToken(){
@@ -1388,15 +1445,17 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   }
   /* 인앱 브라우저에서는 window.confirm()이 막히거나 바로 false로 끝나는 경우가 있어
      화면 안 확인창(2단계 확인)으로 바꿔다. */
-  function adminConfirm(p, onOk){
+  /* 확인창 공통(삭제·이동 둘 다 사용). o = {title,name,detail,warn,yes,cls,onOk} */
+  function adminConfirmBox(o){
+    o = o || {};
     var dlg = document.createElement('div');
     dlg.id = 'admConfirm';
-    dlg.innerHTML = '<div class="ac-bx" role="dialog" aria-modal="true" aria-label="삭제 확인">'+
-        '<div class="ac-t">이 게시글을 삭제할까요?</div>'+
-        '<div class="ac-n">'+esc(p.n||'')+'</div>'+
-        '<div class="ac-d">'+esc(p.d||'')+'</div>'+
-        '<div class="ac-w">삭제하면 사이트에서 바로 사라지고, 다음 업데이트에도 다시 올라오지 않습니다.</div>'+
-        '<div class="ac-btns"><button type="button" class="ac-no">취소</button><button type="button" class="ac-yes">삭제하기</button></div>'+
+    dlg.innerHTML = '<div class="ac-bx" role="dialog" aria-modal="true" aria-label="'+esc(o.title||'확인')+'">'+
+        '<div class="ac-t">'+esc(o.title||'')+'</div>'+
+        '<div class="ac-n">'+esc(o.name||'')+'</div>'+
+        (o.detail ? '<div class="ac-d">'+esc(o.detail)+'</div>' : '')+
+        (o.warn ? '<div class="ac-w">'+esc(o.warn)+'</div>' : '')+
+        '<div class="ac-btns"><button type="button" class="ac-no">취소</button><button type="button" class="'+esc(o.cls||'ac-yes')+'">'+esc(o.yes||'확인')+'</button></div>'+
       '</div>';
     document.body.appendChild(dlg);
     requestAnimationFrame(function(){ dlg.classList.add('on'); });
@@ -1406,8 +1465,18 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     }
     dlg.querySelector('.ac-no').addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); dismissKeyboard(); close(); });
     dlg.addEventListener('click', function(e){ if(e.target === dlg) close(); });
-    dlg.querySelector('.ac-yes').addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); dismissKeyboard(); close(); onOk(); });
+    var yesBtn = dlg.querySelector('.' + (o.cls||'ac-yes'));
+    if(yesBtn) yesBtn.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); dismissKeyboard(); close(); if(o.onOk) o.onOk(); });
     return dlg;
+  }
+  function adminConfirm(p, onOk){
+    adminConfirmBox({
+      title: '이 게시글을 삭제할까요?',
+      name: p.n || '',
+      detail: p.d || '',
+      warn: '삭제하면 사이트에서 바로 사라지고, 다음 업데이트에도 다시 올라오지 않습니다.',
+      yes: '삭제하기', cls: 'ac-yes', onOk: onOk
+    });
   }
   function adminDelete(p){
     /* 삭제 버튼을 누르는 순간 열려 있던 갤럭시 키보드를 내려서 확인창이 가려지지 않게 한다 */
@@ -1469,6 +1538,230 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       if(/\b(401|403)\b/.test(m)) m += ' — 토큰 권한(Contents: Read and write)과 만료를 확인해 주세요.';
       adminMsg('삭제 실패: ' + m);
       showToast('삭제 실패 — 위 관리자 바를 확인해 주세요');
+    });
+  }
+
+  /* ---------------- 관리자 게시판(카테고리) 이동 (?admin=1) ---------------- */
+  var MOVE_GROUP_ORDER = ['bag', 'clothes', 'shoes', 'watch', 'etc'];
+
+  function ghJsonGet(path){
+    return ghGet(path).then(function(f){
+      if(!f) return null;
+      var data = null;
+      try{ data = JSON.parse(b64d(f.content)); }catch(e){ data = null; }
+      return { sha: f.sha, data: data };
+    });
+  }
+  function ghJsonPut(path, data, sha, msg){
+    return ghPut(path, JSON.stringify(data), sha, msg);
+  }
+
+  function adminMove(p){
+    dismissKeyboard();
+    if(!p){ adminMsg('상품 정보를 찾지 못했습니다. 새로고침 후 다시 시도해 주세요.'); showToast('이동 정보를 찾지 못했습니다'); return; }
+    if(!META || !META.categories || !META.categories.length){
+      adminMsg('카테고리 목록을 아직 불러오지 않았습니다. 잠시 후 다시 시도해 주세요.');
+      showToast('목록을 불러오는 중입니다');
+      return;
+    }
+    adminMovePicker(p);
+  }
+
+  function adminMovePicker(p){
+    var prev = document.getElementById('admMove');
+    if(prev && prev.parentNode) prev.parentNode.removeChild(prev);
+    var cats = (META.categories || []).slice();
+    var byGroup = {}, glab = {};
+    cats.forEach(function(c){ var g = c.group || 'etc'; (byGroup[g] = byGroup[g] || []).push(c); });
+    (META.groups || []).forEach(function(g){ glab[g.key] = g.label; });
+    var order = MOVE_GROUP_ORDER.filter(function(k){ return byGroup[k] && byGroup[k].length; });
+    Object.keys(byGroup).forEach(function(k){ if(order.indexOf(k) < 0) order.push(k); });
+
+    var body = '';
+    order.forEach(function(gk){
+      body += '<div class="am-g">' + esc(glab[gk] || gk) + '</div>';
+      byGroup[gk].slice().sort(function(a, b){ return (b.count || 0) - (a.count || 0); }).forEach(function(c){
+        var on = (c.slug === p.x);
+        body += '<button type="button" class="am-i' + (on ? ' on' : '') + '" data-slug="' + esc(c.slug) + '"' +
+          (on ? ' disabled aria-current="true"' : '') + '>' +
+          '<span class="am-lb">' + esc(c.label) + '</span>' +
+          '<span class="am-cnt">' + (on ? '현재 · ' : '') + (c.count || 0) + '</span></button>';
+      });
+    });
+
+    var dlg = document.createElement('div');
+    dlg.id = 'admMove';
+    dlg.innerHTML = '<div class="am-bx" role="dialog" aria-modal="true" aria-label="게시판 이동">' +
+        '<div class="am-hd"><div><div class="am-t">게시판 이동</div>' +
+          '<div class="am-s">' + esc(p.n || '') + (p.d ? ' · ' + esc(p.d) : '') + '</div></div>' +
+          '<button type="button" class="am-x" aria-label="닫기">×</button></div>' +
+        '<div class="am-cur">현재 게시판 · <b>' + esc(p.c || '미지정') + '</b></div>' +
+        '<div class="am-scroll">' + body + '</div>' +
+        '<div class="am-ft"><button type="button" class="am-cancel">취소</button></div>';
+    document.body.appendChild(dlg);
+    requestAnimationFrame(function(){ dlg.classList.add('on'); });
+    function close(){
+      dlg.classList.remove('on');
+      setTimeout(function(){ if(dlg.parentNode) dlg.parentNode.removeChild(dlg); }, 200);
+    }
+    dlg.addEventListener('click', function(e){ if(e.target === dlg) close(); });
+    dlg.querySelector('.am-x').addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); close(); });
+    dlg.querySelector('.am-cancel').addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); close(); });
+    Array.prototype.forEach.call(dlg.querySelectorAll('.am-i'), function(btn){
+      if(btn.disabled) return;
+      btn.addEventListener('click', function(e){
+        e.preventDefault(); e.stopPropagation();
+        var slug = btn.getAttribute('data-slug'), cat = null;
+        for(var i=0;i<cats.length;i++){ if(cats[i].slug === slug){ cat = cats[i]; break; } }
+        close();
+        if(cat) adminMoveConfirm(p, cat);
+      });
+    });
+    var sc = dlg.querySelector('.am-scroll'), onBtn = dlg.querySelector('.am-i.on');
+    if(sc && onBtn){ try{ sc.scrollTop = Math.max(0, onBtn.offsetTop - 80); }catch(e){} }
+  }
+
+  function adminMoveConfirm(p, cat){
+    adminConfirmBox({
+      title: '이 게시판으로 옮길까요?',
+      name: p.n || '',
+      detail: (p.c || '현재 게시판') + '  →  ' + (cat.label || cat.slug),
+      warn: '‘' + (cat.label || cat.slug) + '’ 게시판 최신순 자리로 옮깁니다. 사진·상품번호(' + (p.d || '') + ')는 그대로입니다.',
+      yes: '옮기기', cls: 'ac-go',
+      onOk: function(){ adminMoveRun(p, cat); }
+    });
+  }
+
+  function adminMoveRun(p, cat){
+    /* 게시판 목록은 토큰 없이도 볼 수 있게 두고, 실제 이동 직전에 토큰을 확인한다. */
+    if(!admToken()){ adminNeedToken(); return; }
+    var d = String(p.d || '').trim();
+    var srcSlug = String(p.x || ''), dstSlug = String(cat.slug || '');
+    if(!d){ adminMsg('상품번호가 없어 옮길 수 없습니다.'); showToast('상품번호가 없어 이동할 수 없습니다'); return; }
+    if(!dstSlug || dstSlug === srcSlug){ adminMsg('이미 그 게시판에 있습니다.'); return; }
+
+    var srcKey = (p.s === 'jewelry') ? 'jewelry' : (p.s || 'shoes');
+    var oldGroupKey = (p.s === 'jewelry') ? 'watch' : (p.s || '');
+    var dstS = (dstSlug === 'jewelry') ? 'jewelry' : (cat.group || 'etc');
+    var dstC = cat.label || '', dstG = cat.gl || '';
+
+    var moved = {};
+    for(var k in p){ if(Object.prototype.hasOwnProperty.call(p, k)) moved[k] = p[k]; }
+    moved.x = dstSlug; moved.c = dstC; moved.s = dstS; moved.g = dstG;
+    if(dstS === 'shoes'){
+      moved.u = SHOE_GUIDE;
+      var tt = moved.title;
+      if(typeof tt === 'string' && tt && tt.indexOf('굽 높이') < 0) moved.title = tt + ' ' + SHOE_GUIDE.replace(/\n/g, ' ');
+    }
+
+    var srcChunk = 0, srcSha = null, srcArr = null;
+    adminMsg('이동 중… (1/6 옮길 자리 확인)');
+    showToast('게시판 이동 중…');
+
+    ghJsonGet('data/s-' + srcKey + '.json').then(function(sf){
+      var rows = (sf && sf.data) || [];
+      for(var i=0;i<rows.length;i++){
+        var r = rows[i] || [];
+        if(r[5] === p.i || String(r[3] || '') === d){ srcChunk = parseInt(r[6], 10) || 0; break; }
+      }
+      var path = 'data/c/' + srcSlug + '-' + srcChunk + '.json';
+      return ghJsonGet(path).then(function(cf){
+        if(!cf || !cf.data) throw new Error('이전 게시판 청크를 찾지 못했습니다 (' + path + ')');
+        srcSha = cf.sha; srcArr = cf.data;
+        var ok = cf.data.some(function(q){ return q.i === p.i || String(q.d || '').trim() === d; });
+        if(!ok) throw new Error('이전 게시판에서 상품을 찾지 못했습니다');
+      });
+    }).then(function(){
+      /* 2) 새 게시판 청크 0에 최신순 자리로 넣기 */
+      adminMsg('이동 중… (2/6 새 게시판에 넣기)');
+      var path = 'data/c/' + dstSlug + '-0.json';
+      return ghJsonGet(path).then(function(tf){
+        var arr = (tf && tf.data) ? tf.data.slice() : [];
+        var t = moved.t || 0, idx = arr.length;
+        for(var i=0;i<arr.length;i++){ if((arr[i].t || 0) < t){ idx = i; break; } }
+        arr.splice(idx, 0, moved);
+        return ghJsonPut(path, arr, tf && tf.sha, 'Data: move post ' + d + ' into ' + dstSlug + ' (admin)');
+      });
+    }).then(function(){
+      /* 3) 새 게시판 검색 목록에 추가 */
+      adminMsg('이동 중… (3/6 검색 목록에 추가)');
+      return ghJsonGet('data/s-' + dstS + '.json').then(function(sf){
+        var rows = (sf && sf.data) ? sf.data.slice() : [];
+        var row = [moved.n || '', moved.b || '', moved.c || '', moved.d || '', moved.x || '', moved.i || '', 0];
+        var num = parseInt(String(moved.d || '').replace(/\D/g, ''), 10) || 0, at = rows.length;
+        for(var i=0;i<rows.length;i++){
+          var v = parseInt(String((rows[i] && rows[i][3]) || '').replace(/\D/g, ''), 10) || 0;
+          if(v && v <= num){ at = i; break; }
+        }
+        rows.splice(at, 0, row);
+        return ghJsonPut('data/s-' + dstS + '.json', rows, sf && sf.sha, 'Data: move post ' + d + ' into search ' + dstS + ' (admin)');
+      });
+    }).then(function(){
+      /* 4) 이전 게시판 청크에서 빼기 */
+      adminMsg('이동 중… (4/6 이전 게시판에서 빼기)');
+      var next = (srcArr || []).filter(function(q){ return q.i !== p.i && String(q.d || '').trim() !== d; });
+      return ghJsonPut('data/c/' + srcSlug + '-' + srcChunk + '.json', next, srcSha,
+        'Data: move post ' + d + ' out of ' + srcSlug + ' (admin)');
+    }).then(function(){
+      /* 5) 이전 게시판 검색 목록에서 빼기 */
+      adminMsg('이동 중… (5/6 검색 목록 정리)');
+      return ghJsonGet('data/s-' + srcKey + '.json').then(function(sf){
+        if(!sf || !sf.data) return null;
+        var rows = sf.data.filter(function(r){ r = r || []; return !(r[5] === p.i || String(r[3] || '') === d); });
+        if(rows.length === sf.data.length) return null;
+        return ghJsonPut('data/s-' + srcKey + '.json', rows, sf.sha, 'Data: move post ' + d + ' out of search ' + srcKey + ' (admin)');
+      });
+    }).then(function(){
+      /* 6) meta 상품 수 갱신 + 이동 기록(moved.json) */
+      adminMsg('이동 중… (6/6 상품 수·이동 기록 갱신)');
+      return ghJsonGet('data/meta.json').then(function(mf){
+        if(!mf || !mf.data) return null;
+        var m = mf.data;
+        var oldG = (p.s === 'jewelry') ? 'watch' : (p.s || ''), newG = cat.group || 'etc';
+        (m.categories || []).forEach(function(c){
+          if(c.slug === srcSlug) c.count = Math.max(0, (c.count || 1) - 1);
+          if(c.slug === dstSlug) c.count = (c.count || 0) + 1;
+        });
+        (m.groups || []).forEach(function(g){
+          if(g.key === oldG) g.count = Math.max(0, (g.count || 1) - 1);
+          if(g.key === newG) g.count = (g.count || 0) + 1;
+        });
+        return ghJsonPut('data/meta.json', m, mf.sha, 'Data: counts after move ' + d + ' (admin)');
+      });
+    }).then(function(){
+      return ghJsonGet('moved.json').then(function(mv){
+        var obj = (mv && mv.data && mv.data.items) ? mv.data : { items: [] };
+        var items = (obj.items || []).filter(function(x){ x = x || {}; return String(x.d || '') !== d && String(x.i || '') !== String(p.i || ''); });
+        items.unshift({ i: p.i, d: d, from: srcSlug, to: dstSlug, toLabel: dstC, toGroup: dstS, toGl: dstG, at: new Date().toISOString() });
+        var out = { updated: new Date().toISOString(), items: items };
+        return ghJsonPut('moved.json', out, mv && mv.sha, 'Data: move post ' + d + ' to ' + dstSlug + ' (admin)').then(function(){
+          return ghJsonGet('data/moved.json').then(function(df){
+            return ghJsonPut('data/moved.json', out, df && df.sha, 'Data: move list copy ' + d + ' (admin)');
+          }).catch(function(){ return null; });
+        });
+      });
+    }).then(function(){
+      p.x = moved.x; p.c = moved.c; p.s = moved.s; p.g = moved.g;
+      if(moved.u) p.u = moved.u;
+      if(moved.title) p.title = moved.title;
+      if(META){
+        (META.categories || []).forEach(function(c){
+          if(c.slug === srcSlug) c.count = Math.max(0, (c.count || 1) - 1);
+          if(c.slug === dstSlug) c.count = (c.count || 0) + 1;
+        });
+        (META.groups || []).forEach(function(g){
+          if(g.key === oldGroupKey) g.count = Math.max(0, (g.count || 1) - 1);
+          if(g.key === (cat.group || 'etc')) g.count = (g.count || 0) + 1;
+        });
+      }
+      hideCard(p.i, '게시판을 옮겼습니다 · ' + dstC);
+      adminMsg('이동 완료 · ' + dstC + ' (다른 기기·방문자는 새로고침하면 반영됩니다)');
+      showToast('이동 완료 · ' + dstC);
+    }).catch(function(e){
+      var m = (e && e.message ? e.message : String(e));
+      if(/\b(401|403)\b/.test(m)) m += ' — 토큰 권한(Contents: Read and write)과 만료를 확인해 주세요.';
+      adminMsg('이동 실패: ' + m);
+      showToast('이동 실패 — 위 관리자 바를 확인해 주세요');
     });
   }
 
