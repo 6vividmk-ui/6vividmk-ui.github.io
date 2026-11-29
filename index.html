@@ -1077,6 +1077,8 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
 
   function openProduct(p, push){
     if(isDeleted(p)){ showToast('삭제된 게시글입니다'); return; }
+    /* 관리자 모드에서는 상세 화면을 열 때 바를 접어 헤더의 [수정]·[이동] 버튼을 가리지 않게 한다 */
+    if(ADMIN && adminBar) adminFold(true);
     cur = p; galIdx = 0;
     detail.hidden = false;
     detail.innerHTML = detailHTML(p);
@@ -1309,6 +1311,8 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     try{
       var r = adminBar.getBoundingClientRect();
       document.documentElement.style.setProperty('--toast-top', Math.round(r.bottom + 10) + 'px');
+      /* 상세 화면은 관리자 바 아래에서 시작하게(body.admin-on .detail) */
+      document.documentElement.style.setProperty('--adm-h', Math.round(r.bottom + 2) + 'px');
     }catch(e){}
   }
   function adminFold(min){
@@ -1333,6 +1337,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       '.adm-edit{position:absolute;top:4px;left:96px;z-index:12;display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:36px;padding:0 9px;background:#1f8a5b;color:#fff;font:600 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.06em;border-radius:3px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-shadow:0 1px 5px rgba(0,0,0,.35);pointer-events:auto}'+
       '.adm-edit:active{background:#177048}'+
       '.adm-edit-ic{width:auto;min-width:46px;height:32px;padding:0 10px;background:#1f8a5b;color:#fff;border:0;border-radius:3px;font:600 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.06em;display:inline-flex;align-items:center;justify-content:center;position:relative;touch-action:manipulation}'+
+      'body.admin-on .detail{top:var(--adm-h,0px)}'+
       '#admEdit{position:fixed;inset:0;z-index:10002;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);opacity:0;transition:opacity .18s;padding:16px;box-sizing:border-box}'+
       '#admEdit.on{opacity:1}'+
       '#admEdit .ax-bx{width:100%;max-width:460px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:#fff;color:#111;border-radius:12px;font:13px/1.5 system-ui,sans-serif;transform:translateY(10px) scale(.98);transition:transform .18s;box-shadow:0 18px 48px rgba(0,0,0,.32);overflow:hidden}'+
@@ -1420,6 +1425,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       '</div>'+
       '<div class="ab-msg" role="status" aria-live="polite"></div>';
     document.body.appendChild(adminBar);
+    document.body.classList.add('admin-on');
     var inp = adminBar.querySelector('#admToken');
     try{ inp.value = localStorage.getItem('vivid_admin_pat') || ''; }catch(e){}
     adminBar.querySelector('#admFold').addEventListener('click', function(){
