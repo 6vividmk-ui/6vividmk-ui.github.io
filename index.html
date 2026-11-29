@@ -607,7 +607,9 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     grid.innerHTML = '<div class="empty"><div class="big">Loading</div><p>잠시 후 다시 시도해 주세요.</p></div>';
   });
   });
-  if(ADMIN) adminBoot();
+  /* 관리자 바는 아래 adminBoot 정의 다음에서 띄운다.
+     (예전엔 여기서 adminBoot()를 불렀는데, 아래쪽 `var adminBar = null;` 대입이
+      부팅 뒤에 실행되면서 adminBar 참조가 null로 덮여 이후 안내문구가 전부 사라졌다.) */
 
   function renderDrawer(){
     var html = '';
@@ -776,6 +778,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
             e.preventDefault(); e.stopPropagation();
             var dp = todayById(dbtn.getAttribute('data-del'));
             if(dp) adminDelete(dp);
+            else { adminMsg('상품 정보를 찾지 못했습니다. 새로고침 후 다시 시도해 주세요.'); showToast('삭제 정보를 찾지 못했습니다'); }
             return;
           }
           var h = e.target.closest('.heart');
@@ -966,6 +969,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       e.preventDefault(); e.stopPropagation();
       var dp = findLoaded(dbtn.getAttribute('data-del'));
       if(dp) adminDelete(dp);
+      else { adminMsg('상품 정보를 찾지 못했습니다. 새로고침 후 다시 시도해 주세요.'); showToast('삭제 정보를 찾지 못했습니다'); }
       return;
     }
     var h = e.target.closest('.heart');
@@ -1235,27 +1239,48 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   }
   function adminBoot(){
     var st = document.createElement('style');
-    st.textContent = '.adm-del{position:absolute;top:6px;left:6px;z-index:9;padding:4px 8px;background:#c0392b;color:#fff;font-size:9px;letter-spacing:.08em;border-radius:2px}'+
+    st.textContent = '.adm-del{position:absolute;top:4px;left:4px;z-index:12;display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:36px;padding:0 9px;background:#c0392b;color:#fff;font:600 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.06em;border-radius:3px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-shadow:0 1px 5px rgba(0,0,0,.35);pointer-events:auto}'+
+      '.adm-del:active{background:#9c2a1e}'+
       '#adminBar{position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#151515;color:#fff;padding:10px 12px;border-radius:4px;font:12px/1.5 system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:6px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.35)}'+
       '#adminBar input{flex:1 1 160px;min-width:120px;padding:7px 9px;border:1px solid #3a3a3a;background:#000;color:#fff;font-size:12px;border-radius:3px}'+
       '#adminBar button{padding:7px 10px;background:#fff;color:#111;font-size:11px;border-radius:3px;font-weight:600}'+
       '#adminBar button.ghost{background:#2c2c2c;color:#ddd;font-weight:400}'+
       '#adminBar .ab-msg{flex:1 1 100%;color:#9d9d9d;font-size:10.5px;min-height:14px}'+
-      '#adminBar .ab-t{font-size:10px;letter-spacing:.12em;color:#f0c419}';
+      '#adminBar .ab-t{font-size:10px;letter-spacing:.12em;color:#f0c419}'+
+      '#adminBar input.ab-warnbox{border-color:#f0c419;box-shadow:0 0 0 2px rgba(240,196,25,.35)}'+
+      '#adminBar.ab-warn{animation:abPulse .5s ease-in-out 3}'+
+      '@keyframes abPulse{0%,100%{box-shadow:0 6px 24px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 3px #f0c419}}'+
+      '#admConfirm{position:fixed;inset:0;z-index:10000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45);opacity:0;transition:opacity .18s}'+
+      '#admConfirm.on{opacity:1}'+
+      '#admConfirm .ac-bx{width:100%;max-width:520px;background:#fff;color:#111;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-radius:10px 10px 0 0;font:13px/1.6 system-ui,sans-serif;transform:translateY(14px);transition:transform .18s}'+
+      '#admConfirm.on .ac-bx{transform:none}'+
+      '#admConfirm .ac-t{font-size:15px;font-weight:600;margin-bottom:8px}'+
+      '#admConfirm .ac-n{font-size:13px;color:#111}'+
+      '#admConfirm .ac-d{font-size:11px;color:#888;letter-spacing:.06em;margin-bottom:8px}'+
+      '#admConfirm .ac-w{font-size:11.5px;color:#9c2a1e;margin-bottom:14px}'+
+      '#admConfirm .ac-btns{display:flex;gap:8px}'+
+      '#admConfirm button{flex:1;min-height:46px;border:0;border-radius:6px;font-size:13px;font-weight:600;letter-spacing:0}'+
+      '#admConfirm .ac-no{background:#f1f1f1;color:#333}'+
+      '#admConfirm .ac-yes{background:#c0392b;color:#fff}';
     document.head.appendChild(st);
     adminBar = document.createElement('div');
     adminBar.id = 'adminBar';
+    adminBar.setAttribute('role','region');
+    adminBar.setAttribute('aria-label','관리자 삭제 모드');
     adminBar.innerHTML = '<span class="ab-t">ADMIN 삭제 모드</span>'+
-      '<input id="admToken" type="password" placeholder="GitHub Personal Access Token (이 브라우저에만 저장)" autocomplete="off">'+
-      '<button id="admSave">저장</button>'+
-      '<button id="admClear" class="ghost">토큰 지우기</button>'+
+      '<input id="admToken" type="password" placeholder="GitHub Personal Access Token (Contents 읽기·쓰기)" autocomplete="off">'+
+      '<button id="admSave" type="button">저장</button>'+
+      '<button id="admClear" type="button" class="ghost">토큰 지우기</button>'+
       '<div class="ab-msg"></div>';
     document.body.appendChild(adminBar);
     var inp = adminBar.querySelector('#admToken');
     try{ inp.value = localStorage.getItem('vivid_admin_pat') || ''; }catch(e){}
     adminBar.querySelector('#admSave').addEventListener('click', function(){
-      try{ localStorage.setItem('vivid_admin_pat', inp.value.trim()); }catch(e){}
-      adminMsg(inp.value.trim() ? '토큰을 이 브라우저에만 저장했습니다.' : '토큰이 비어 있습니다.');
+      var v = inp.value.trim();
+      try{ localStorage.setItem('vivid_admin_pat', v); }catch(e){}
+      if(!v){ adminMsg('토큰이 비어 있습니다. GitHub Personal Access Token을 붙여넣어 주세요.'); adminNeedToken(); return; }
+      adminMsg('토큰을 이 브라우저에만 저장했습니다. 이제 상품의 빨간 [삭제] 버튼을 누르세요.');
+      showToast('관리자 토큰을 저장했습니다');
     });
     adminBar.querySelector('#admClear').addEventListener('click', function(){
       try{ localStorage.removeItem('vivid_admin_pat'); }catch(e){}
@@ -1300,12 +1325,56 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     }
     showToast('게시글을 삭제했습니다');
   }
+  /* 토큰이 없을 때: 빨간 버튼을 누르면 관리자 바 입력칸으로 포커스 + 안내 */
+  function adminNeedToken(){
+    var inp = adminBar ? adminBar.querySelector('#admToken') : null;
+    adminMsg('먼저 아래 칸에 GitHub 토큰을 붙여넣고 [저장]을 눌러 주세요. (Contents 읽기·쓰기 권한 필요)');
+    if(adminBar){
+      adminBar.classList.remove('ab-warn');
+      void adminBar.offsetWidth;
+      adminBar.classList.add('ab-warn');
+      setTimeout(function(){ adminBar.classList.remove('ab-warn'); }, 1800);
+    }
+    if(inp){
+      try{ inp.scrollIntoView({block:'center'}); }catch(e){}
+      try{ inp.focus({preventScroll:true}); }catch(e){ try{ inp.focus(); }catch(e2){} }
+      inp.classList.add('ab-warnbox');
+      setTimeout(function(){ inp.classList.remove('ab-warnbox'); }, 2600);
+    }
+    showToast('관리자 토큰을 먼저 입력해 주세요');
+  }
+  /* 인앱 브라우저에서는 window.confirm()이 막히거나 바로 false로 끝나는 경우가 있어
+     화면 안 확인창(2단계 확인)으로 바꿔다. */
+  function adminConfirm(p, onOk){
+    var dlg = document.createElement('div');
+    dlg.id = 'admConfirm';
+    dlg.innerHTML = '<div class="ac-bx" role="dialog" aria-modal="true" aria-label="삭제 확인">'+
+        '<div class="ac-t">이 게시글을 삭제할까요?</div>'+
+        '<div class="ac-n">'+esc(p.n||'')+'</div>'+
+        '<div class="ac-d">'+esc(p.d||'')+'</div>'+
+        '<div class="ac-w">삭제하면 사이트에서 바로 사라지고, 다음 업데이트에도 다시 올라오지 않습니다.</div>'+
+        '<div class="ac-btns"><button type="button" class="ac-no">취소</button><button type="button" class="ac-yes">삭제하기</button></div>'+
+      '</div>';
+    document.body.appendChild(dlg);
+    requestAnimationFrame(function(){ dlg.classList.add('on'); });
+    function close(){
+      dlg.classList.remove('on');
+      setTimeout(function(){ if(dlg.parentNode) dlg.parentNode.removeChild(dlg); }, 200);
+    }
+    dlg.querySelector('.ac-no').addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); close(); });
+    dlg.addEventListener('click', function(e){ if(e.target === dlg) close(); });
+    dlg.querySelector('.ac-yes').addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); close(); onOk(); });
+    return dlg;
+  }
   function adminDelete(p){
-    if(!admToken()){ adminMsg('먼저 GitHub 토큰을 입력하고 [저장]을 눌러 주세요.'); return; }
+    if(!admToken()){ adminNeedToken(); return; }
     var d = String(p.d || '').trim();
-    if(!d){ adminMsg('이 게시글은 상품번호가 없어 삭제할 수 없습니다.'); return; }
-    if(!confirm('이 게시글을 삭제할까요?\n\n' + (p.n||'') + (p.d ? ' · ' + p.d : '') + '\n\n삭제하면 사이트에서 바로 사라지고, 다음 업데이트에도 다시 올라오지 않습니다.')) return;
+    if(!d){ adminMsg('이 게시글은 상품번호가 없어 삭제할 수 없습니다.'); showToast('상품번호가 없어 삭제할 수 없습니다'); return; }
+    adminConfirm(p, function(){ adminDeleteRun(p, d); });
+  }
+  function adminDeleteRun(p, d){
     adminMsg('삭제 중… (1/3 삭제 목록 기록)');
+    showToast('삭제 중…');
     ghGet('deleted.json').then(function(f){
       var obj = {};
       if(f){ try{ obj = JSON.parse(b64d(f.content)) || {}; }catch(e){ obj = {}; } }
@@ -1349,10 +1418,17 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       DEL[d] = true;
       hideCard(p.i);
       adminMsg('삭제 완료 · ' + d + ' (다른 기기·방문자는 새로고침하면 반영됩니다)');
+      showToast('삭제 완료 · ' + d);
     }).catch(function(e){
-      adminMsg('삭제 실패: ' + (e && e.message ? e.message : e));
+      var m = (e && e.message ? e.message : String(e));
+      if(/\b(401|403)\b/.test(m)) m += ' — 토큰 권한(Contents: Read and write)과 만료를 확인해 주세요.';
+      adminMsg('삭제 실패: ' + m);
+      showToast('삭제 실패 — 아래 관리자 바를 확인해 주세요');
     });
   }
+
+  /* 모든 관리자 함수 정의가 끝난 뒤에 띄운다 (위쪽 adminBar 초기화와 순서가 얽히지 않도록) */
+  if(ADMIN) adminBoot();
 
   function legacyCopy(text){
     try{
