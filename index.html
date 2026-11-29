@@ -795,6 +795,14 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
             else { adminMsg('상품 정보를 찾지 못했습니다. 새로고침 후 다시 시도해 주세요.'); showToast('삭제 정보를 찾지 못했습니다'); }
             return;
           }
+          var ebtn = e.target.closest('.adm-edit');
+          if(ebtn && ADMIN){
+            e.preventDefault(); e.stopPropagation();
+            var ep = todayById(ebtn.getAttribute('data-edit'));
+            if(ep) adminEdit(ep);
+            else { adminMsg('상품 정보를 찾지 못했습니다. 새로고침 후 다시 시도해 주세요.'); showToast('수정 정보를 찾지 못했습니다'); }
+            return;
+          }
           var h = e.target.closest('.heart');
           if(h){ e.preventDefault(); e.stopPropagation(); var p = todayById(h.dataset.wish); if(p) toggleWish(p); return; }
           var c = e.target.closest('.card'); if(!c) return;
@@ -948,7 +956,8 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
         '<span class="brand-badge">'+esc(p.b||'')+'</span>'+
         (n>1 ? '<span class="thumb-count"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h11v11H4z" opacity=".55"/><path d="M9 9h11v11H9z"/></svg>'+n+'</span>' : '')+
         (ADMIN ? '<span class="adm-del" data-del="'+esc(p.i)+'" role="button" aria-label="삭제">삭제</span>'+
-                 '<span class="adm-move" data-move="'+esc(p.i)+'" role="button" aria-label="게시판 이동">이동</span>' : '')+
+                 '<span class="adm-move" data-move="'+esc(p.i)+'" role="button" aria-label="게시판 이동">이동</span>'+
+                 '<span class="adm-edit" data-edit="'+esc(p.i)+'" role="button" aria-label="게시글 수정">수정</span>' : '')+
         '<span class="heart'+(isWished(p.i)?' on':'')+'" data-wish="'+esc(p.i)+'" role="button" aria-label="찜하기">'+
           '<svg viewBox="0 0 24 24" fill="'+(isWished(p.i)?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.6"><path d="M12 20s-7-4.4-7-9.3A4 4 0 0 1 12 7.6 4 4 0 0 1 19 10.7C19 15.6 12 20 12 20z"/></svg>'+
         '</span>'+
@@ -993,6 +1002,14 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       var dp = findLoaded(dbtn.getAttribute('data-del'));
       if(dp) adminDelete(dp);
       else { adminMsg('상품 정보를 찾지 못했습니다. 새로고침 후 다시 시도해 주세요.'); showToast('삭제 정보를 찾지 못했습니다'); }
+      return;
+    }
+    var ebtn = e.target.closest('.adm-edit');
+    if(ebtn && ADMIN){
+      e.preventDefault(); e.stopPropagation();
+      var ep = findLoaded(ebtn.getAttribute('data-edit'));
+      if(ep) adminEdit(ep);
+      else { adminMsg('상품 정보를 찾지 못했습니다. 새로고침 후 다시 시도해 주세요.'); showToast('수정 정보를 찾지 못했습니다'); }
       return;
     }
     var h = e.target.closest('.heart');
@@ -1098,7 +1115,8 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       '<button class="ic" id="dBack" aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg></button>'+
       '<span class="logo">VIVID</span>'+
       '<div class="hdr-right">'+
-        (ADMIN ? '<button class="ic adm-move-ic" id="dMove" aria-label="게시판 이동">이동</button>' : '')+
+        (ADMIN ? '<button class="ic adm-edit-ic" id="dEdit" aria-label="게시글 수정">수정</button>'+
+                 '<button class="ic adm-move-ic" id="dMove" aria-label="게시판 이동">이동</button>' : '')+
         '<button class="ic" id="dHeart" data-wish="'+esc(p.i)+'" aria-label="찜하기" style="color:'+(w?'#c1534b':'inherit')+'">'+
           '<svg viewBox="0 0 24 24" fill="'+(w?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.6"><path d="M12 20s-7-4.4-7-9.3A4 4 0 0 1 12 7.6 4 4 0 0 1 19 10.7C19 15.6 12 20 12 20z"/></svg></button>'+
       '</div>'+
@@ -1182,6 +1200,8 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     el('dBack').addEventListener('click', closeDetail);
     var dvm = el('dMove');
     if(dvm) dvm.addEventListener('click', function(){ adminMove(p); });
+    var dee = el('dEdit');
+    if(dee) dee.addEventListener('click', function(){ adminEdit(p); });
     el('dHeart').addEventListener('click', function(){ toggleWish(p); var on = isWished(p.i);
       this.style.color = on ? '#c1534b' : ''; this.querySelector('svg').setAttribute('fill', on ? 'currentColor' : 'none'); });
     el('galSave').addEventListener('click', function(){ savePhoto(imgs[galIdx] || imgs[0], p, galIdx); });
@@ -1310,6 +1330,38 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       '.adm-move{position:absolute;top:4px;left:50px;z-index:12;display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:36px;padding:0 9px;background:#f0c419;color:#1a1a1a;font:600 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.06em;border-radius:3px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-shadow:0 1px 5px rgba(0,0,0,.35);pointer-events:auto}'+
       '.adm-move:active{background:#d8ae10}'+
       '.adm-move-ic{width:auto;min-width:46px;height:32px;padding:0 10px;background:#f0c419;color:#1a1a1a;border-radius:3px;font:600 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.06em;display:inline-flex;align-items:center;justify-content:center;position:relative;touch-action:manipulation}'+
+      '.adm-edit{position:absolute;top:4px;left:96px;z-index:12;display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:36px;padding:0 9px;background:#1f8a5b;color:#fff;font:600 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.06em;border-radius:3px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-shadow:0 1px 5px rgba(0,0,0,.35);pointer-events:auto}'+
+      '.adm-edit:active{background:#177048}'+
+      '.adm-edit-ic{width:auto;min-width:46px;height:32px;padding:0 10px;background:#1f8a5b;color:#fff;border:0;border-radius:3px;font:600 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.06em;display:inline-flex;align-items:center;justify-content:center;position:relative;touch-action:manipulation}'+
+      '#admEdit{position:fixed;inset:0;z-index:10002;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);opacity:0;transition:opacity .18s;padding:16px;box-sizing:border-box}'+
+      '#admEdit.on{opacity:1}'+
+      '#admEdit .ax-bx{width:100%;max-width:460px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:#fff;color:#111;border-radius:12px;font:13px/1.5 system-ui,sans-serif;transform:translateY(10px) scale(.98);transition:transform .18s;box-shadow:0 18px 48px rgba(0,0,0,.32);overflow:hidden}'+
+      '#admEdit.on .ax-bx{transform:none}'+
+      '#admEdit .ax-hd{display:flex;align-items:flex-start;gap:10px;padding:16px 16px 10px}'+
+      '#admEdit .ax-t{font-size:15px;font-weight:700}'+
+      '#admEdit .ax-s{font-size:11.5px;color:#777;margin-top:3px;word-break:break-all}'+
+      '#admEdit .ax-x{margin-left:auto;width:36px;height:36px;flex:none;border:0;border-radius:8px;background:#f2f2f2;color:#333;font-size:14px;font-weight:600;line-height:1}'+
+      '#admEdit .ax-scroll{overflow:auto;-webkit-overflow-scrolling:touch;padding:0 16px 14px;flex:1 1 auto;min-height:0}'+
+      '#admEdit .ax-lb{display:block;font-size:10px;letter-spacing:.12em;color:#8a8a8a;margin:14px 0 5px;font-weight:600}'+
+      '#admEdit .ax-hint{font-size:10px;color:#b0b0b0;letter-spacing:0;font-weight:400;margin-left:4px}'+
+      '#admEdit input[type=text],#admEdit textarea{width:100%;box-sizing:border-box;padding:10px 11px;border:1px solid #e2e2e2;border-radius:8px;background:#fafafa;color:#111;font:13px/1.45 system-ui,sans-serif}'+
+      '#admEdit textarea{resize:vertical;min-height:62px}'+
+      '#admEdit input[type=text]:focus,#admEdit textarea:focus{outline:none;border-color:#1f8a5b;background:#fff}'+
+      '#admEdit .ax-imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}'+
+      '#admEdit .ax-ph{position:relative;aspect-ratio:1/1;border-radius:8px;overflow:hidden;background:#f2f2f2}'+
+      '#admEdit .ax-ph img{width:100%;height:100%;object-fit:cover;display:block}'+
+      '#admEdit .ax-ph.lead{box-shadow:inset 0 0 0 2px #1f8a5b}'+
+      '#admEdit .ax-ph .ax-lead{position:absolute;left:4px;top:4px;background:#1f8a5b;color:#fff;font:600 8.5px/1 system-ui,sans-serif;letter-spacing:.06em;padding:3px 5px;border-radius:3px}'+
+      '#admEdit .ax-ph button{border:0;border-radius:6px;color:#fff;line-height:1;display:flex;align-items:center;justify-content:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent}'+
+      '#admEdit .ax-ph .ax-pick{position:absolute;right:4px;top:4px;height:22px;padding:0 6px;background:rgba(0,0,0,.6);font:600 9px/1 system-ui,sans-serif;letter-spacing:.04em}'+
+      '#admEdit .ax-ph .ax-rm{position:absolute;right:4px;bottom:4px;width:26px;height:26px;background:#c0392b;font-size:14px}'+
+      '#admEdit .ax-empty{padding:14px 0;text-align:center;color:#aaa;font-size:11.5px}'+
+      '#admEdit .ax-msg{min-height:16px;padding:0 16px 4px;font-size:11px;color:#c0392b}'+
+      '#admEdit .ax-ft{display:flex;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #eee;background:#fff}'+
+      '#admEdit .ax-ft button{flex:1;min-height:46px;border:0;border-radius:8px;font-size:13px;font-weight:600}'+
+      '#admEdit .ax-ft button[disabled]{opacity:.55}'+
+      '#admEdit .ax-cancel{background:#f1f1f1;color:#333}'+
+      '#admEdit .ax-save{background:#1f8a5b;color:#fff}'+
       '#adminBar{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));bottom:auto;z-index:9999;background:rgba(21,21,21,.97);color:#fff;padding:9px 11px;border-radius:6px;font:12px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;gap:7px;box-shadow:0 8px 26px rgba(0,0,0,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}'+
       '#adminBar .ab-head{display:flex;align-items:center;gap:8px}'+
       '#adminBar .ab-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}'+
@@ -1358,8 +1410,8 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     adminBar = document.createElement('div');
     adminBar.id = 'adminBar';
     adminBar.setAttribute('role','region');
-    adminBar.setAttribute('aria-label','관리자 삭제 모드');
-    adminBar.innerHTML = '<div class="ab-head"><span class="ab-t">ADMIN 삭제·이동 모드</span>'+
+    adminBar.setAttribute('aria-label','관리자 삭제·이동·수정 모드');
+    adminBar.innerHTML = '<div class="ab-head"><span class="ab-t">ADMIN 삭제·이동·수정 모드</span>'+
         '<button id="admFold" type="button" class="ghost ab-fold" aria-expanded="true" aria-controls="admToken">접기</button></div>'+
       '<div class="ab-row">'+
         '<input id="admToken" type="password" placeholder="GitHub Personal Access Token (Contents 읽기·쓰기)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">'+
@@ -1382,7 +1434,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       try{ localStorage.setItem('vivid_admin_pat', v); }catch(e){}
       dismissKeyboard();
       if(!v){ adminMsg('토큰이 비어 있습니다. GitHub Personal Access Token을 붙여넣어 주세요.'); adminNeedToken(); return; }
-      adminMsg('토큰을 이 브라우저에만 저장했습니다. 이제 상품의 빨간 [삭제]·노란 [이동] 버튼을 쓰세요.');
+      adminMsg('토큰을 이 브라우저에만 저장했습니다. 이제 상품의 빨간 [삭제]·노란 [이동]·초록 [수정] 버튼을 쓰세요.');
       showToast('관리자 토큰을 저장했습니다');
     });
     adminBar.querySelector('#admClear').addEventListener('click', function(){
@@ -1391,7 +1443,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       dismissKeyboard();
       adminMsg('토큰을 지웠습니다.');
     });
-    adminMsg('상품의 빨간 [삭제] 또는 노란 [이동] 버튼을 누를 수 있습니다. 토큰은 이 브라우저(localStorage)에만 저장됩니다.');
+    adminMsg('상품의 빨간 [삭제] · 노란 [이동] · 초록 [수정] 버튼을 누를 수 있습니다. 토큰은 이 브라우저(localStorage)에만 저장됩니다.');
     syncToastTop();
     window.addEventListener('resize', syncToastTop);
     window.addEventListener('orientationchange', function(){ setTimeout(syncToastTop, 250); });
@@ -1780,6 +1832,250 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       adminMsg('이동 실패: ' + m);
       showToast('이동 실패 — 위 관리자 바를 확인해 주세요');
     });
+  }
+
+  /* ---------------- 관리자 게시글 수정 (?admin=1) ---------------- */
+  function adminEdit(p){
+    dismissKeyboard();
+    if(!p){ adminMsg('상품 정보를 찾지 못했습니다. 새로고침 후 다시 시도해 주세요.'); showToast('수정 정보를 찾지 못했습니다'); return; }
+    adminEditModal(p);
+  }
+
+  function adminEditModal(p){
+    var prev = document.getElementById('admEdit');
+    if(prev && prev.parentNode) prev.parentNode.removeChild(prev);
+    var isShoes = (p.s === 'shoes');
+    var imgs = (p.m || []).slice();
+    var orig = { n: String(p.n || ''), title: String(p.title || ''),
+                 u: String(p.u || (isShoes ? SHOE_GUIDE : '')),
+                 imgs: (p.m || []).slice() };
+    var busy = false;
+
+    var dlg = document.createElement('div');
+    dlg.id = 'admEdit';
+    dlg.innerHTML = '<div class="ax-bx" role="dialog" aria-modal="true" aria-label="게시글 수정">'+
+        '<div class="ax-hd"><div><div class="ax-t">게시글 수정</div>'+
+          '<div class="ax-s">'+esc(p.d || '')+(p.d ? ' · ' : '')+esc(orig.n)+'</div></div>'+
+          '<button type="button" class="ax-x" aria-label="닫기">×</button></div>'+
+        '<div class="ax-scroll">'+
+          '<label class="ax-lb" for="axName">상품명<span class="ax-hint">카드·상세에 보이는 제목</span></label>'+
+          '<input id="axName" type="text" maxlength="120" value="'+esc(orig.n)+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">'+
+          '<label class="ax-lb" for="axTitle">설명<span class="ax-hint">게시글 원문 텍스트</span></label>'+
+          '<textarea id="axTitle" rows="4" spellcheck="false">'+esc(orig.title)+'</textarea>'+
+          (isShoes ? '<label class="ax-lb" for="axGuide">신발 안내 문구<span class="ax-hint">상세 화면에 그대로 보입니다</span></label>'+
+                     '<textarea id="axGuide" rows="3" spellcheck="false">'+esc(orig.u)+'</textarea>' : '')+
+          '<label class="ax-lb">사진 <span id="axImgN">'+imgs.length+'</span>컷<span class="ax-hint">× 빼기 · [대표] 누르면 맨 앞으로</span></label>'+
+          '<div class="ax-imgs" id="axImgs"></div>'+
+        '</div>'+
+        '<div class="ax-msg" id="axMsg" role="status" aria-live="polite"></div>'+
+        '<div class="ax-ft"><button type="button" class="ax-cancel">취소</button>'+
+          '<button type="button" class="ax-save">저장</button></div>'+
+      '</div>';
+    document.body.appendChild(dlg);
+    requestAnimationFrame(function(){ dlg.classList.add('on'); });
+
+    var box = dlg.querySelector('#axImgs'), msgEl = dlg.querySelector('#axMsg');
+    function msg(t){ if(msgEl) msgEl.textContent = t || ''; }
+    function renderImgs(){
+      dlg.querySelector('#axImgN').textContent = imgs.length;
+      if(!imgs.length){ box.innerHTML = '<div class="ax-empty">사진이 없습니다.</div>'; return; }
+      box.innerHTML = imgs.map(function(u, k){
+        return '<div class="ax-ph'+(k === 0 ? ' lead' : '')+'" data-ix="'+k+'">'+
+          '<img src="'+esc(thumb(u))+'" alt="사진 '+(k+1)+'" loading="lazy" decoding="async">'+
+          (k === 0 ? '<span class="ax-lead">대표</span>'
+                   : '<button type="button" class="ax-pick" data-act="lead" aria-label="대표사진으로">대표</button>')+
+          '<button type="button" class="ax-rm" data-act="rm" aria-label="사진 빼기">×</button>'+
+        '</div>';
+      }).join('');
+    }
+    renderImgs();
+    box.addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('button[data-act]') : null;
+      if(!b || busy) return;
+      e.preventDefault(); e.stopPropagation();
+      var tile = b.closest('.ax-ph');
+      var ix = parseInt(tile.getAttribute('data-ix'), 10) || 0;
+      var act = b.getAttribute('data-act');
+      if(act === 'rm'){
+        if(imgs.length <= 1){ showToast('사진은 최소 1컷이 있어야 합니다'); return; }
+        imgs.splice(ix, 1);
+      } else if(act === 'lead'){
+        imgs.unshift(imgs.splice(ix, 1)[0]);
+      }
+      msg('');
+      renderImgs();
+    });
+    function close(){
+      dlg.classList.remove('on');
+      setTimeout(function(){ if(dlg.parentNode) dlg.parentNode.removeChild(dlg); }, 200);
+    }
+    dlg.addEventListener('click', function(e){ if(e.target === dlg && !busy) close(); });
+    dlg.querySelector('.ax-x').addEventListener('click', function(e){
+      if(busy) return; e.preventDefault(); e.stopPropagation(); dismissKeyboard(); close();
+    });
+    dlg.querySelector('.ax-cancel').addEventListener('click', function(e){
+      if(busy) return; e.preventDefault(); e.stopPropagation(); dismissKeyboard(); close();
+    });
+    dlg.querySelector('.ax-save').addEventListener('click', function(e){
+      e.preventDefault(); e.stopPropagation();
+      if(busy) return;
+      dismissKeyboard();
+      var nv = String(dlg.querySelector('#axName').value || '').replace(/\s+/g, ' ').trim();
+      var tv = String(dlg.querySelector('#axTitle').value || '');
+      var gEl = dlg.querySelector('#axGuide');
+      var gv = gEl ? String(gEl.value || '') : null;
+      if(!nv){ msg('상품명을 입력해 주세요.'); try{ dlg.querySelector('#axName').focus(); }catch(e2){} return; }
+      var ch = {};
+      if(nv !== orig.n) ch.n = nv;
+      if(tv !== orig.title) ch.title = tv;
+      if(isShoes && gv != null && gv !== orig.u) ch.u = gv;
+      if(imgs.length !== orig.imgs.length || imgs.join('\n') !== orig.imgs.join('\n')) ch.imgs = imgs.slice();
+      if(!Object.keys(ch).length){ msg(''); close(); showToast('바뀐 내용이 없습니다'); return; }
+      if(!admToken()){
+        /* 토큰이 없으면 상단 관리자 바 입력칸으로 안내한다 */
+        close();
+        adminNeedToken();
+        return;
+      }
+      busy = true;
+      dlg.querySelector('.ax-save').disabled = true;
+      dlg.querySelector('.ax-cancel').disabled = true;
+      msg('저장 중…');
+      adminEditRun(p, ch, function(){ busy = false; close(); }, function(err){
+        busy = false;
+        dlg.querySelector('.ax-save').disabled = false;
+        dlg.querySelector('.ax-cancel').disabled = false;
+        msg('저장하지 못했습니다: ' + err);
+      });
+    });
+  }
+
+  /* 수정 저장: 게시글 조각(data/c) → 피드(data/n) → 검색 목록(data/s-) → 수정 기록(edited.json) */
+  function adminEditRun(p, ch, onDone, onFail){
+    var d = String(p.d || '').trim(), pid = String(p.i || '');
+    var srcKey = (p.s === 'jewelry') ? 'jewelry' : (p.s || 'shoes');
+    var groupKey = (p.s === 'jewelry') ? 'watch' : (p.s || '');
+    var changes = {};
+    if(ch.n != null) changes.n = ch.n;
+    if(ch.title != null) changes.title = ch.title;
+    if(ch.u != null) changes.u = ch.u;
+    if(ch.imgs) changes.m = ch.imgs;
+    function hit(o){
+      if(!o) return false;
+      if(pid && String(o.i || '') === pid) return true;
+      return !!(d && String(o.d || '').trim() === d);
+    }
+    function patch(o){
+      if(!hit(o)) return false;
+      for(var k in changes){ if(Object.prototype.hasOwnProperty.call(changes, k)) o[k] = changes[k]; }
+      return true;
+    }
+    var chunkNo = 0, cPath = '';
+    adminMsg('수정 중… (1/4 게시글에 반영)');
+    showToast('게시글 수정 중…');
+    ghJsonGet('data/s-' + srcKey + '.json').then(function(sf){
+      var rows = (sf && sf.data) || [];
+      for(var k=0;k<rows.length;k++){
+        var r = rows[k] || [];
+        if((pid && String(r[5] || '') === pid) || (d && String(r[3] || '').trim() === d)){ chunkNo = parseInt(r[6], 10) || 0; break; }
+      }
+      cPath = 'data/c/' + p.x + '-' + chunkNo + '.json';
+      return ghJsonGet(cPath);
+    }).then(function(cf){
+      if(!cf || !cf.data) throw new Error('게시글이 있는 파일을 찾지 못했습니다(' + cPath + ')');
+      var arr = cf.data, ok = false;
+      for(var k=0;k<arr.length;k++){ if(patch(arr[k])){ ok = true; break; } }
+      if(!ok) throw new Error('게시글을 찾지 못했습니다(' + (d || pid) + ')');
+      return ghJsonPut(cPath, arr, cf.sha, 'Data: edit post ' + (d || pid) + ' in ' + p.x + ' (admin)');
+    }).then(function(){
+      adminMsg('수정 중… (2/4 목록·피드에 반영)');
+      var feeds = [], k;
+      var nAll = (META && META.feed && META.feed.all) || 0;
+      if(nAll < 1) nAll = 6;
+      for(k=0;k<nAll;k++) feeds.push('all-' + k);
+      var gc = 0;
+      if(META && META.groups){ for(k=0;k<META.groups.length;k++){ if(META.groups[k].key === groupKey) gc = META.groups[k].chunks || 0; } }
+      if(gc < 1) gc = 4;
+      for(k=0;k<gc;k++) feeds.push(groupKey + '-' + k);
+      function step(i){
+        if(i >= feeds.length) return null;
+        var path = 'data/n/' + feeds[i] + '.json';
+        return ghJsonGet(path).then(function(f){
+          if(!f || !f.data) return null;
+          var ok = false;
+          for(var j=0;j<f.data.length;j++){ if(patch(f.data[j])){ ok = true; break; } }
+          if(!ok) return null;
+          return ghJsonPut(path, f.data, f.sha, 'Data: edit feed ' + feeds[i] + ' post ' + (d || pid) + ' (admin)');
+        }).catch(function(){ return null; }).then(function(){ return step(i + 1); });
+      }
+      return Promise.resolve(step(0));
+    }).then(function(){
+      adminMsg('수정 중… (3/4 검색 목록에 반영)');
+      if(ch.n == null) return null;
+      return ghJsonGet('data/s-' + srcKey + '.json').then(function(sf){
+        if(!sf || !sf.data) return null;
+        var ok = false;
+        for(var k=0;k<sf.data.length;k++){
+          var r = sf.data[k] || [];
+          if((pid && String(r[5] || '') === pid) || (d && String(r[3] || '').trim() === d)){ r[0] = ch.n; sf.data[k] = r; ok = true; break; }
+        }
+        if(!ok) return null;
+        return ghJsonPut('data/s-' + srcKey + '.json', sf.data, sf.sha, 'Data: edit search ' + srcKey + ' post ' + (d || pid) + ' (admin)');
+      });
+    }).then(function(){
+      adminMsg('수정 중… (4/4 수정 기록 저장)');
+      return ghGet('edited.json').then(function(f){
+        var obj = {};
+        if(f){ try{ obj = JSON.parse(b64d(f.content)) || {}; }catch(e){ obj = {}; } }
+        if(!obj.items || typeof obj.items !== 'object' || Object.prototype.toString.call(obj.items) === '[object Array]') obj.items = {};
+        var key = d || pid;
+        var rec = (obj.items[key] && typeof obj.items[key] === 'object') ? obj.items[key] : {};
+        if(ch.n != null) rec.n = ch.n;
+        if(ch.title != null) rec.title = ch.title;
+        if(ch.u != null) rec.u = ch.u;
+        if(ch.imgs) rec.imgs = ch.imgs;
+        rec.d = d; rec.i = pid; rec.x = p.x || ''; rec.at = new Date().toISOString();
+        obj.items[key] = rec;
+        var out = JSON.stringify({ updated: rec.at, items: obj.items }, null, 1);
+        return ghPut('edited.json', out, f && f.sha, 'Data: edit record ' + key + ' (admin)').then(function(){
+          return ghGet('data/edited.json').then(function(g){
+            return ghPut('data/edited.json', out, g && g.sha, 'Data: edit record copy ' + key + ' (admin)');
+          }).catch(function(){ return null; });
+        });
+      });
+    }).then(function(){
+      applyEditLocally(p, changes);
+      adminMsg('수정 완료 · ' + (d || pid) + ' (다른 기기·방문자는 새로고침하면 반영됩니다)');
+      showToast('수정을 저장했습니다');
+      if(onDone) onDone();
+    }).catch(function(e){
+      var m = (e && e.message ? e.message : String(e));
+      if(/\b(401|403)\b/.test(m)) m += ' — 토큰 권한(Contents: Read and write)과 만료를 확인해 주세요.';
+      adminMsg('수정 실패: ' + m);
+      showToast('수정 실패 — 위 관리자 바를 확인해 주세요');
+      if(onFail) onFail(m);
+    });
+  }
+
+  function applyEditLocally(p, changes){
+    if(changes.n != null) p.n = changes.n;
+    if(changes.title != null) p.title = changes.title;
+    if(changes.u != null) p.u = changes.u;
+    if(changes.m) p.m = changes.m.slice();
+    try{
+      var esc2 = (window.CSS && CSS.escape) ? CSS.escape(p.i) : String(p.i).replace(/"/g, '');
+      var nodes = document.querySelectorAll('.card[data-id="' + esc2 + '"], .rail-card[data-id="' + esc2 + '"]');
+      Array.prototype.forEach.call(nodes, function(c){
+        var nm = c.querySelector('.p-name') || c.querySelector('.nm');
+        if(nm) nm.textContent = p.n;
+        var im = c.querySelector('img');
+        if(im && p.m && p.m.length) im.src = thumb(p.m[0]);
+      });
+    }catch(e){}
+    if(cur && cur.i === p.i && detail && !detail.hidden){
+      detail.innerHTML = detailHTML(p);
+      bindDetail(p);
+    }
   }
 
   /* 모든 관리자 함수 정의가 끝난 뒤에 띄운다 (위쪽 adminBar 초기화와 순서가 얽히지 않도록) */
