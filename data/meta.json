@@ -1,6 +1,6 @@
 {
-"updated": "2026-11-30T00:58:00.000Z",
-"total": 28984,
+"updated": "2026-11-30T03:10:00.000Z",
+"total": 28982,
 "categories": [
 {
 "slug": "c-louis-vuitton",
@@ -111,7 +111,7 @@
 "label": "생로랑",
 "group": "bag",
 "gl": "가방",
-"count": 831,
+"count": 829,
 "chunks": 3
 },
 {
@@ -479,7 +479,7 @@
 {
 "key": "bag",
 "label": "가방",
-"count": 13819,
+"count": 13817,
 "chunks": 4,
 "latest": 1795867609,
 "cats": [
