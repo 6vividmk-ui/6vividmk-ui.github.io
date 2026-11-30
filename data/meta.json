@@ -1,6 +1,6 @@
 {
-"updated": "2026-11-30T10:45:39Z",
-"total": 28787,
+"updated": "2026-11-30T11:05:21Z",
+"total": 28788,
 "latest": 1796019090,
 "categories": [
 {
@@ -56,7 +56,7 @@
 "label": "샤넬",
 "group": "bag",
 "gl": "가방",
-"count": 5808,
+"count": 5809,
 "chunks": 20
 },
 {
@@ -480,7 +480,7 @@
 {
 "key": "bag",
 "label": "가방",
-"count": 13687,
+"count": 13688,
 "chunks": 4,
 "latest": 1795969495,
 "cats": [
