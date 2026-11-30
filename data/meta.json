@@ -1,6 +1,7 @@
 {
-"updated": "2026-11-30T09:32:54.550Z",
-"total": 28795,
+"updated": "2026-11-30T10:39:39Z",
+"total": 28789,
+"latest": 1796019090,
 "categories": [
 {
 "slug": "c-louis-vuitton",
@@ -23,7 +24,7 @@
 "label": "에르메스",
 "group": "bag",
 "gl": "가방",
-"count": 1885,
+"count": 1884,
 "chunks": 7
 },
 {
@@ -71,7 +72,7 @@
 "label": "몽클레르",
 "group": "clothes",
 "gl": "의류",
-"count": 425,
+"count": 424,
 "chunks": 2
 },
 {
@@ -119,7 +120,7 @@
 "label": "미우미우",
 "group": "bag",
 "gl": "가방",
-"count": 1153,
+"count": 1149,
 "chunks": 4
 },
 {
@@ -479,7 +480,7 @@
 {
 "key": "bag",
 "label": "가방",
-"count": 13692,
+"count": 13687,
 "chunks": 4,
 "latest": 1795969495,
 "cats": [
@@ -506,7 +507,7 @@
 {
 "key": "clothes",
 "label": "의류",
-"count": 3826,
+"count": 3825,
 "chunks": 4,
 "latest": 1796019090,
 "cats": [
@@ -523,8 +524,8 @@
 "c-gucci",
 "c-loro-piana",
 "c-max-mara",
-"c-fendi",
 "c-valentino",
+"c-fendi",
 "c-bottega-veneta"
 ]
 },
@@ -583,6 +584,5 @@
 ],
 "feed": {
 "all": 6
-},
-"latest": 1796019090
+}
 }
