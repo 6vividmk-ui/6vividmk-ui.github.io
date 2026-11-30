@@ -1,6 +1,6 @@
 {
-"updated": "2026-11-29T23:48:17Z",
-"total": 28919,
+"updated": "2026-11-30T06:37:56Z",
+"total": 28988,
 "categories": [
 {
 "slug": "c-louis-vuitton",
@@ -15,7 +15,7 @@
 "label": "샤넬",
 "group": "clothes",
 "gl": "의류",
-"count": 922,
+"count": 972,
 "chunks": 4
 },
 {
@@ -31,7 +31,7 @@
 "label": "디올",
 "group": "clothes",
 "gl": "의류",
-"count": 675,
+"count": 685,
 "chunks": 3
 },
 {
@@ -39,7 +39,7 @@
 "label": "프라다",
 "group": "clothes",
 "gl": "의류",
-"count": 384,
+"count": 387,
 "chunks": 2
 },
 {
@@ -55,7 +55,7 @@
 "label": "샤넬",
 "group": "bag",
 "gl": "가방",
-"count": 5842,
+"count": 5843,
 "chunks": 20
 },
 {
@@ -87,7 +87,7 @@
 "label": "프라다",
 "group": "bag",
 "gl": "가방",
-"count": 669,
+"count": 668,
 "chunks": 3
 },
 {
@@ -95,7 +95,7 @@
 "label": "지갑",
 "group": "etc",
 "gl": "스카프·잡화",
-"count": 1418,
+"count": 1429,
 "chunks": 5
 },
 {
@@ -103,7 +103,7 @@
 "label": "루이비통",
 "group": "bag",
 "gl": "가방",
-"count": 1466,
+"count": 1455,
 "chunks": 5
 },
 {
@@ -111,7 +111,7 @@
 "label": "생로랑",
 "group": "bag",
 "gl": "가방",
-"count": 827,
+"count": 826,
 "chunks": 3
 },
 {
@@ -119,7 +119,7 @@
 "label": "미우미우",
 "group": "bag",
 "gl": "가방",
-"count": 1197,
+"count": 1196,
 "chunks": 4
 },
 {
@@ -143,7 +143,7 @@
 "label": "에르메스",
 "group": "clothes",
 "gl": "의류",
-"count": 205,
+"count": 209,
 "chunks": 1
 },
 {
@@ -279,7 +279,7 @@
 "label": "생로랑",
 "group": "clothes",
 "gl": "의류",
-"count": 42,
+"count": 46,
 "chunks": 1
 },
 {
@@ -479,7 +479,7 @@
 {
 "key": "bag",
 "label": "가방",
-"count": 13811,
+"count": 13798,
 "chunks": 4,
 "latest": 1795969495,
 "cats": [
@@ -506,9 +506,9 @@
 {
 "key": "clothes",
 "label": "의류",
-"count": 3833,
+"count": 3904,
 "chunks": 4,
-"latest": 1795989378,
+"latest": 1796019090,
 "cats": [
 "c-chanel",
 "c-dior",
@@ -570,7 +570,7 @@
 {
 "key": "etc",
 "label": "스카프·잡화",
-"count": 2382,
+"count": 2393,
 "chunks": 4,
 "latest": 1795948023,
 "cats": [
@@ -583,5 +583,6 @@
 ],
 "feed": {
 "all": 6
-}
+},
+"latest": 1796019090
 }
