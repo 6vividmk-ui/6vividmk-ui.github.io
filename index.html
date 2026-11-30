@@ -898,6 +898,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   }
 
   // 공유된 상품 링크(#/p/<id>)로 들어온 경우 그 상품을 바로 연다
+  // 게시번호로 된 링크(#/p/495741 — 중복 후보 보고서의 사진/카드 링크)도 같이 열어 준다
   var hashOpening = false;
   function openFromHash(){
     var h = location.hash || '';
@@ -908,6 +909,12 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       hashOpening = false;                 // 다음 공유 링크도 열 수 있도록 항상 초기화
       for(var i=0;i<arr.length;i++){
         if(arr[i].i === id){ openFromSearch(arr[i].x, id, arr[i].k, false); return; }
+      }
+      var code = String(id).replace(/[^0-9]/g, '');
+      if(code){
+        for(var j=0;j<arr.length;j++){
+          if(String(arr[j].d || '').trim() === code){ openFromSearch(arr[j].x, arr[j].i, arr[j].k, false); return; }
+        }
       }
     }).catch(function(){ hashOpening = false; });
   }
