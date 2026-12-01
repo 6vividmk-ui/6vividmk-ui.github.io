@@ -1918,7 +1918,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     lbIdx = Math.max(0, Math.min(imgs.length - 1, idx || 0));
     lbZ = 1; lbTx = 0; lbTy = 0; lbTapAt = 0; lbPanning = false;
     lbTrack.innerHTML = lbImgs.map(function(u, i){
-      return '<div class="lb-slide"><img draggable="false" decoding="async" alt="상품 사진 ' + (i + 1) + '" src="' + esc(big(u)) + '"></div>';
+      return '<div class="lb-slide"><img draggable="false" ' + (i <= 1 ? '' : 'loading="lazy" ') + 'decoding="async" alt="상품 사진 ' + (i + 1) + '" src="' + esc(big(u)) + '"></div>';
     }).join('');
     lbEl.hidden = false;
     requestAnimationFrame(function(){
