@@ -1393,9 +1393,10 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   }
   window.addEventListener('hashchange', function(){
     if(!detail) return;
+    var hh = location.hash || '';
     if(detail.hidden){ openFromHash(); return; }
-    /* 상세가 열린 상태에서 다른 상품 링크로 넘어온 경우: 닫고 새 링크를 연다 */
-    if((location.hash || '').indexOf('#/p/') === 0){
+    /* 상세가 열린 상태에서 상품·검색 링크로 넘어온 경우: 닫고 새 링크를 연다 */
+    if(hh.indexOf('#/p/') === 0 || hh.indexOf('#/s/') === 0){
       hideDetail();
       setTimeout(function(){ if(detail && detail.hidden) openFromHash(); }, 340);
     }
