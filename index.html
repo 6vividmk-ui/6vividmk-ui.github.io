@@ -997,27 +997,47 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     if(e.key === 'Enter'){ var q = input.value.trim(); if(q){ closeSearch(); inlineSearch(q); } }
   });
 
+  /* 자동완성 드롭다운도 개수 상한 없이 매칭된 상품 전량을 보여준다(2026-12-01 지은님 "응").
+     한 번에 전부 그리면 입력 중 화면이 멈추므로 200개씩 나눠 붙인다 — 나눠 그리는 것은 속도를
+     위한 수단이고 개수 제한이 아니다(끝까지 모두 표시). */
+  var searchRunSeq = 0, AC_BATCH = 200;
+  function acRowHTML(e){
+    return '<button class="srow" data-slug="'+esc(e.x)+'" data-id="'+esc(e.i)+'" data-k="'+e.k+'">'+
+      '<span class="sn">'+esc(e.n)+'</span><span class="sc">'+esc(e.d||'')+'</span><span class="sb">'+esc(e.b)+'</span></button>';
+  }
   function runSearch(q){
+    var runId = ++searchRunSeq;
     spRes.innerHTML = '<div class="sp-hint">검색 중…</div>';
     loadSearchIndex().then(function(arr){
+      if(runId !== searchRunSeq) return;
       var toks = q.toLowerCase().split(/\s+/);
       var hits = [];
-      for(var i=0;i<arr.length && hits.length<40;i++){
+      for(var i=0;i<arr.length;i++){
         var e = arr[i];
         var hay = (e.n + ' ' + e.b + ' ' + e.c + ' ' + (e.d||'')).toLowerCase();
         var ok = true;
         for(var t=0;t<toks.length;t++){ if(hay.indexOf(toks[t]) < 0){ ok=false; break; } }
-        if(ok) hits.push(e);
+        if(ok && !DEL[String(e.d||'').trim()]) hits.push(e);
       }
-      hits = hits.filter(function(e){ return !DEL[String(e.d||'').trim()]; });
+      if(runId !== searchRunSeq) return;
       if(!hits.length){
         spRes.innerHTML = '<div class="sp-hint">조건에 맞는 상품이 없습니다.<br>찾으시는 상품 사진을 카카오톡으로 보내주시면 찾아드립니다.</div>';
         return;
       }
-      spRes.innerHTML = '<div class="srows">' + hits.map(function(e){
-        return '<button class="srow" data-slug="'+esc(e.x)+'" data-id="'+esc(e.i)+'" data-k="'+e.k+'">'+
-          '<span class="sn">'+esc(e.n)+'</span><span class="sc">'+esc(e.d||'')+'</span><span class="sb">'+esc(e.b)+'</span></button>';
-      }).join('') + '</div>';
+      spRes.innerHTML = '<div class="sp-hint">' + hits.length.toLocaleString('en-US') + '개 전체 표시</div>';
+      var box = document.createElement('div');
+      box.className = 'srows';
+      spRes.appendChild(box);
+      var at = 0;
+      (function acStep(){
+        if(runId !== searchRunSeq) return;
+        var end = Math.min(at + AC_BATCH, hits.length);
+        var html = '';
+        for(var j=at;j<end;j++) html += acRowHTML(hits[j]);
+        box.insertAdjacentHTML('beforeend', html);
+        at = end;
+        if(at < hits.length) requestAnimationFrame(acStep);
+      })();
     });
   }
   spRes.addEventListener('click', function(e){
