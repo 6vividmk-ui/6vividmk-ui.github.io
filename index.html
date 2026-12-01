@@ -286,7 +286,7 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .d-hdr{position:sticky;top:0;z-index:5;height:var(--hdr);display:flex;align-items:center;gap:4px;padding:0 8px;background:rgba(255,255,255,.96);
   backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
 .d-hdr .logo{font-size:18px}
-.d-body{flex:1;padding-bottom:96px}
+.d-body{flex:1;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .gal{position:relative;background:#f5f5f5}
 .gal-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 .gal-track::-webkit-scrollbar{display:none}
@@ -323,6 +323,7 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .gal img{cursor:zoom-in}
 .d-cta{position:fixed;left:0;right:0;bottom:0;z-index:95;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
   background:rgba(255,255,255,.97);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:flex;gap:8px;align-items:center}
+.d-cta[hidden]{display:none}
 .d-cta .hint{flex:1;font-size:9px;line-height:1.6;color:#a0a0a0;min-width:0;letter-spacing:.02em}
 .d-cta .hint b{display:block;color:#2b2b2b;font-weight:500;font-size:10.5px;margin-bottom:2px;letter-spacing:.02em}
 .d-cta .btn-save{flex:none;width:46px;height:46px;border-radius:0;border:1px solid var(--line);background:#fff;display:grid;place-items:center;color:#2b2b2b}
@@ -713,6 +714,10 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
 </a>
 
 <section class="detail" id="detail" hidden aria-label="상품 상세"></section>
+<!-- 상세 하단 카톡 문의 바: .detail 안에 두면 .detail 의 transform 때문에 position:fixed 기준이
+     스크롤되는 .detail 상자가 되어 스크롤과 함께 위로 밀려 올라갔다(2026-12-01 지은님 지적).
+     그래서 .detail 밖(문서 직속)에 두어 항상 화면 아래에 고정되게 한다. -->
+<div class="d-cta" id="dCta" hidden></div>
 <div class="toast" id="toast"></div>
 
 <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="사진 크게 보기">
@@ -1610,6 +1615,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     if(!detail) return;
     detail.hidden = false;
     detail.innerHTML = noticeHTML(code, del, cat);
+    if(dCta){ dCta.hidden = true; dCta.innerHTML = ''; }
     document.body.classList.add('detail-open');
     document.body.style.overflow = 'hidden';
     detail.scrollTop = 0;
@@ -2229,6 +2235,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
 
   /* ---------------- 상세 페이지 ---------------- */
   var detail = el('detail'), cur = null, galIdx = 0;
+  var dCta = el('dCta');        // 상세 하단 바(.detail 밖 — 항상 화면 아래 고정)
   var pushedId = null;
 
   function openProduct(p, push){
@@ -2238,6 +2245,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     cur = p; galIdx = 0;
     detail.hidden = false;
     detail.innerHTML = detailHTML(p);
+    if(dCta){ dCta.innerHTML = ctaHTML(); dCta.hidden = false; }
     document.body.classList.add('detail-open');
     detail.scrollTop = 0;
     requestAnimationFrame(function(){ detail.classList.add('on'); });
@@ -2315,12 +2323,15 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
         '<div class="d-rel-head"><h3>같은 브랜드 · 카테고리</h3><span id="relNote"></span></div>'+
         '<div class="d-rel-grid" id="relGrid"></div>'+
       '</div>'+
-    '</div>'+
-    '<div class="d-cta">'+
-      '<div class="hint"><b>상품사진 + 카톡 문의</b>사진 저장·공유 후 카톡으로 보내주세요</div>'+
-      '<button class="btn-save" id="ctaSave" aria-label="상품 사진 저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4v11"/><path d="M8 11.5l4 4 4-4"/><path d="M5 19h14"/></svg></button>'+
-      '<button class="btn-kakao" id="askBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.2l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.4.1.9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.5S17.1 3 12 3z"/></svg>카톡 문의</button>'+
     '</div>';
+  }
+
+  /* 상세 하단 바(#dCta)는 .detail 밖에 있으므로 상품을 열 때마다 내용을 새로 그려
+     버튼 리스너가 중복으로 붙지 않게 한다. */
+  function ctaHTML(){
+    return '<div class="hint"><b>상품사진 + 카톡 문의</b>사진 저장·공유 후 카톡으로 보내주세요</div>'+
+      '<button class="btn-save" id="ctaSave" aria-label="상품 사진 저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4v11"/><path d="M8 11.5l4 4 4-4"/><path d="M5 19h14"/></svg></button>'+
+      '<button class="btn-kakao" id="askBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.2l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.4.1.9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.5S17.1 3 12 3z"/></svg>카톡 문의</button>';
   }
 
   function guideText(p){
@@ -2488,6 +2499,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   function hideDetail(){
     document.body.classList.remove('detail-open');
     detail.classList.remove('on');
+    if(dCta){ dCta.hidden = true; dCta.innerHTML = ''; }
     document.body.style.overflow = '';
     setTimeout(function(){ if(!detail.classList.contains('on')){ detail.hidden = true; detail.innerHTML=''; } }, 300);
     cur = null;
