@@ -16,9 +16,14 @@
 <meta property="og:title" content="VIVID 비비드 | 셀렉티드 럭셔리 쇼룸">
 <meta property="og:description" content="비비드 셀렉티드 쇼룸 — 샤넬·에르메스·루이비통·디올 등 럭셔리 브랜드의 가방·의류·신발·주얼리를 큐레이션해 실물 사진으로 소개합니다. 상품 문의는 카카오톡으로 받습니다.">
 <meta property="og:url" content="https://6vividmk-ui.github.io/">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://6vividmk-ui.github.io/assets/hero.jpg">
+<meta property="og:image:width" content="1080">
+<meta property="og:image:height" content="1141">
+<meta property="og:image:alt" content="VIVID 비비드 셀렉티드 쇼룸">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="VIVID 비비드 | 셀렉티드 럭셔리 쇼룸">
 <meta name="twitter:description" content="비비드 셀렉티드 쇼룸 — 샤넬·에르메스·루이비통·디올 등 럭셔리 브랜드의 가방·의류·신발·주얼리를 큐레이션해 실물 사진으로 소개합니다. 상품 문의는 카카오톡으로 받습니다.">
+<meta name="twitter:image" content="https://6vividmk-ui.github.io/assets/hero.jpg">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -489,6 +494,8 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
 .rel-card .nm{font-size:10.5px;line-height:1.45;margin:9px 0 3px;color:#1a1a1a;font-weight:300;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .rel-card .no{font-size:8.5px;letter-spacing:.1em;color:#a8a8a8}
+.rel-more{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;margin:6px 0 2px;padding:13px 0;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:10.5px;letter-spacing:.16em;cursor:pointer}
+.rel-more span{font-size:9px;letter-spacing:.04em;color:#a8a8a8}
 @media(min-width:620px){ .d-rel-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 12px} }
 @media(min-width:900px){
   .d-rel{grid-column:1/-1;margin-top:44px}
@@ -736,12 +743,32 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   }
 
   /* ---------------- 찜 ---------------- */
+  /* 브라우저 저장공간(localStorage)에 상한 없이 저장한다.
+     지은님 2026-12-01: "찜 80개·최근 본 12개 같은 임의 상한 없애" — 개수 제한은 두지 않고,
+     저장공간이 정말로 꽉 찰 때만 오래된 것부터 줄여 나머지를 보존한다. */
+  function lsWrite(key, arr){
+    try{ localStorage.setItem(key, JSON.stringify(arr)); return arr; }catch(e){}
+    var keep = arr.slice();
+    while(keep.length > 0){
+      keep = keep.slice(0, Math.floor(keep.length / 2));
+      try{ localStorage.setItem(key, JSON.stringify(keep)); return keep; }catch(e2){}
+    }
+    try{ localStorage.removeItem(key); }catch(e3){}
+    return [];
+  }
   var WKEY = 'vivid_wish_v1';
   function loadWish(){
     try{ wish = JSON.parse(localStorage.getItem(WKEY) || '[]') || []; }catch(e){ wish = []; }
     renderWishBadge();
   }
-  function saveWish(){ try{ localStorage.setItem(WKEY, JSON.stringify(wish.slice(0,80))); }catch(e){} renderWishBadge(); }
+  function saveWish(){
+    var stored = lsWrite(WKEY, wish);
+    if(stored.length !== wish.length){
+      wish = stored;
+      showToast('저장 공간이 가득 차 오래된 찜을 정리했습니다');
+    }
+    renderWishBadge();
+  }
   function wishIdx(id){ for(var i=0;i<wish.length;i++){ if(wish[i].i === id) return i; } return -1; }
   function isWished(id){ return wishIdx(id) >= 0; }
   function toggleWish(p){
@@ -768,23 +795,23 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   }
 
   /* ---------------- 최근 본 상품 (localStorage) ---------------- */
-  var RKEY = 'vivid_recent_v1', RECENT_MAX = 12;
+  var RKEY = 'vivid_recent_v1';
   var recent = [], recentSig = null;
   var recentEl = el('recentSec'), recentTrack = el('recentTrack');
   function loadRecent(){
     try{ recent = JSON.parse(localStorage.getItem(RKEY) || '[]') || []; }catch(e){ recent = []; }
     if(!recent || typeof recent.length !== 'number') recent = [];
-    recent = recent.filter(function(r){ return r && r.i; }).slice(0, RECENT_MAX);
+    recent = recent.filter(function(r){ return r && r.i; });   // 개수 상한 없음
   }
   function saveRecent(){
-    try{ localStorage.setItem(RKEY, JSON.stringify(recent.slice(0, RECENT_MAX))); }catch(e){}
+    var stored = lsWrite(RKEY, recent);
+    if(stored.length !== recent.length) recent = stored;
   }
   function recentRecord(p){
     if(!p || !p.i) return;
     var rec = { i:String(p.i), n:p.n || '', b:p.b || '', d:p.d || '', t:(p.m && p.m[0]) || '' };
     recent = recent.filter(function(r){ return String(r.i) !== rec.i; });
     recent.unshift(rec);
-    if(recent.length > RECENT_MAX) recent = recent.slice(0, RECENT_MAX);
     saveRecent();
     renderRecent(true);
   }
@@ -899,13 +926,25 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     if(!isClear || !isInput) return;
     if(isInput.value) isClear.classList.add('on'); else isClear.classList.remove('on');
   }
-  function inlineSearch(q){
+  function inlineSearch(q, noHash){
     q = (q || '').trim();
     if(!q){ if(isInput) isInput.focus(); return; }
     if(isInput && isInput.value !== q){ isInput.value = q; isSync(); }
     closeDrawer(); closeSearch();
     try{ if(detail && !detail.hidden) closeDetail(); }catch(err){}
+    if(!noHash) setSearchHash(q);
     runSearchInline(q);
+  }
+  /* 검색어를 주소에 남긴다(#/s/검색어) — 복사·공유·새로고침·뒤로가기에서 검색 결과가 살아나게 */
+  function setSearchHash(q){
+    var h = '#/s/' + encodeURIComponent(q);
+    if(location.hash === h) return;
+    try{ history.pushState({s:q}, '', h); }catch(e){ location.hash = h; }
+  }
+  function clearSearchHash(){
+    if((location.hash || '').indexOf('#/s/') === 0){
+      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+    }
   }
   if(isInput){
     isInput.addEventListener('input', isSync);
@@ -1095,6 +1134,19 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   var hashOpening = false;
   function openFromHash(){
     var h = location.hash || '';
+    /* #/s/검색어 — 링크로 바로 들어오거나 새로고침해도 검색 결과가 그대로 나온다 */
+    if(h.indexOf('#/s/') === 0){
+      var q = '';
+      try{ q = decodeURIComponent(h.slice(4)); }catch(e){ q = h.slice(4); }
+      q = (q || '').trim();
+      if(!q) return;
+      if(state.mode === 'search' && state.q === q) return;
+      if(isInput && isInput.value !== q){ isInput.value = q; isSync(); }
+      runSearchInline(q);
+      var cat0 = document.getElementById('catalog');
+      if(cat0) cat0.scrollIntoView({block:'start'});
+      return;
+    }
     if(h.indexOf('#/p/') !== 0 || hashOpening) return;
     hashOpening = true;
     var id = decodeURIComponent(h.slice(4));
@@ -1255,6 +1307,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     return q;
   }
   function selectBrand(label){
+    if(state.mode === 'search') clearSearchHash();
     label = label || '';
     state.brand = label || null;
     state.cat = null;
@@ -1283,6 +1336,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     if(cat && cat.getBoundingClientRect().top < 0) cat.scrollIntoView({behavior:'smooth', block:'start'});
   }
   function selectGroup(label, cat){
+    if(state.mode === 'search') clearSearchHash();
     state.group = label; state.cat = cat || null; state.q = '';
     state.brand = (cat && CATS[cat]) ? CATS[cat].label : null;
     state.queue = null;
@@ -1293,6 +1347,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     reset(); updateLine(); loadNext(); loadMoreFill();
   }
   function selectCat(slug){
+    if(state.mode === 'search') clearSearchHash();
     state.cat = slug || null;
     state.brand = (slug && CATS[slug]) ? CATS[slug].label : null;
     state.queue = null;
@@ -1512,6 +1567,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
 
   /* ---------------- 찜 목록 ---------------- */
   function showWish(){
+    if(state.mode === 'search') clearSearchHash();
     state.mode = 'wish'; state.q = ''; state.items = wishShown(); state.done = true;
     renderRecent();
     state.brand = null; state.cat = null; state.queue = null;
@@ -1572,6 +1628,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     document.getElementById('catalog').scrollIntoView({behavior:'smooth', block:'start'});
   });
   function showHome(){
+    if(state.mode === 'search') clearSearchHash();
     state.mode = 'feed'; state.q = ''; state.group = '전체'; state.cat = null;
     state.brand = null; state.queue = null;
     renderTabs(); renderBrands();
@@ -1739,10 +1796,8 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       this.style.color = on ? '#c1534b' : ''; this.querySelector('svg').setAttribute('fill', on ? 'currentColor' : 'none'); });
     var dcopy = el('dCopy');
     if(dcopy) dcopy.addEventListener('click', function(){
-      var id = (p.i != null && p.i !== '') ? p.i : (p.no != null ? p.no : p.id);
-      var base = (location.protocol === 'http:' || location.protocol === 'https:') ? (location.origin + location.pathname) : 'https://6vividmk-ui.github.io/';
-      var link = base + '#/p/' + encodeURIComponent(String(id));
-      copyText(link, function(ok){ showToast(ok ? '상품 링크가 복사되었어요' : '링크를 복사하지 못했어요'); });
+      var link = productUrl(p);
+      copyText(link, function(ok){ showToast(ok ? '상품 링크가 복사되었어요 · 카톡에 붙이면 상품 사진이 뜹니다' : '링크를 복사하지 못했어요'); });
     });
     Array.prototype.forEach.call(detail.querySelectorAll('.gal img'), function(img, i){
       img.addEventListener('click', function(){ lbOpen(imgs, i); });
@@ -1762,6 +1817,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     });
     var rgrid = el('relGrid');
     if(rgrid) rgrid.addEventListener('click', function(e){
+      if(e.target.closest('[data-rel-more]')){ e.preventDefault(); if(window.relMore) window.relMore(); return; }
       var b = e.target.closest('[data-rel]'); if(!b) return;
       var id = b.getAttribute('data-rel');
       for(var i=0;i<relItems.length;i++){
@@ -1772,9 +1828,12 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   }
 
   /* ---------------- 상세 하단: 같은 브랜드·카테고리 연관 상품 ---------------- */
-  var lastChunkList = null, relItems = [];
+  var lastChunkList = null, relItems = [], relShown = 12, relNext = 0, relBusy = false, relStep = 12;
   function loadRelated(p){
     relItems = [];
+    relShown = relStep;
+    relNext = 0;
+    relBusy = false;
     var wrap = el('relWrap'), rgrid = el('relGrid');
     if(!wrap || !rgrid) return;
     var seen = {};
@@ -1789,37 +1848,58 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     }
     function paint(){
       if(cur !== p) return;
-      var shown = relItems.slice(0, 8);
-      if(!shown.length){ wrap.hidden = true; return; }
+      if(!relItems.length){
+        if(relNext < 0 || !p.x) wrap.hidden = true;
+        return;
+      }
       wrap.hidden = false;
+      var shown = relItems.slice(0, relShown);
       var note = el('relNote');
-      if(note) note.textContent = shown.length + ' items';
-      rgrid.innerHTML = shown.map(function(o){
+      if(note) note.textContent = (shown.length < relItems.length)
+        ? (shown.length + ' / ' + relItems.length + ' items')
+        : (relItems.length + ' items');
+      var html = shown.map(function(o){
         return '<button class="rel-card" data-rel="'+esc(o.i)+'">'+
           '<div class="ph"><img loading="lazy" decoding="async" alt="'+esc(o.n)+'" src="'+esc(thumb(o.m[0]))+'" onload="this.classList.add(\'loaded\')" onerror="retryImg(this)"></div>'+
           '<div class="nm">'+esc(o.n)+'</div>'+
           '<div class="no">'+esc(o.d || '')+'</div></button>';
       }).join('');
+      /* 더 남았으면 제한 없이 계속 볼 수 있도록 [더 보기]를 둔다 */
+      if(shown.length < relItems.length || relNext > 0){
+        html += '<button class="rel-more" data-rel-more="1">더 보기<span>'+
+          shown.length.toLocaleString('en-US') + ' / ' + relItems.length.toLocaleString('en-US') + '</span></button>';
+      }
+      rgrid.innerHTML = html;
     }
+    /* 같은 브랜드·카테고리 청크를 순서대로 모두 읽는다(개수 상한 없음). 화면에 필요한 만큼만 미리 채운다. */
+    function fill(need){
+      if(cur !== p || relBusy) return;
+      var c = CATS[p.x];
+      var total = c ? (c.chunks || 0) : 0;
+      if(!total || relNext >= total){ relNext = -1; paint(); return; }
+      var k = relNext++;
+      if(total > 1 && k === p.k){ relBusy = false; fill(need); return; }
+      relBusy = true;
+      fetchJSON('data/c/' + p.x + '-' + k + '.json').then(function(list){
+        relBusy = false;
+        if(cur !== p) return;
+        add(list); paint();
+        if(relItems.length < need) fill(need);
+      }).catch(function(){
+        relBusy = false;
+        if(cur === p) fill(need);
+      });
+    }
+    window.relMore = function(){
+      if(cur !== p) return;
+      if(relItems.length > relShown){ relShown += relStep; paint(); return; }
+      fill(relShown + relStep);
+    };
     add(lastChunkList);
     add(state.items);
     add(todayItems);
     paint();
-    if(relItems.length >= 6 || !p.x) return;
-    /* 이미 불러온 목록이 모자라면 같은 브랜드·카테고리의 앞쪽 청크에서 채운다 (최대 2회) */
-    var c = CATS[p.x];
-    var tries = [];
-    if(c && c.chunks){ tries.push(0); if(c.chunks > 1) tries.push(1); }
-    (function step(i){
-      if(cur !== p) return;
-      if(i >= tries.length || relItems.length >= 6){ paint(); return; }
-      var k = tries[i];
-      if(k === p.k){ step(i+1); return; }
-      fetchJSON('data/c/' + p.x + '-' + k + '.json').then(function(list){
-        if(cur !== p) return;
-        add(list); step(i+1);
-      }).catch(function(){ step(i+1); });
-    })(0);
+    if(relItems.length < relShown && p.x) fill(relShown);
   }
 
   function closeDetail(){
@@ -1890,9 +1970,9 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
         if(file && navigator.canShare && navigator.canShare({files:[file]})){
           return navigator.share({files:[file], text:text, title:p.n});
         }
-        return navigator.share({title:p.n, text:text, url:location.href});
+        return navigator.share({title:p.n, text:text, url:productUrl(p)});
       }).catch(function(){
-        if(navigator.share) return navigator.share({title:p.n, text:text, url:location.href}).catch(function(){});
+        if(navigator.share) return navigator.share({title:p.n, text:text, url:productUrl(p)}).catch(function(){});
       });
     } else {
       copyText(text, function(ok){ showToast(ok ? '상품명 복사됨 · 사진은 길게 눌러 저장해 주세요' : '사진을 길게 눌러 저장해 주세요'); });
@@ -1911,6 +1991,11 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(text).then(function(){ cb(true); }, function(){ cb(legacyCopy(text)); });
     } else { cb(legacyCopy(text)); }
+  }
+  /* 상품 공유 주소: 카톡 미리보기(og)가 붙은 /p/{id}/ — 예전 #/p/{id} 링크도 그대로 열린다 */
+  function productUrl(p){
+    var id = (p && p.i != null && p.i !== '') ? String(p.i) : String((p && (p.no != null ? p.no : p.id)) || '');
+    return id ? ('https://6vividmk-ui.github.io/p/' + encodeURIComponent(id) + '/') : 'https://6vividmk-ui.github.io/';
   }
 
   /* ---------------- 전체 화면 사진 보기(라이트박스) ---------------- */
