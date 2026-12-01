@@ -244,6 +244,11 @@ a{color:inherit;text-decoration:none}
 .srow .sn{flex:1;font-size:12px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:300}
 .srow .sc{font-size:9.5px;color:#a8a8a8;flex:none}
 .srow .sb{font-size:8.5px;letter-spacing:.16em;color:var(--accent);flex:none;text-transform:uppercase}
+.grid > .search-more{grid-column:1/-1}
+.search-more{display:flex;justify-content:center;padding:20px 0 6px}
+.more-btn{display:inline-flex;align-items:center;gap:10px;padding:13px 30px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:11px;letter-spacing:.14em;font-weight:400;cursor:pointer}
+.more-btn .n{font-size:9.5px;letter-spacing:.04em;color:#a8a8a8}
+.more-btn:active{background:#faf9f7}
 
 /* ---------------- footer ---------------- */
 footer{margin-top:56px;padding:44px 22px 44px;background:#fff;border-top:1px solid var(--line);color:#6f6f6f}
@@ -982,12 +987,72 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     openFromSearch(row.dataset.slug, row.dataset.id, parseInt(row.dataset.k,10));
   });
 
+  /* 검색 결과: 60개씩 나눠 그린다(끝까지 스크롤·[더 보기]로 계속 불러옴). DOM 이 멈추지 않는다. */
+  var SEARCH_BATCH = 60, searchHits = [], searchShown = 0;
+  function searchRowHTML(e){
+    return '<button class="srow" data-slug="'+esc(e.x)+'" data-id="'+esc(e.i)+'" data-k="'+e.k+'">'+
+      '<span class="sn">'+esc(e.n)+'</span><span class="sc">'+esc(e.d||'')+'</span><span class="sb">'+esc(e.b)+'</span></button>';
+  }
+  function searchShownText(){
+    var total = searchHits.length, shown = Math.min(searchShown, total);
+    if(!total) return '';
+    if(shown >= total) return total.toLocaleString('en-US') + '개 전체 표시';
+    return total.toLocaleString('en-US') + '개 중 ' + shown.toLocaleString('en-US') + '개 표시';
+  }
+  function renderSearchMore(){
+    var wrap = document.getElementById('searchMore');
+    if(!wrap){
+      wrap = document.createElement('div');
+      wrap.id = 'searchMore';
+      wrap.className = 'search-more';
+      grid.appendChild(wrap);
+    }
+    if(searchShown >= searchHits.length){
+      wrap.innerHTML = ''; wrap.style.display = 'none';
+      sentinel.style.display = 'none';
+      return;
+    }
+    wrap.style.display = 'flex';
+    if(!wrap.querySelector('[data-more]')){
+      wrap.innerHTML = '<button type="button" class="more-btn" data-more="1">더 보기<span class="n">'+
+        Math.min(searchShown, searchHits.length).toLocaleString('en-US') + ' / ' + searchHits.length.toLocaleString('en-US') + '</span></button>';
+    } else {
+      wrap.querySelector('.more-btn .n').textContent = Math.min(searchShown, searchHits.length).toLocaleString('en-US') + ' / ' + searchHits.length.toLocaleString('en-US');
+    }
+    sentinel.style.display = 'flex';
+  }
+  function renderSearchBatch(){
+    if(state.mode !== 'search' || searchShown >= searchHits.length) return;
+    var box = grid.querySelector('.srows');
+    if(!box){
+      grid.innerHTML = '';
+      box = document.createElement('div');
+      box.className = 'srows';
+      grid.appendChild(box);
+    }
+    var next = searchHits.slice(searchShown, searchShown + SEARCH_BATCH);
+    var wrap = document.createElement('div');
+    wrap.innerHTML = next.map(searchRowHTML).join('');
+    while(wrap.firstChild) box.appendChild(wrap.firstChild);
+    searchShown += next.length;
+    renderSearchMore();
+    countText.textContent = searchShownText();
+    /* 첫 화면이 아직 비어 있으면(스크롤 전) 조금 더 채운다 */
+    setTimeout(function(){
+      if(state.mode !== 'search' || searchShown >= searchHits.length) return;
+      if(sentinel.getBoundingClientRect().top < window.innerHeight + 400) renderSearchBatch();
+    }, 80);
+  }
+  function loadSearchMore(){
+    if(state.mode === 'search' && searchShown < searchHits.length) renderSearchBatch();
+  }
   function runSearchInline(q){
     state.mode = 'search'; state.q = q;
     renderRecent();
     state.brand = null; state.cat = null; state.queue = null;
     renderBrands();
     state.items = []; state.done = true;
+    searchHits = []; searchShown = 0;
     el('catName').textContent = 'SEARCH';
     grid.innerHTML = '<div class="empty"><div class="big">Search</div><p>검색 중입니다…</p></div>';
     loadSearchIndex().then(function(arr){
@@ -1003,18 +1068,17 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       hits = hits.filter(function(e){ return !DEL[String(e.d||'').trim()]; });
       if(state.sort === 'old') hits = hits.slice().reverse();
       state.items = hits;
+      searchHits = hits; searchShown = 0;
       el('catCount').textContent = hits.length ? hits.length.toLocaleString('en-US') + ' items' : '';
       if(!hits.length){
         grid.innerHTML = '<div class="empty"><div class="big">No items</div><p>조건에 맞는 상품이 없습니다.<br>다른 브랜드나 키워드로 찾아보세요.</p>'+
           '<a class="kakao-cta" href="'+KAKAO+'" target="_blank" rel="noopener noreferrer">찾는 상품 문의하기</a></div>';
+        sentinel.style.display = 'none';
       } else {
-        grid.innerHTML = '<div class="srows">' + hits.slice(0,60).map(function(e){
-          return '<button class="srow" data-slug="'+esc(e.x)+'" data-id="'+esc(e.i)+'" data-k="'+e.k+'">'+
-            '<span class="sn">'+esc(e.n)+'</span><span class="sc">'+esc(e.d||'')+'</span><span class="sb">'+esc(e.b)+'</span></button>';
-        }).join('') + '</div>' + (hits.length>60 ? '<div class="empty" style="padding:8px 0 18px"><p style="margin:0">상위 60개만 표시했습니다 · 검색어를 좁혀 보세요</p></div>' : '');
+        grid.innerHTML = '';
+        renderSearchBatch();
       }
       updateLine();
-      sentinel.style.display = 'none';
       document.getElementById('catalog').scrollIntoView({behavior:'smooth', block:'start'});
     });
   }
@@ -1266,7 +1330,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   function updateLineRaw(){
     if(state.mode === 'search'){
       resultText.innerHTML = '<b>검색</b> · “'+esc(state.q)+'”';
-      countText.textContent = state.items.length.toLocaleString('en-US') + ' items';
+      countText.textContent = searchShownText();
       return;
     }
     if(state.mode === 'wish'){
@@ -1402,6 +1466,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   }
 
   grid.addEventListener('click', function(e){
+    if(e.target.closest('[data-more]')){ loadSearchMore(); return; }
     var mbtn = e.target.closest('.adm-move');
     if(mbtn && ADMIN){
       e.preventDefault(); e.stopPropagation();
@@ -1522,7 +1587,11 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
 
   /* ---------------- infinite scroll ---------------- */
   var io = new IntersectionObserver(function(entries){
-    entries.forEach(function(en){ if(en.isIntersecting && META) loadNext(); });
+    entries.forEach(function(en){
+      if(!en.isIntersecting || !META) return;
+      if(state.mode === 'search'){ loadSearchMore(); return; }
+      loadNext();
+    });
   }, {rootMargin:'700px 0px'});
   io.observe(sentinel);
 
@@ -2680,14 +2749,20 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       for(var k in changes){ if(Object.prototype.hasOwnProperty.call(changes, k)) o[k] = changes[k]; }
       return true;
     }
-    var chunkNo = 0, cPath = '';
+    var chunkNo = 0, cPath = '', feedA = -1, feedG = -1;
     adminMsg('수정 중… (1/4 게시글에 반영)');
     showToast('게시글 수정 중…');
     ghJsonGet('data/s-' + srcKey + '.json').then(function(sf){
       var rows = (sf && sf.data) || [];
       for(var k=0;k<rows.length;k++){
         var r = rows[k] || [];
-        if((pid && String(r[5] || '') === pid) || (d && String(r[3] || '').trim() === d)){ chunkNo = parseInt(r[6], 10) || 0; break; }
+        if((pid && String(r[5] || '') === pid) || (d && String(r[3] || '').trim() === d)){
+          chunkNo = parseInt(r[6], 10) || 0;
+          /* 검색 인덱스에 있는 피드 위치(전체·그룹 청크). 없으면 -1 → 아래에서 전체를 훑는다. */
+          feedA = (r[7] == null) ? -1 : parseInt(r[7], 10);
+          feedG = (r[8] == null) ? -1 : parseInt(r[8], 10);
+          break;
+        }
       }
       cPath = 'data/c/' + p.x + '-' + chunkNo + '.json';
       return ghJsonGet(cPath);
@@ -2707,15 +2782,20 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       if(META && META.groups){ for(k=0;k<META.groups.length;k++){ if(META.groups[k].key === groupKey) gc = META.groups[k].chunks || 0; } }
       if(gc < 1) gc = 4;
       for(k=0;k<gc;k++) feeds.push(groupKey + '-' + k);
+      /* 피드 위치를 알면 그 두 조각만 고친다(전체 청크가 100개 가까이 되므로 전부 훑지 않는다). */
+      var known = [];
+      if(feedA >= 0 && feedA < nAll) known.push('all-' + feedA);
+      if(feedG >= 0 && feedG < gc) known.push(groupKey + '-' + feedG);
+      var order = known.concat(feeds.filter(function(f){ return known.indexOf(f) < 0; }));
       function step(i){
-        if(i >= feeds.length) return null;
-        var path = 'data/n/' + feeds[i] + '.json';
+        if(i >= order.length) return null;
+        var path = 'data/n/' + order[i] + '.json';
         return ghJsonGet(path).then(function(f){
           if(!f || !f.data) return null;
           var ok = false;
           for(var j=0;j<f.data.length;j++){ if(patch(f.data[j])){ ok = true; break; } }
           if(!ok) return null;
-          return ghJsonPut(path, f.data, f.sha, 'Data: edit feed ' + feeds[i] + ' post ' + (d || pid) + ' (admin)');
+          return ghJsonPut(path, f.data, f.sha, 'Data: edit feed ' + order[i] + ' post ' + (d || pid) + ' (admin)');
         }).catch(function(){ return null; }).then(function(){ return step(i + 1); });
       }
       return Promise.resolve(step(0));
