@@ -285,7 +285,7 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .detail[hidden]{display:none}
 .d-hdr{position:sticky;top:0;z-index:5;height:var(--hdr);display:flex;align-items:center;gap:4px;padding:0 8px;background:rgba(255,255,255,.96);
   backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
-.d-hdr .logo{font-size:18px}
+.d-hdr .logo{font-size:18px;cursor:pointer;text-decoration:none;color:inherit}
 .d-body{flex:1;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .gal{position:relative;background:#f5f5f5}
 .gal-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
@@ -304,7 +304,6 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .d-brand{font-size:8.5px;letter-spacing:.3em;color:var(--accent);font-weight:500;text-transform:uppercase}
 .d-name{font-family:"Noto Serif KR",Georgia,serif;font-size:18px;font-weight:400;letter-spacing:0;line-height:1.55;margin:10px 0 8px;color:#111}
 .d-sub{font-size:10.5px;color:#9a9a9a;margin:0 0 20px;letter-spacing:.06em;font-weight:300;text-transform:uppercase}
-.d-price{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border-radius:0;background:#fff;border:1px solid var(--line);color:#5a5a5a;font-size:9.5px;font-weight:400;letter-spacing:.14em;text-transform:uppercase}
 .d-specs{border-top:1px solid var(--line);margin:24px 0 0}
 .d-spec{display:flex;gap:16px;padding:12px 0;border-bottom:1px solid var(--line-soft);font-size:11.5px;font-weight:300}
 .d-spec dt{flex:0 0 76px;color:#9a9a9a;font-size:9.5px;margin:0;letter-spacing:.14em;text-transform:uppercase;padding-top:2px}
@@ -2163,7 +2162,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     var list = wishShown();
     var lines = ['비비드 찜한 상품 문의 (' + list.length + '개)'];
     list.forEach(function(p, i){
-      lines.push((i+1) + '. ' + (p.n || '') + (p.d ? ' · 상품번호 ' + p.d : ''));
+      lines.push((i+1) + '. ' + (p.n || '') + ' ' + productUrl(p));
     });
     lines.push('');
     lines.push('위 상품 재고·사이즈·가격 문의드립니다.');
@@ -2280,7 +2279,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     return ''+
     '<div class="d-hdr">'+
       '<button class="ic" id="dBack" aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg></button>'+
-      '<span class="logo">VIVID</span>'+
+      '<a class="logo" id="dLogo" href="#/" aria-label="홈으로">VIVID</a>'+
       '<div class="hdr-right">'+
         (ADMIN ? '<button class="ic adm-edit-ic" id="dEdit" aria-label="게시글 수정">수정</button>'+
                  '<button class="ic adm-move-ic" id="dMove" aria-label="게시판 이동">이동</button>' : '')+
@@ -2305,14 +2304,13 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
         '<div class="d-brand">'+esc(p.b||'')+'</div>'+
         '<h1 class="d-name">'+esc(p.n)+'</h1>'+
         '<p class="d-sub">'+esc(p.c)+(p.z?' · '+esc(p.z):'')+'</p>'+
-        '<span class="d-price">가격 · 재고 카카오톡 문의</span>'+
         '<dl class="d-specs">'+specs.map(function(s){ return '<div class="d-spec"><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>'; }).join('')+'</dl>'+
         guideHTML(p)+
       '</div>'+
       '<div class="d-note">'+
         '<b>상품사진 + 카톡 문의</b><br>'+
-        '아래 버튼을 누르면 <b>보고 계신 상품 사진</b>을 저장하거나 공유할 수 있고, 상품명이 복사되며 카카오톡 상담창이 열립니다.<br>'+
-        '복사된 상품명을 그대로 붙여넣고 <b>사진을 함께 보내주시면</b> 재고·사이즈·가격을 빠르게 안내해 드립니다.'+
+        '아래 버튼을 누르면 <b>보고 계신 상품 사진</b>을 저장하거나 공유할 수 있고, 상품명과 <b>상품 링크</b>가 복사되며 카카오톡 상담창이 열립니다.<br>'+
+        '복사된 상품명·링크를 그대로 붙여넣고 <b>사진을 함께 보내주시면</b> 재고·사이즈·가격을 빠르게 안내해 드립니다.'+
       '</div>'+
       '</div>'+
       '<div class="d-gallery-head"><h3>DETAIL</h3><span>상품컷 + 모델컷 전체 '+imgs.length+'컷</span></div>'+
@@ -2374,6 +2372,9 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     }, {passive:true});
 
     el('dBack').addEventListener('click', closeDetail);
+    /* 상단 VIVID 로고 = 홈(전체 목록 첫 화면). 상세를 닫고 검색·필터를 초기화한 뒤 맨 위로 (2026-12-01 지은님) */
+    var dlogo = el('dLogo');
+    if(dlogo) dlogo.addEventListener('click', function(e){ e.preventDefault(); detailGoHome(); });
     var dvm = el('dMove');
     if(dvm) dvm.addEventListener('click', function(){ adminMove(p); });
     var dee = el('dEdit');
@@ -2394,10 +2395,12 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     el('galSave').addEventListener('click', function(){ savePhoto(imgs[galIdx] || imgs[0], p, galIdx); });
     el('galShare').addEventListener('click', function(){ sharePhoto(imgs[galIdx] || imgs[0], p, galIdx); });
     el('ctaSave').addEventListener('click', function(){ savePhoto(imgs[galIdx] || imgs[0], p, galIdx); });
+    /* 카톡 문의: 상품번호 대신 '상품명 + 상품 링크'를 복사한다(지은님 2026-12-01 "상품번호 말고 링크로 이어지게").
+       지은님이 카톡으로 받으면 번호로 검색할 필요 없이 링크만 누르면 그 상품 페이지가 열린다. */
     el('askBtn').addEventListener('click', function(){
-      var text = p.n + (p.d ? ' (' + p.d + ')' : '');
+      var text = p.n + '\n' + productUrl(p);
       copyText(text, function(ok){
-        showToast(ok ? '상품명이 복사되었습니다 · 카톡에 붙여넣어 주세요' : '카카오톡으로 문의해 주세요');
+        showToast(ok ? '상품명과 링크가 복사되었습니다 · 카톡에 붙여넣어 주세요' : '카카오톡으로 문의해 주세요');
         openKakao();
       });
     });
@@ -2496,6 +2499,18 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     }
     hideDetail();
   }
+  /* 상세 상단 VIVID 로고 → 홈: 상세를 닫고 URL·검색·필터를 초기화한 뒤 전체 목록 맨 위로 (지은님 2026-12-01) */
+  function detailGoHome(){
+    pushedId = null;
+    hideDetail();
+    var h = location.hash || '';
+    if(h.indexOf('#/p/') === 0 || h.indexOf('#/s/') === 0){
+      try{ history.replaceState(null, '', location.pathname + location.search); }
+      catch(e){ try{ location.hash = ''; }catch(e2){} }
+    }
+    showHome();
+    window.scrollTo({top:0, behavior:'auto'});
+  }
   function hideDetail(){
     document.body.classList.remove('detail-open');
     detail.classList.remove('on');
@@ -2549,7 +2564,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   function sharePhoto(url, p, idx){
     if(!url) return;
     var src = url + '?imageView2/2/w/1200/format/jpg';
-    var text = p.n + (p.d ? ' (' + p.d + ')' : '');
+    var text = p.n + '\n' + productUrl(p);
     if(navigator.share){
       fetch(src).then(function(r){ return r.blob(); }).then(function(blob){
         var file = null;
@@ -2562,7 +2577,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
         if(navigator.share) return navigator.share({title:p.n, text:text, url:productUrl(p)}).catch(function(){});
       });
     } else {
-      copyText(text, function(ok){ showToast(ok ? '상품명 복사됨 · 사진은 길게 눌러 저장해 주세요' : '사진을 길게 눌러 저장해 주세요'); });
+      copyText(text, function(ok){ showToast(ok ? '상품명과 링크 복사됨 · 사진은 길게 눌러 저장해 주세요' : '사진을 길게 눌러 저장해 주세요'); });
     }
   }
 
