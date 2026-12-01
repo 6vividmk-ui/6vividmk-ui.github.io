@@ -984,6 +984,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
 
   function runSearchInline(q){
     state.mode = 'search'; state.q = q;
+    renderRecent();
     state.brand = null; state.cat = null; state.queue = null;
     renderBrands();
     state.items = []; state.done = true;
@@ -1447,6 +1448,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   /* ---------------- 찜 목록 ---------------- */
   function showWish(){
     state.mode = 'wish'; state.q = ''; state.items = wishShown(); state.done = true;
+    renderRecent();
     state.brand = null; state.cat = null; state.queue = null;
     renderBrands();
     el('catName').textContent = 'WISH LIST';
