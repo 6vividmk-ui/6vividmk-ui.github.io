@@ -1293,20 +1293,24 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     Promise.all([loadSearchIndex(), loadMerged()]).then(function(res){
       var arr = res[0] || [];
       hashOpening = false;                 // 다음 공유 링크도 열 수 있도록 항상 초기화
-      for(var i=0;i<arr.length;i++){
-        if(arr[i].i === id){ openFromSearch(arr[i].x, id, arr[i].k, false); return; }
+      /* 삭제 목록에 있는 상품은 검색 색인(s-*.json)에 아직 남아 있을 수 있다.
+         그런 번호로 들어오면 상품을 열지 않고 안내 화면으로 보낸다. */
+      var live = [];
+      for(var i0=0;i0<arr.length;i0++){ if(!DEL[String(arr[i0].d || '').trim()]) live.push(arr[i0]); }
+      for(var i=0;i<live.length;i++){
+        if(live[i].i === id){ openFromSearch(live[i].x, id, live[i].k, false); return; }
       }
       if(code){
-        for(var j=0;j<arr.length;j++){
-          if(String(arr[j].d || '').trim() === code){ openFromSearch(arr[j].x, arr[j].i, arr[j].k, false); return; }
+        for(var j=0;j<live.length;j++){
+          if(String(live[j].d || '').trim() === code){ openFromSearch(live[j].x, live[j].i, live[j].k, false); return; }
         }
       }
       /* 병합으로 사라진 상품(모델컷·상세컷을 다른 카드로 합침) → 사진을 합쳐 둔 대표 상품으로 */
       var rep = mergedLookup(code || id) || mergedLookup(id);
       if(rep){
         var hit = null;
-        if(rep.i){ for(var a=0;a<arr.length;a++){ if(arr[a].i === rep.i){ hit = arr[a]; break; } } }
-        if(!hit && rep.d){ for(var b=0;b<arr.length;b++){ if(String(arr[b].d || '').trim() === rep.d){ hit = arr[b]; break; } } }
+        if(rep.i){ for(var a=0;a<live.length;a++){ if(live[a].i === rep.i){ hit = live[a]; break; } } }
+        if(!hit && rep.d){ for(var b=0;b<live.length;b++){ if(String(live[b].d || '').trim() === rep.d){ hit = live[b]; break; } } }
         if(hit){
           openFromSearch(hit.x, hit.i, hit.k, false);
           showToast('합쳐진 대표 상품으로 이동했습니다');
@@ -1321,7 +1325,8 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   /* ---------------- 상품을 찾지 못했을 때 안내 화면 ----------------
      삭제된 상품이면 deleted.json에 남은 이름·카테고리(x)로 같은 분류를 이어서 볼 수 있게 한다. */
   function showNotFound(key){
-    var code = String(key || '').replace(/[^0-9]/g, '');
+    var raw = String(key || '').trim();
+    var code = /^\d{4,}$/.test(raw) ? raw : '';       // 상품번호(숫자)일 때만 번호를 보여준다
     var del = (code && DEL_ITEM[code]) || null;
     var cat = (del && del.x && CATS[del.x]) ? CATS[del.x] : null;
     if(!detail) return;
@@ -1386,7 +1391,15 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       catch(e){ location.hash = ''; }
     }
   }
-  window.addEventListener('hashchange', function(){ if(detail && detail.hidden) openFromHash(); });
+  window.addEventListener('hashchange', function(){
+    if(!detail) return;
+    if(detail.hidden){ openFromHash(); return; }
+    /* 상세가 열린 상태에서 다른 상품 링크로 넘어온 경우: 닫고 새 링크를 연다 */
+    if((location.hash || '').indexOf('#/p/') === 0){
+      hideDetail();
+      setTimeout(function(){ if(detail && detail.hidden) openFromHash(); }, 340);
+    }
+  });
 
   /* ---------------- rails ---------------- */
   var todayItems = [], todayBound = false;
