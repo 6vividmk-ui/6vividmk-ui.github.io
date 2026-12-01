@@ -1,6 +1,6 @@
 {
-"updated": "2026-12-01T11:26:16Z",
-"total": 28900,
+"updated": "2026-12-01T13:45:26Z",
+"total": 28895,
 "latest": 1796123575,
 "categories": [
 {
@@ -16,7 +16,7 @@
 "label": "샤넬",
 "group": "clothes",
 "gl": "의류",
-"count": 977,
+"count": 976,
 "chunks": 4
 },
 {
@@ -40,7 +40,7 @@
 "label": "프라다",
 "group": "clothes",
 "gl": "의류",
-"count": 404,
+"count": 402,
 "chunks": 2
 },
 {
@@ -48,7 +48,7 @@
 "label": "미우미우",
 "group": "clothes",
 "gl": "의류",
-"count": 651,
+"count": 649,
 "chunks": 3
 },
 {
@@ -507,7 +507,7 @@
 {
 "key": "clothes",
 "label": "의류",
-"count": 3896,
+"count": 3891,
 "chunks": 13,
 "latest": 1796123575,
 "cats": [
