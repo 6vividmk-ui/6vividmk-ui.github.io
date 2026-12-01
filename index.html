@@ -389,6 +389,24 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .lb-nav.next{right:0}
 @media(min-width:900px){ .lb-nav{width:56px;height:76px} .lb-btn{width:42px;height:42px} }
 
+/* ---------------- 카카오톡 QR 모달 (PC) — QR 링크가 카카오 소개 페이지로 새는 것을 막는다 ---------------- */
+.qr{position:fixed;inset:0;z-index:320;background:rgba(10,10,10,.74);display:flex;align-items:center;justify-content:center;
+  padding:24px;opacity:0;transition:opacity .18s}
+.qr[hidden]{display:none}
+.qr.on{opacity:1}
+.qr-card{position:relative;width:min(330px,92vw);background:#fff;padding:30px 24px 22px;text-align:center;
+  box-shadow:0 26px 70px rgba(0,0,0,.4)}
+.qr-close{position:absolute;top:6px;right:6px;width:34px;height:34px;display:grid;place-items:center;
+  font-size:15px;line-height:1;color:#8a8a8a;background:none}
+.qr-close:active{color:#111}
+.qr-t{font-size:11px;font-weight:700;letter-spacing:.18em;color:#111;text-transform:uppercase}
+.qr-img{display:block;width:100%;max-width:250px;height:auto;margin:16px auto 0;image-rendering:pixelated}
+.qr-d{margin-top:16px;font-size:11.5px;line-height:1.8;color:#333;letter-spacing:.01em}
+.qr-s{margin-top:7px;font-size:10px;line-height:1.7;color:#9a9a9a}
+.qr-k{display:inline-flex;align-items:center;gap:7px;margin-top:14px;padding:11px 18px;background:var(--kakao-bg);color:var(--kakao);
+  font-size:11px;font-weight:700;letter-spacing:.02em}
+.qr-k svg{width:14px;height:14px}
+
 /* ---------------- toast (화면 상단 — 갤럭시 소프트 키보드에 가리지 않도록) ---------------- */
 .toast{position:fixed;left:50%;top:var(--toast-top,calc(64px + env(safe-area-inset-top)));bottom:auto;transform:translate(-50%,-14px);z-index:200;background:rgba(12,12,12,.92);color:#fff;
   font-size:11px;letter-spacing:.04em;padding:12px 18px;border-radius:0;opacity:0;pointer-events:none;transition:.26s;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
@@ -474,6 +492,9 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
 .brands{align-items:center}
 .brands-lbl{flex:none;font-size:8px;letter-spacing:.2em;color:#b6b6b6;text-transform:uppercase;margin:0 4px 0 0;font-weight:500;line-height:1}
 .brands .chip{transition:border-color .16s,color .16s,background .16s}
+.sfilters .chip .x{margin-left:7px;font-size:9px;color:#b46a62}
+.sfilters .chip.sfc{color:#8a8a8a;border-style:dashed}
+.sfilters .chip.sfc:active{border-color:var(--ink);color:var(--ink)}
 .brands .chip:active{border-color:var(--ink)}
 @media(min-width:900px){ .brands{flex-wrap:wrap;overflow:visible;row-gap:8px;padding-bottom:16px} }
 
@@ -637,6 +658,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       <div class="cat-title"><h2 id="catName">ALL ITEMS</h2><span class="c" id="catCount"></span></div>
       <nav class="tabs" id="tabs" aria-label="대분류"></nav>
       <div class="brands hide" id="brands" aria-label="브랜드"></div>
+      <div class="brands sfilters hide" id="searchFilters" aria-label="검색 필터"></div>
     </div>
     <div class="result-line"><span id="resultText"></span><span class="rl-r"><span class="sortbox" id="sortBox" role="group" aria-label="정렬"><button type="button" class="sortb on" data-sort="new" aria-pressed="true">최신순</button><button type="button" class="sortb" data-sort="old" aria-pressed="false">오래된순</button></span><span id="countText"></span></span></div>
     <section class="recent" id="recentSec" hidden aria-label="최근 본 상품">
@@ -706,17 +728,169 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   <button type="button" class="lb-nav next" id="lbNext" aria-label="다음 사진">›</button>
 </div>
 
+<div class="qr" id="qrModal" hidden role="dialog" aria-modal="true" aria-label="카카오톡 QR 코드">
+  <div class="qr-card">
+    <button type="button" class="qr-close" id="qrClose" aria-label="닫기">✕</button>
+    <div class="qr-t">KakaoTalk 1:1 문의</div>
+    <img class="qr-img" id="qrImg" src="assets/kakao-qr.png" alt="비비드 카카오톡 문의 QR 코드" width="250" height="250" decoding="async">
+    <p class="qr-d">스마트폰 카메라로 QR 코드를 스캔하면<br>카카오톡으로 바로 연결됩니다.</p>
+    <p class="qr-s">카카오톡 → 친구 탭 → 오른쪽 위 QR 스캔에서도 열 수 있어요.</p>
+  </div>
+</div>
+
 <script>
 (function(){
   "use strict";
   var KAKAO = "http://qr.kakao.com/talk/.0GsQJDoHxz7QwpxVW4RUowJHHE-";
+  /* PC에서 이 QR 링크는 카카오 소개 페이지로 넘어간다(2026-12-01 점검 #1).
+     모바일은 지금처럼 카카오톡으로 바로 보내고, PC는 화면에 뜨는 QR로 연결한다. */
+  var IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+  function qrOpen(){
+    var m = document.getElementById('qrModal'); if(!m) return;
+    m.hidden = false;
+    void m.offsetHeight;                  /* 레이아웃을 한 번 확정해 opacity 전환이 보이게 */
+    m.classList.add('on');
+  }
+  function qrCloseModal(){
+    var m = document.getElementById('qrModal'); if(!m) return;
+    m.classList.remove('on');
+    setTimeout(function(){ if(!m.classList.contains('on')) m.hidden = true; }, 180);
+  }
+  function openKakao(){
+    if(IS_MOBILE){ window.open(KAKAO, '_blank'); return; }
+    qrOpen();
+  }
   /* 신발 게시물 고정 안내 문구(지은님 지시 2026-11-29). data 상품의 `u` 값이 있으면 그 값을 쓴다. */
   var SHOE_GUIDE = ['사이즈35~40(225~250)', '40(250) 사이즈 특수제작 교환,환불×', '굽 높이 문의주세요'].join('\n');
   var BATCH = 24;
   var META = null, CATS = {}, GRP = {};
-  var state = {group:'전체', cat:null, brand:null, queue:null, q:'', mode:'feed', page:0, items:[], busy:false, done:false, sort:'new'};
+  var state = {group:'전체', cat:null, brand:null, queue:null, q:'', mode:'feed', page:0, items:[], busy:false, done:false, sort:'new',
+               sGroup:null, sBrand:null};   /* sGroup·sBrand: 검색 결과 안에서 좁힌 대분류·브랜드 */
   /* 지갑·모자·스카프·벨트·시계·주얼리는 브랜드가 아니라 품목이므로 '전체' 브랜드 칩 집계에서 뺀다 */
   var ITEMTYPE = {wallet:1, hat:1, scarf:1, belt:1, jewelry:1, watch:1};
+
+  /* ---------------- 검색 정규화 · 브랜드 별칭 (2026-12-01) ----------------
+     데이터의 브랜드는 'HERMÈS'·'MIU MIU'처럼 악센트·띄어쓰기 그대로라 손님이 흔히 치는
+     hermes·miumiu·lv로는 아무것도 찾지 못했다(2026-12-01 점검). 검색어와 상품 문자열을
+     같은 규칙으로 정규화(악센트·대소문자·공백·구두점 제거)하고, 브랜드 별칭은 한 묶음으로 잇는다. */
+  function sNorm(s){
+    s = String(s == null ? '' : s);
+    /* NFD 는 한글도 자모로 쪼개므로, 악센트만 떼고 다시 NFC 로 합친다(안 그러면 '샤넬'이 사라진다) */
+    if(s.normalize) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC');
+    return s.toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
+  }
+  var ALIAS = (function(){
+    var groups = [
+      ['chanel','샤넬'],
+      ['miumiu','miu miu','미우미우'],
+      ['louisvuitton','louis vuitton','루이비통','lv'],
+      ['hermes','hermès','에르메스'],
+      ['dior','디올','cd','크리스찬디올'],
+      ['prada','프라다'],
+      ['celine','céline','셀린느','셀린'],
+      ['saintlaurent','saint laurent','생로랑','ysl'],
+      ['moncler','몽클레르'],
+      ['maisonmargiela','maison margiela','메종마르지엘라','마르지엘라'],
+      ['bottegaveneta','bottega veneta','보테가베네타','보테가','bv'],
+      ['therow','the row','더로우','더 로우'],
+      ['gucci','구찌'],
+      ['alaia','alaïa','아라이아','알라이아'],
+      ['loewe','로에베'],
+      ['loropiana','loro piana','로로피아나'],
+      ['balenciaga','발렌시아가','발렌시가'],
+      ['goyard','고야드','고야르'],
+      ['fendi','펜디'],
+      ['rolex','롤렉스'],
+      ['omega','오메가'],
+      ['rogervivier','roger vivier','로저비비에'],
+      ['patekphilippe','patek philippe','파텍필립'],
+      ['audemarspiguet','audemars piguet','오데마피게'],
+      ['valentino','발렌티노'],
+      ['lemaire','르메르'],
+      ['manoloblahnik','manolo blahnik','마놀로블라닉','마놀로'],
+      ['vancleefarpels','van cleef & arpels','반클리프앤아펠','반클리프'],
+      ['iwc'],
+      ['cartier','까르띠에','카르티에'],
+      ['panerai','파네라이'],
+      ['longines','론진'],
+      ['vacheronconstantin','vacheron constantin','바쉐론콘스탄틴'],
+      ['richardmille','richard mille','리샤드밀'],
+      ['maxmara','max mara','막스마라'],
+      ['jaegerlecoultre','jaeger-lecoultre','예거르쿨트르'],
+      ['tudor','튜더'],
+      ['bellross','bell & ross'],
+      ['chopard','쇼파드'],
+      ['blancpain','블랑팡'],
+      ['glashutte','glashütte','글라슈테'],
+      ['화이트','흰색','white'],
+      ['블랙','검정','검은색','black'],
+      ['베이지','beige'],
+      ['골드','금색','gold'],
+      ['실버','은색','silver'],
+      ['브라운','갈색','brown'],
+      ['레드','빨강','red'],
+      ['핑크','분홍','pink'],
+      ['그린','초록','녹색','green'],
+      ['블루','파랑','파란색','blue'],
+      ['네이비','남색','navy'],
+      ['그레이','회색','gray','grey'],
+      ['아이보리','크림','ivory','cream'],
+      ['카멜','camel'],
+      ['버건디','와인','burgundy'],
+      ['퍼플','보라','purple'],
+      ['오렌지','주황','orange'],
+      ['옐로우','노랑','yellow'],
+      ['카키','khaki'],
+      ['민트','mint'],
+      ['라벤더','lavender'],
+      ['모노그램','monogram']
+    ];
+    var map = {};
+    for(var i=0;i<groups.length;i++){
+      var n = [];
+      for(var j=0;j<groups[i].length;j++){
+        var k = sNorm(groups[i][j]);
+        if(k && n.indexOf(k) < 0) n.push(k);
+      }
+      for(var q=0;q<n.length;q++){ if(!map[n[q]]) map[n[q]] = n; }
+    }
+    return map;
+  })();
+  /* 정규화된 상품 문자열(hay)과 브랜드 칸(hb)은 인덱스를 처음 읽을 때 한 번만 만든다 */
+  function sPrepRow(e){
+    if(e._hn == null){
+      e._hn = sNorm((e.n || '') + ' ' + (e.b || '') + ' ' + (e.c || '') + ' ' + (e.d || '') + ' ' + (e.kk || ''));
+      e._hb = sNorm(e.b || '');
+    }
+    return e;
+  }
+  function sQueryTokens(q){
+    var raw = String(q || '').split(/\s+/), out = [];
+    for(var i=0;i<raw.length;i++){
+      var t = sNorm(raw[i]);
+      if(t && out.indexOf(t) < 0) out.push(t);
+    }
+    return out;
+  }
+  function sTokenOK(e, tok){
+    var alts = ALIAS[tok];
+    if(!alts) return e._hn.indexOf(tok) >= 0;
+    for(var i=0;i<alts.length;i++){
+      var a = alts[i];
+      /* 두세 글자 영문 약칭(lv·ysl·cd·bv)은 상품명 아무 데나 걸리지 않게 브랜드 칸에서만 본다 */
+      if(a.length <= 3 && /^[0-9a-z]+$/.test(a)){
+        if(e._hb.indexOf(a) >= 0) return true;
+      } else if(e._hn.indexOf(a) >= 0){
+        return true;
+      }
+    }
+    return false;
+  }
+  function sMatchRow(e, toks){
+    if(!toks.length) return false;
+    for(var i=0;i<toks.length;i++){ if(!sTokenOK(e, toks[i])) return false; }
+    return true;
+  }
   /* ---------------- 삭제 반영 · 관리자(?admin=1) ---------------- */
   var DEL = {};                                   // data/deleted.json 의 게시번호
   var DEL_ORDER = [];
@@ -1001,11 +1175,17 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   }
   if(isInput){
     isInput.addEventListener('input', isSync);
-    isInput.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ isInput.value = ''; isSync(); } });
+    isInput.addEventListener('keydown', function(e){
+      if(e.key === 'Escape'){
+        if(state.mode === 'search'){ exitSearchToFeed(); return; }
+        isInput.value = ''; isSync();
+      }
+    });
   }
   if(isClear){
     isClear.addEventListener('click', function(){
       if(!isInput) return;
+      if(state.mode === 'search'){ exitSearchToFeed(); return; }   /* 검색을 벗어나면 검색창도 비운다 */
       isInput.value = ''; isSync();
       try{ isInput.focus(); }catch(err){}
     });
@@ -1032,7 +1212,8 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       return fetchJSON('data/s-' + k + '.json').catch(function(){ return []; });
     })).then(function(parts){
       var arr = [];
-      parts.forEach(function(rows){ rows.forEach(function(r){ arr.push({n:r[0], b:r[1], c:r[2], d:r[3], x:r[4], i:r[5], k:r[6]}); }); });
+      /* r[9] = 색상 태그(k 배열) 문자열 — 2026-12-01 추가. 9칸짜리 옛 파일도 그대로 읽힌다. */
+      parts.forEach(function(rows){ rows.forEach(function(r){ arr.push(sPrepRow({n:r[0], b:r[1], c:r[2], d:r[3], x:r[4], i:r[5], k:r[6], kk:r[9] || ''})); }); });
       searchIdx = arr; searchBusy = false;
       return arr;
     });
@@ -1129,14 +1310,11 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     spRes.innerHTML = '<div class="sp-hint">검색 중…</div>';
     loadSearchIndex().then(function(arr){
       if(runId !== searchRunSeq) return;
-      var toks = q.toLowerCase().split(/\s+/);
+      var toks = sQueryTokens(q);
       var hits = [];
       for(var i=0;i<arr.length;i++){
         var e = arr[i];
-        var hay = (e.n + ' ' + e.b + ' ' + e.c + ' ' + (e.d||'')).toLowerCase();
-        var ok = true;
-        for(var t=0;t<toks.length;t++){ if(hay.indexOf(toks[t]) < 0){ ok=false; break; } }
-        if(ok && !DEL[String(e.d||'').trim()]) hits.push(e);
+        if(sMatchRow(e, toks) && !DEL[String(e.d||'').trim()]) hits.push(e);
       }
       if(runId !== searchRunSeq) return;
       if(!hits.length){
@@ -1223,41 +1401,111 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   function loadSearchMore(){
     if(state.mode === 'search' && searchShown < searchHits.length) renderSearchBatch();
   }
-  function runSearchInline(q){
+  function runSearchInline(q, keepFilters){
+    q = String(q || '').trim();
     state.mode = 'search'; state.q = q;
+    if(!keepFilters){ state.sGroup = null; state.sBrand = null; state.cat = null; state.brand = null; state.group = '전체'; }
+    state.queue = null;
     renderRecent();
-    state.brand = null; state.cat = null; state.queue = null;
-    renderBrands();
+    renderTabs(); renderCatMenu(); renderBrands();
     state.items = []; state.done = true;
-    searchHits = []; searchShown = 0;
+    searchAll = []; searchHits = []; searchShown = 0;
     el('catName').textContent = 'SEARCH';
     grid.innerHTML = '<div class="empty"><div class="big">Search</div><p>검색 중입니다…</p></div>';
     loadSearchIndex().then(function(arr){
-      var toks = q.toLowerCase().split(/\s+/);
+      var toks = sQueryTokens(q);
       var hits = [];
-      for(var i=0;i<arr.length;i++){
-        var e = arr[i];
-        var hay = (e.n + ' ' + e.b + ' ' + e.c + ' ' + (e.d||'')).toLowerCase();
-        var ok = true;
-        for(var t=0;t<toks.length;t++){ if(hay.indexOf(toks[t]) < 0){ ok=false; break; } }
-        if(ok) hits.push(e);
+      if(toks.length){
+        for(var i=0;i<arr.length;i++){
+          var e = arr[i];
+          if(sMatchRow(e, toks) && !DEL[String(e.d||'').trim()]) hits.push(e);
+        }
       }
-      hits = hits.filter(function(e){ return !DEL[String(e.d||'').trim()]; });
-      if(state.sort === 'old') hits = hits.slice().reverse();
-      state.items = hits;
-      searchHits = hits; searchShown = 0;
-      el('catCount').textContent = hits.length ? hits.length.toLocaleString('en-US') + ' items' : '';
-      if(!hits.length){
-        grid.innerHTML = '<div class="empty"><div class="big">No items</div><p>조건에 맞는 상품이 없습니다.<br>다른 브랜드나 키워드로 찾아보세요.</p>'+
-          '<a class="kakao-cta" href="'+KAKAO+'" target="_blank" rel="noopener noreferrer">찾는 상품 문의하기</a></div>';
-        sentinel.style.display = 'none';
-      } else {
-        grid.innerHTML = '';
-        renderSearchBatch();
-      }
-      updateLine();
+      if(state.mode !== 'search' || state.q !== q) return;   /* 그사이 다른 검색·화면으로 넘어갔으면 버린다 */
+      searchAll = hits;
+      drawSearchResults();
       document.getElementById('catalog').scrollIntoView({behavior:'smooth', block:'start'});
     });
+  }
+
+  /* ---------------- 검색 결과 안에서 좁히기 (2026-12-01 개선 #3) ----------------
+     검색 중에 대분류 탭·브랜드 칩을 누르면 검색어는 그대로 두고 결과만 좁힌다.
+     주소에는 #/s/{검색어}[/{대분류키}][/b/{브랜드}] 로 남긴다. */
+  var searchAll = [];        /* 검색어만으로 맞은 전량 — 이 위에 대분류·브랜드 필터를 건다 */
+  function groupKeyOf(label){
+    if(!label || label === '전체') return null;
+    for(var i=0;i<META.groups.length;i++){ if(META.groups[i].label === label) return META.groups[i].key; }
+    return null;
+  }
+  function groupLabelOf(key){
+    if(!key) return '';
+    for(var i=0;i<META.groups.length;i++){ if(META.groups[i].key === key) return META.groups[i].label; }
+    return '';
+  }
+  function searchFilterOK(e){
+    if(state.sGroup){
+      var c = CATS[e.x];
+      if(!c || c.group !== state.sGroup) return false;
+    }
+    if(state.sBrand){
+      var slugs = brandSlugsOf(state.sBrand);
+      if(slugs.length){ if(slugs.indexOf(e.x) < 0) return false; }
+      else if(sNorm(e.b) !== sNorm(state.sBrand)) return false;
+    }
+    return true;
+  }
+  function drawSearchResults(){
+    var hits = searchAll.filter(searchFilterOK);
+    if(state.sort === 'old') hits = hits.slice().reverse();
+    state.items = hits;
+    searchHits = hits; searchShown = 0;
+    el('catCount').textContent = hits.length ? hits.length.toLocaleString('en-US') + ' items' : '';
+    renderBrands(); renderTabs();
+    updateLine();
+    sentinel.style.display = 'flex';
+    if(!hits.length){
+      grid.innerHTML = '<div class="empty"><div class="big">No items</div><p>'+
+        (searchAll.length ? '이 조건에 맞는 상품이 없습니다.<br>위의 필터를 해제하거나 다른 카테고리를 눌러 보세요.'
+                          : '조건에 맞는 상품이 없습니다.<br>다른 브랜드나 키워드로 찾아보세요.')+'</p>'+
+        '<a class="kakao-cta" href="'+KAKAO+'" target="_blank" rel="noopener noreferrer">찾는 상품 문의하기</a></div>';
+      sentinel.style.display = 'none';
+      return;
+    }
+    grid.innerHTML = '';
+    renderSearchBatch();
+  }
+  function renderFilterBar(){
+    var box = el('searchFilters');
+    if(!box) return;
+    if(state.mode !== 'search' || !state.q){ box.classList.add('hide'); box.innerHTML = ''; return; }
+    box.classList.remove('hide');
+    var html = '<span class="brands-lbl">Search</span>';
+    html += '<button type="button" class="chip active" data-sf="q">'+esc(state.q)+'<span class="x">✕</span></button>';
+    if(state.sGroup) html += '<button type="button" class="chip active" data-sf="group">'+esc(groupLabelOf(state.sGroup) || state.sGroup)+'<span class="x">✕</span></button>';
+    if(state.sBrand) html += '<button type="button" class="chip active" data-sf="brand">'+esc(state.sBrand)+'<span class="x">✕</span></button>';
+    if(state.sGroup || state.sBrand) html += '<button type="button" class="chip sfc" data-sf="clear">필터 해제</button>';
+    box.innerHTML = html;
+  }
+  function syncSearchHash(push){
+    if(state.mode !== 'search' || !state.q) return;
+    var h = '#/s/' + encodeURIComponent(state.q);
+    if(state.sGroup) h += '/' + state.sGroup;
+    if(state.sBrand) h += '/b/' + encodeURIComponent(state.sBrand);
+    if(location.hash === h) return;
+    try{
+      if(push === false) history.replaceState(null, '', h);
+      else history.pushState({s:state.q}, '', h);
+    }catch(e){}
+  }
+  /* 검색을 벗어나면 검색창(#isQ)도 비운다 — 화면과 검색어가 어긋나지 않게 */
+  function clearSearchInput(){
+    if(isInput && isInput.value){ isInput.value = ''; isSync(); }
+  }
+  function exitSearchToFeed(){
+    var g = state.group || '전체';
+    state.mode = 'feed'; state.q = ''; state.sGroup = null; state.sBrand = null;
+    clearSearchHash(); clearSearchInput();
+    selectGroup(g);
   }
 
   function openFromSearch(slug, id, chunk, push){
@@ -1272,15 +1520,40 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   var hashOpening = false;
   function openFromHash(){
     var h = location.hash || '';
+    /* 뒤로가기로 검색 주소를 벗어나면 검색 화면도 같이 정리한다(검색창에 검색어가 남지 않게) */
+    if(state.mode === 'search' && (h === '' || h === '#')){ exitSearchToFeed(); return; }
     /* #/s/검색어 — 링크로 바로 들어오거나 새로고침해도 검색 결과가 그대로 나온다 */
     if(h.indexOf('#/s/') === 0){
-      var q = '';
-      try{ q = decodeURIComponent(h.slice(4)); }catch(e){ q = h.slice(4); }
+      /* #/s/{검색어}[/{대분류키}][/b/{브랜드}] — 복사·공유·새로고침·뒤로가기에 검색+필터가 살아난다 */
+      var segs = h.slice(4).split('/'), q = '';
+      try{ q = decodeURIComponent(segs[0] || ''); }catch(e){ q = segs[0] || ''; }
       q = (q || '').trim();
       if(!q) return;
-      if(state.mode === 'search' && state.q === q) return;
+      var gKey = null, bLab = null;
+      for(var si=1;si<segs.length;si++){
+        var seg = segs[si];
+        try{ seg = decodeURIComponent(seg); }catch(e){}
+        if(!seg) continue;
+        if(seg === 'b' || seg === 'brand'){
+          if(segs[si+1] != null){ si++; try{ bLab = decodeURIComponent(segs[si]); }catch(e){ bLab = segs[si]; } }
+          continue;
+        }
+        var gk = null;
+        for(var gi=0;gi<META.groups.length;gi++){
+          if(META.groups[gi].key === seg || META.groups[gi].label === seg){ gk = META.groups[gi].key; break; }
+        }
+        if(gk) gKey = gk;
+        else if(seg !== 'all' && seg !== '전체') bLab = seg;
+      }
       if(isInput && isInput.value !== q){ isInput.value = q; isSync(); }
-      runSearchInline(q);
+      var sameQ = (state.mode === 'search' && state.q === q);
+      var sameF = sameQ && state.sGroup === gKey && state.sBrand === bLab;
+      state.sGroup = gKey;
+      state.sBrand = bLab;
+      if(gKey) state.group = groupLabelOf(gKey) || '전체';
+      if(sameF) return;                        /* 이미 그 화면 — 그리던 목록을 그대로 둔다 */
+      if(sameQ){ renderTabs(); drawSearchResults(); }
+      else { runSearchInline(q, true); }
       var cat0 = document.getElementById('catalog');
       if(cat0) cat0.scrollIntoView({block:'start'});
       return;
@@ -1507,7 +1780,9 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   }
   function renderBrands(){
     if(!META) return;
-    if(state.mode === 'search' || state.mode === 'wish'){ brandsEl.classList.add('hide'); brandsEl.innerHTML = ''; return; }
+    renderFilterBar();
+    if(state.mode === 'search'){ renderSearchBrands(); return; }
+    if(state.mode === 'wish'){ brandsEl.classList.add('hide'); brandsEl.innerHTML = ''; return; }
     var chips = brandChips();
     if(!chips.length){ brandsEl.classList.add('hide'); brandsEl.innerHTML = ''; return; }
     brandsEl.classList.remove('hide');
@@ -1516,6 +1791,26 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     html += '<button class="chip'+(!state.brand && !state.cat ? ' active' : '')+'" data-brand="">전체<span class="n">'+base.toLocaleString('en-US')+'</span></button>';
     html += chips.map(function(c){
       return '<button class="chip'+(state.brand === c.label ? ' active' : '')+'" data-brand="'+esc(c.label)+'">'+esc(c.label)+'<span class="n">'+c.count.toLocaleString('en-US')+'</span></button>';
+    }).join('');
+    brandsEl.innerHTML = html;
+  }
+  /* 검색 결과 안의 브랜드 칩 — 지금 맞은 상품에 있는 브랜드만, 많은 순서로(상한 없음) */
+  function renderSearchBrands(){
+    var agg = {}, order = [];
+    for(var i=0;i<searchAll.length;i++){
+      var e = searchAll[i], c2 = CATS[e.x];
+      if(state.sGroup && (!c2 || c2.group !== state.sGroup)) continue;
+      if(!c2 || ITEMTYPE[e.x]) continue;
+      if(!agg[c2.label]){ agg[c2.label] = {label:c2.label, count:0}; order.push(c2.label); }
+      agg[c2.label].count++;
+    }
+    if(!order.length){ brandsEl.classList.add('hide'); brandsEl.innerHTML = ''; return; }
+    order.sort(function(a,b){ return agg[b].count - agg[a].count; });
+    brandsEl.classList.remove('hide');
+    var html = '<span class="brands-lbl">Brand</span>';
+    html += '<button class="chip'+(!state.sBrand ? ' active' : '')+'" data-brand="">전체<span class="n">'+searchAll.length.toLocaleString('en-US')+'</span></button>';
+    html += order.map(function(l){
+      return '<button class="chip'+(state.sBrand === l ? ' active' : '')+'" data-brand="'+esc(l)+'">'+esc(l)+'<span class="n">'+agg[l].count.toLocaleString('en-US')+'</span></button>';
     }).join('');
     brandsEl.innerHTML = html;
   }
@@ -1544,8 +1839,16 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     return q;
   }
   function selectBrand(label){
-    if(state.mode === 'search') clearSearchHash();
     label = label || '';
+    if(state.mode === 'search'){
+      /* 검색 중 브랜드 칩은 검색어를 지우지 않고 결과만 좁힌다 */
+      state.sBrand = label || null;
+      state.brand = null;
+      renderBrands(); syncSearchHash(true); drawSearchResults();
+      return;
+    }
+    clearSearchHash(); clearSearchInput();
+    state.sGroup = null; state.sBrand = null;
     state.brand = label || null;
     state.cat = null;
     state.q = '';
@@ -1573,7 +1876,16 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     if(cat && cat.getBoundingClientRect().top < 0) cat.scrollIntoView({behavior:'smooth', block:'start'});
   }
   function selectGroup(label, cat){
-    if(state.mode === 'search') clearSearchHash();
+    if(state.mode === 'search' && !cat){
+      /* 검색 중 대분류 탭은 '필터' — 검색어를 그대로 두고 그 안에서 좁힌다(2026-12-01 개선 #3) */
+      state.sGroup = groupKeyOf(label);
+      state.sBrand = null; state.brand = null; state.cat = null;
+      state.group = label;
+      renderTabs(); renderCatMenu(); renderBrands(); syncSearchHash(true); drawSearchResults();
+      return;
+    }
+    clearSearchHash(); clearSearchInput();
+    state.sGroup = null; state.sBrand = null;
     state.group = label; state.cat = cat || null; state.q = '';
     state.brand = (cat && CATS[cat]) ? CATS[cat].label : null;
     state.queue = null;
@@ -1584,7 +1896,8 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     reset(); updateLine(); loadNext(); loadMoreFill();
   }
   function selectCat(slug){
-    if(state.mode === 'search') clearSearchHash();
+    clearSearchHash(); clearSearchInput();
+    state.sGroup = null; state.sBrand = null;
     state.cat = slug || null;
     state.brand = (slug && CATS[slug]) ? CATS[slug].label : null;
     state.queue = null;
@@ -1612,6 +1925,21 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     var t = e.target.closest('[data-brand]'); if(!t) return;
     selectBrand(t.getAttribute('data-brand'));
   });
+  /* 검색 필터 바의 ✕·필터 해제 */
+  var sfBox = el('searchFilters');
+  if(sfBox){
+    sfBox.addEventListener('click', function(e){
+      var b = e.target.closest('[data-sf]'); if(!b) return;
+      var what = b.getAttribute('data-sf');
+      if(what === 'q'){ exitSearchToFeed(); return; }
+      if(what === 'group'){ state.sGroup = null; }
+      else if(what === 'brand'){ state.sBrand = null; }
+      else { state.sGroup = null; state.sBrand = null; }
+      state.group = state.sGroup ? (groupLabelOf(state.sGroup) || '전체') : '전체';
+      state.cat = null; state.brand = null;
+      renderTabs(); syncSearchHash(true); drawSearchResults();
+    });
+  }
   el('logoBtn').addEventListener('click', function(e){ e.preventDefault(); showHome(); });
 
   function reset(){
@@ -1621,7 +1949,10 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   function updateLine(){ updateLineRaw(); renderWishBar(); renderRecent(); }
   function updateLineRaw(){
     if(state.mode === 'search'){
-      resultText.innerHTML = '<b>검색</b> · “'+esc(state.q)+'”';
+      var ft = [];
+      if(state.sGroup) ft.push(groupLabelOf(state.sGroup) || state.sGroup);
+      if(state.sBrand) ft.push(state.sBrand);
+      resultText.innerHTML = '<b>검색</b> · “'+esc(state.q)+'”' + (ft.length ? ' · ' + esc(ft.join(' · ')) : '');
       countText.textContent = searchShownText();
       return;
     }
@@ -1654,7 +1985,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     if(s !== 'old' && s !== 'new') return;
     if(state.sort === s){ renderSort(); return; }
     state.sort = s; renderSort();
-    if(state.mode === 'search'){ runSearchInline(state.q); return; }
+    if(state.mode === 'search'){ drawSearchResults(); return; }
     if(state.mode === 'wish'){ showWish(); return; }
     reset(); updateLine(); loadNext(); loadMoreFill();
   }
@@ -1804,7 +2135,8 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
 
   /* ---------------- 찜 목록 ---------------- */
   function showWish(){
-    if(state.mode === 'search') clearSearchHash();
+    clearSearchHash(); clearSearchInput();
+    state.sGroup = null; state.sBrand = null;
     state.mode = 'wish'; state.q = ''; state.items = wishShown(); state.done = true;
     renderRecent();
     state.brand = null; state.cat = null; state.queue = null;
@@ -1842,7 +2174,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       if(!list.length){ showToast('찜한 상품이 없습니다'); return; }
       copyText(wishBulkText(), function(ok){
         showToast(ok ? ('찜한 상품 ' + list.length + '개 상품번호를 복사했습니다 · 카톡에 붙여넣어 주세요') : '카카오톡으로 문의해 주세요');
-        window.open(KAKAO, '_blank');
+        openKakao();
       });
     });
   }
@@ -1865,8 +2197,9 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     document.getElementById('catalog').scrollIntoView({behavior:'smooth', block:'start'});
   });
   function showHome(){
-    if(state.mode === 'search') clearSearchHash();
+    clearSearchHash(); clearSearchInput();
     state.mode = 'feed'; state.q = ''; state.group = '전체'; state.cat = null;
+    state.sGroup = null; state.sBrand = null;
     state.brand = null; state.queue = null;
     renderTabs(); renderBrands();
     el('catName').textContent = 'ALL ITEMS';
@@ -2049,7 +2382,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       var text = p.n + (p.d ? ' (' + p.d + ')' : '');
       copyText(text, function(ok){
         showToast(ok ? '상품명이 복사되었습니다 · 카톡에 붙여넣어 주세요' : '카카오톡으로 문의해 주세요');
-        window.open(KAKAO, '_blank');
+        openKakao();
       });
     });
     var rgrid = el('relGrid');
@@ -2857,7 +3190,8 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       adminMsg('이동 중… (3/6 검색 목록에 추가)');
       return ghJsonGet('data/s-' + dstS + '.json').then(function(sf){
         var rows = (sf && sf.data) ? sf.data.slice() : [];
-        var row = [moved.n || '', moved.b || '', moved.c || '', moved.d || '', moved.x || '', moved.i || '', 0];
+        var row = [moved.n || '', moved.b || '', moved.c || '', moved.d || '', moved.x || '', moved.i || '', 0, -1, -1,
+                   (moved.k && moved.k.length ? moved.k.join(' ') : '')];
         var num = parseInt(String(moved.d || '').replace(/\D/g, ''), 10) || 0, at = rows.length;
         for(var i=0;i<rows.length;i++){
           var v = parseInt(String((rows[i] && rows[i][3]) || '').replace(/\D/g, ''), 10) || 0;
@@ -3189,6 +3523,23 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       bindDetail(p);
     }
   }
+
+  /* ---------------- 카카오톡 QR 모달 (PC) ---------------- */
+  (function(){
+    var m = document.getElementById('qrModal');
+    if(!m) return;
+    var c = document.getElementById('qrClose');
+    if(c) c.addEventListener('click', qrCloseModal);
+    m.addEventListener('click', function(e){ if(e.target === m) qrCloseModal(); });
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !m.hidden) qrCloseModal(); });
+    /* 사이트 안의 모든 카톡 링크(상단 띠·히어로·공지·드로어·빈 검색·푸터·플로팅)를 한곳에서 잡는다 */
+    document.addEventListener('click', function(e){
+      var a = e.target.closest ? e.target.closest('a[href*="qr.kakao.com"]') : null;
+      if(!a || IS_MOBILE) return;
+      e.preventDefault(); e.stopPropagation();
+      qrOpen();
+    }, true);
+  })();
 
   /* 모든 관리자 함수 정의가 끝난 뒤에 띄운다 (위쪽 adminBar 초기화와 순서가 얽히지 않도록) */
   if(ADMIN) adminBoot();
