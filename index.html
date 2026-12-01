@@ -1099,6 +1099,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     selectGroup('전체');
     loadRails();
     openFromHash();
+    hashBoot = true;
   }).catch(function(){
     grid.innerHTML = '<div class="empty"><div class="big">Loading</div><p>잠시 후 다시 시도해 주세요.</p></div>';
   });
@@ -1168,7 +1169,11 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     if(location.hash === h) return;
     try{ history.pushState({s:q}, '', h); }catch(e){ location.hash = h; }
   }
+  /* 부팅 중에는 주소의 #/s/를 지우지 않는다 — 첫 화면의 selectGroup('전체')가 먼저 돌면서
+     공유·새로고침으로 들어온 검색 주소를 날려 버리면 openFromHash가 읽을 것이 없어진다(2026-12-01 수정) */
+  var hashBoot = false;
   function clearSearchHash(){
+    if(!hashBoot) return;
     if((location.hash || '').indexOf('#/s/') === 0){
       try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
     }
