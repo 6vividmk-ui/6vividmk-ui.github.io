@@ -2474,6 +2474,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
 
   function openProduct(p, push){
     if(isDeleted(p)){ showToast('삭제된 게시글입니다'); return; }
+    /* 지은님 전용 통계: 상품 상세를 열 때 그 상품 조회 1회 기록(세션당 상품마다 1번, 손님 화면 비노출) */
+    if(!ADMIN) statProduct(p);
     /* 관리자 모드에서는 상세 화면을 열 때 바를 접어 헤더의 [수정]·[이동] 버튼을 가리지 않게 한다 */
     if(ADMIN && adminBar) adminFold(true);
     cur = p; galIdx = 0;
@@ -3083,6 +3085,184 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     window.addEventListener('resize', function(){ if(lbIsOpen() && lbZ > 1.01){ lbClampPan(); lbPaint(); } });
   }
 
+  /* ---------------- 방문자 통계 (지은님 전용 · 손님 화면에는 아무것도 보이지 않는다) ----------------
+     2026-12-02 지은님 승인: 손님 화면(목록·상세)에는 방문자 수·배지·위젯을 절대 띄우지 않고,
+     ?admin=1 관리자 바에서만 [📊 방문자 통계]로 오늘·누적 방문자와 인기 상품 순위를 본다.
+     - 저장: MantleDB(https://mantledb.sh) 익명 JSON 저장소의 원자적 증가(increment).
+         누적 namespace '6vivid-stat-k91x'            path 's' · 필드 visitors, p{상품코드}
+         오늘 namespace '6vivid-stat-k91x-dYYYYMMDD'   path 's' · 필드 visitors, p{상품코드}
+       날짜는 KST 기준이고 날마다 namespace 를 새로 써서 한 항목이 커지지 않게 한다.
+     - 방문자는 세션(sessionStorage)당 1번, 상품 조회는 세션당 상품마다 1번 센다.
+     - API 실패·지연이 손님 브라우징을 막지 않도록 모든 요청은 비동기이고 실패는 조용히 무시한다.
+     - ?admin=1 로 보는 지은님 본인 화면은 세지 않는다(통계는 손님 기준). */
+  var STAT_API = 'https://mantledb.sh/v2';
+  var STAT_NS = '6vivid-stat-k91x';
+  var STAT_DAYKEY = (function(){ try{ return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0,10).replace(/-/g,''); }catch(e){ return ''; } })();
+  var STAT_NS_DAY = STAT_NS + '-d' + STAT_DAYKEY;
+  /* 로컬 파일·localhost 미리보기는 세지 않는다(검증이 실제 통계를 오염시키지 않게) */
+  var STAT_LIVE = (function(){
+    try{
+      if(location.protocol !== 'http:' && location.protocol !== 'https:') return false;
+      return !/^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname);
+    }catch(e){ return false; }
+  })();
+  var STAT_LAST = { day: {}, all: {}, at: 0 };
+  var STAT_NAMES = null;          /* 상품코드 → 이름 (인기 순위 표시용, 필요할 때만 검색 색인에서 만든다) */
+  var STAT_BOX = null;            /* 인기 상품 순위 팝업 (관리자만) */
+
+  function statPost(url, body){
+    try{
+      return fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body || {}), cache:'no-store', keepalive:true });
+    }catch(e){ return Promise.reject(e); }
+  }
+  /* 항목(path 's')의 필드를 +1. 그날 첫 기록이라 항목이 없으면(404) 빈 항목을 만든 뒤 한 번 더 센다. */
+  function statInc(ns, field){
+    if(!STAT_LIVE || !field) return Promise.resolve();
+    var url = STAT_API + '/increment/' + encodeURIComponent(ns) + '/s';
+    var body = { key: field, by: 1 };
+    return statPost(url, body).then(function(r){
+      if(r && r.status === 404){
+        return statPost(STAT_API + '/' + encodeURIComponent(ns) + '/s', {}).then(function(){ return statPost(url, body); });
+      }
+      return r;
+    }).catch(function(){});
+  }
+  function statRead(ns){
+    try{
+      return fetch(STAT_API + '/' + encodeURIComponent(ns) + '/s', { cache:'no-store' })
+        .then(function(r){ return (r && r.ok) ? r.json() : {}; })
+        .catch(function(){ return {}; });
+    }catch(e){ return Promise.resolve({}); }
+  }
+  function statVisitOnce(){
+    if(!STAT_LIVE) return;
+    try{ if(sessionStorage.getItem('vv_visit')) return; }catch(e){}
+    try{ sessionStorage.setItem('vv_visit', '1'); }catch(e){}
+    statInc(STAT_NS, 'visitors');
+    statInc(STAT_NS_DAY, 'visitors');
+  }
+  function statProduct(p){
+    if(!STAT_LIVE || !p) return;
+    var code = String((p.d && String(p.d).trim()) || p.i || '').trim();
+    if(!code) return;
+    var flag = 'vv_p_' + code;
+    try{ if(sessionStorage.getItem(flag)) return; sessionStorage.setItem(flag, '1'); }catch(e){ return; }
+    var field = 'p' + code.replace(/[^0-9A-Za-z_-]/g, '');
+    statInc(STAT_NS, field);
+    statInc(STAT_NS_DAY, field);
+  }
+  function statRank(obj){
+    var out = [], k, v;
+    for(k in obj){
+      if(!Object.prototype.hasOwnProperty.call(obj, k)) continue;
+      if(k.charAt(0) !== 'p' || k.length < 2) continue;
+      v = Number(obj[k]) || 0;
+      if(v > 0) out.push({ code: k.slice(1), n: v });
+    }
+    out.sort(function(a,b){ return b.n - a.n || (a.code < b.code ? -1 : 1); });
+    return out;
+  }
+  function statNum(n){ try{ return Number(n || 0).toLocaleString('ko-KR'); }catch(e){ return String(Number(n || 0)); } }
+  function statName(code){ var m = STAT_NAMES; return (m && m[String(code)]) || ''; }
+  function statLoadNames(done){
+    if(STAT_NAMES){ if(done) done(); return; }
+    if(typeof loadSearchIndex !== 'function'){ STAT_NAMES = {}; if(done) done(); return; }
+    loadSearchIndex().then(function(arr){
+      var m = {};
+      (arr || []).forEach(function(p){
+        if(!p) return;
+        if(p.d) m[String(p.d).trim()] = p.n || '';
+        if(p.i) m[String(p.i)] = p.n || '';
+      });
+      STAT_NAMES = m;
+      if(done) done();
+    }).catch(function(){ STAT_NAMES = {}; if(done) done(); });
+  }
+  function statFill(){
+    if(!adminBar) return Promise.resolve();
+    var t = adminBar.querySelector('#stToday'), a = adminBar.querySelector('#stTotal');
+    if(t) t.textContent = '…';
+    if(a) a.textContent = '…';
+    return Promise.all([statRead(STAT_NS_DAY), statRead(STAT_NS)]).then(function(r){
+      var day = r[0] || {}, all = r[1] || {};
+      STAT_LAST = { day: day, all: all, at: Date.now() };
+      if(t) t.textContent = statNum(day.visitors);
+      if(a) a.textContent = statNum(all.visitors);
+      statPaintTop();
+      if(STAT_BOX && !STAT_BOX.hidden) statPaintBox();
+      if(typeof syncToastTop === 'function') syncToastTop();
+      if(statRank(day).length && !STAT_NAMES){
+        statLoadNames(function(){ statPaintTop(); if(STAT_BOX && !STAT_BOX.hidden) statPaintBox(); });
+      }
+    });
+  }
+  function statPaintTop(){
+    if(!adminBar) return;
+    var el0 = adminBar.querySelector('#stTop1');
+    if(!el0) return;
+    var list = statRank(STAT_LAST.day || {});
+    el0.textContent = list.length ? ('오늘 1위 ' + (statName(list[0].code) || ('No.' + list[0].code)) + ' · ' + statNum(list[0].n) + '회') : '오늘 상품 조회 기록이 없습니다';
+  }
+  function statBoxEl(){
+    if(STAT_BOX) return STAT_BOX;
+    var b = document.createElement('div');
+    b.id = 'stBox';
+    b.hidden = true;
+    b.setAttribute('role','dialog');
+    b.setAttribute('aria-modal','true');
+    b.setAttribute('aria-label','방문자 통계 · 인기 상품 순위');
+    b.innerHTML = '<div class="sb-bx">'+
+        '<div class="sb-hd"><div class="sb-ht"><div class="sb-t">📊 방문자 통계</div><div class="sb-s" id="stBoxSub">불러오는 중…</div></div>'+
+          '<button type="button" class="sb-x" id="stBoxX" aria-label="닫기">✕</button></div>'+
+        '<div class="sb-scroll" id="stBoxBody"></div>'+
+        '<div class="sb-ft"><button type="button" class="sb-rf" id="stBoxRf">새로고침</button>'+
+          '<button type="button" class="sb-cl" id="stBoxCl">닫기</button></div>'+
+      '</div>';
+    document.body.appendChild(b);
+    b.addEventListener('click', function(e){
+      if(e.target === b){ statBoxClose(); return; }
+      var a = e.target.closest ? e.target.closest('a[data-stopen]') : null;
+      if(a) statBoxClose();
+    });
+    b.querySelector('#stBoxX').addEventListener('click', statBoxClose);
+    b.querySelector('#stBoxCl').addEventListener('click', statBoxClose);
+    b.querySelector('#stBoxRf').addEventListener('click', function(){ statFill(); });
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && STAT_BOX && !STAT_BOX.hidden) statBoxClose();
+    });
+    STAT_BOX = b;
+    return b;
+  }
+  function statListHTML(title, list){
+    var h = '<div class="sb-g">' + esc(title) + '</div>';
+    if(!list.length) return h + '<div class="sb-empty">아직 기록이 없습니다.</div>';
+    h += '<ol class="sb-ol">';
+    var n = Math.min(list.length, 20);
+    for(var i=0;i<n;i++){
+      var it = list[i], nm = statName(it.code);
+      h += '<li><a href="#/p/' + encodeURIComponent(it.code) + '" data-stopen="' + esc(it.code) + '">'+
+             '<span class="sb-rank">' + (i+1) + '</span>'+
+             '<span class="sb-nm">' + esc(nm || ('No.' + it.code)) + '</span>'+
+             (nm ? '<span class="sb-code">No.' + esc(it.code) + '</span>' : '')+
+             '<span class="sb-n">' + statNum(it.n) + '회</span></a></li>';
+    }
+    return h + '</ol>';
+  }
+  function statPaintBox(){
+    if(!STAT_BOX || STAT_BOX.hidden) return;
+    var body = STAT_BOX.querySelector('#stBoxBody'), sub = STAT_BOX.querySelector('#stBoxSub');
+    var day = STAT_LAST.day || {}, all = STAT_LAST.all || {};
+    if(sub) sub.textContent = '오늘 ' + STAT_DAYKEY.slice(4,6) + '/' + STAT_DAYKEY.slice(6,8) + ' 방문 ' + statNum(day.visitors) + '명 · 누적 ' + statNum(all.visitors) + '명';
+    if(body) body.innerHTML = statListHTML('오늘 많이 본 상품', statRank(day)) + statListHTML('누적 많이 본 상품', statRank(all));
+  }
+  function statBoxOpen(){
+    var b = statBoxEl();
+    b.hidden = false;
+    statPaintBox();
+    statFill();
+  }
+  function statBoxClose(){ if(STAT_BOX) STAT_BOX.hidden = true; }
+
   /* ---------------- 관리자 삭제 (?admin=1) ---------------- */
   var adminBar = null;
   /* 갤럭시 소프트 키보드 내리기: 입력칸에 포커스가 남아 있으면 키보드가 화면을 가린다 */
@@ -3225,7 +3405,37 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       '#admMove .am-i .am-cnt{margin-left:auto;font-size:10.5px;color:#999;white-space:nowrap}'+
       '#admMove .am-ft{display:flex;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #eee;background:#fff}'+
       '#admMove .am-ft button{flex:1;min-height:46px;border:0;border-radius:8px;font-size:13px;font-weight:600}'+
-      '#admMove .am-cancel{background:#f1f1f1;color:#333}';
+      '#admMove .am-cancel{background:#f1f1f1;color:#333}'+
+      /* 방문자 통계 (지은님 전용) */
+      '#adminBar .ab-stats{gap:8px}'+
+      '#adminBar .ab-st{font-size:10px;letter-spacing:.1em;color:#f0c419}'+
+      '#adminBar .ab-num{font-size:11px;color:#e6e6e6}'+
+      '#adminBar .ab-num b{color:#fff;font-size:12.5px}'+
+      '#adminBar .ab-top1{flex:1 1 100%;font-size:10.5px;color:#9d9d9d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+      '#adminBar.ab-min .ab-row.ab-stats{display:flex}'+
+      '#adminBar.ab-min .ab-stats .ab-st,#adminBar.ab-min .ab-stats #stRank,#adminBar.ab-min .ab-stats .ab-top1{display:none}'+
+      '#stBox{position:fixed;inset:0;z-index:10004;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:16px;box-sizing:border-box}'+
+      '#stBox[hidden]{display:none}'+
+      '#stBox .sb-bx{width:100%;max-width:480px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:#fff;color:#111;border-radius:12px;font:13px/1.5 system-ui,sans-serif;box-shadow:0 18px 48px rgba(0,0,0,.32);overflow:hidden}'+
+      '#stBox .sb-hd{display:flex;align-items:flex-start;gap:10px;padding:16px 16px 10px;border-bottom:1px solid #f0f0f0}'+
+      '#stBox .sb-ht{min-width:0}'+
+      '#stBox .sb-t{font-size:15px;font-weight:700}'+
+      '#stBox .sb-s{font-size:11.5px;color:#777;margin-top:3px}'+
+      '#stBox .sb-x{margin-left:auto;width:36px;height:36px;flex:none;border:0;border-radius:8px;background:#f2f2f2;color:#333;font-size:14px;font-weight:600;line-height:1}'+
+      '#stBox .sb-scroll{overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 12px 12px;flex:1 1 auto;min-height:0}'+
+      '#stBox .sb-g{font-size:10px;letter-spacing:.14em;color:#999;margin:14px 4px 6px;font-weight:600}'+
+      '#stBox .sb-ol{list-style:none;margin:0;padding:0}'+
+      '#stBox .sb-ol li a{display:flex;align-items:center;gap:8px;min-height:42px;padding:0 8px;border-bottom:1px solid #f4f4f4;color:#111;text-decoration:none}'+
+      '#stBox .sb-rank{flex:none;width:20px;font-size:11px;color:#bbb;font-weight:700}'+
+      '#stBox .sb-ol li:first-child .sb-rank{color:#c9a227}'+
+      '#stBox .sb-nm{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+      '#stBox .sb-code{flex:none;font-size:10.5px;color:#9a9a9a}'+
+      '#stBox .sb-n{flex:none;font-size:11px;color:#1f8a5b;font-weight:700}'+
+      '#stBox .sb-empty{padding:16px 4px;color:#aaa;font-size:11.5px;text-align:center}'+
+      '#stBox .sb-ft{display:flex;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #eee;background:#fff}'+
+      '#stBox .sb-ft button{flex:1;min-height:46px;border:0;border-radius:8px;font-size:13px;font-weight:600}'+
+      '#stBox .sb-rf{background:#f0c419;color:#151515}'+
+      '#stBox .sb-cl{background:#f1f1f1;color:#333}';
     document.head.appendChild(st);
     adminBar = document.createElement('div');
     adminBar.id = 'adminBar';
@@ -3233,6 +3443,14 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     adminBar.setAttribute('aria-label','관리자 삭제·이동·수정 모드');
     adminBar.innerHTML = '<div class="ab-head"><span class="ab-t">ADMIN 삭제·이동·수정 모드</span>'+
         '<button id="admFold" type="button" class="ghost ab-fold" aria-expanded="true" aria-controls="admToken">접기</button></div>'+
+      '<div class="ab-row ab-stats">'+
+        '<span class="ab-st">📊 방문자 통계</span>'+
+        '<span class="ab-num">오늘 <b id="stToday">…</b></span>'+
+        '<span class="ab-num">누적 <b id="stTotal">…</b></span>'+
+        '<button id="stRefresh" type="button" class="ghost">새로고침</button>'+
+        '<button id="stRank" type="button" class="ghost">인기 상품</button>'+
+        '<span class="ab-top1" id="stTop1"></span>'+
+      '</div>'+
       '<div class="ab-row">'+
         '<input id="admToken" type="password" placeholder="GitHub Personal Access Token (Contents 읽기·쓰기)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">'+
         '<button id="admSave" type="button">저장</button>'+
@@ -3271,6 +3489,12 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       dismissKeyboard();
       adminMsg('토큰을 지웠습니다.');
     });
+    /* 방문자 통계 (지은님 전용 · 2026-12-02): 새로고침 · 인기 상품 순위 팝업 */
+    var stRf = adminBar.querySelector('#stRefresh');
+    if(stRf) stRf.addEventListener('click', function(){ dismissKeyboard(); statFill(); });
+    var stRk = adminBar.querySelector('#stRank');
+    if(stRk) stRk.addEventListener('click', function(){ dismissKeyboard(); statBoxOpen(); });
+    statFill();
     /* 일괄 삭제(미리보기 → 확인 → 한 커밋) · 삭제 목록/복구 (2026-12-02 개선 #5) */
     var bulkPrev = adminBar.querySelector('#admBulkPrev');
     if(bulkPrev) bulkPrev.addEventListener('click', adminBulkPreview);
@@ -4307,6 +4531,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
 
   /* 모든 관리자 함수 정의가 끝난 뒤에 띄운다 (위쪽 adminBar 초기화와 순서가 얽히지 않도록) */
   if(ADMIN) adminBoot();
+  /* 손님 방문 1회 기록(세션당 1번). 관리자 모드(?admin=1)는 지은님 본인 확인용이라 세지 않는다. */
+  if(!ADMIN) statVisitOnce();
 
   function legacyCopy(text){
     try{
