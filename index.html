@@ -3119,17 +3119,30 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       return fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body || {}), cache:'no-store', keepalive:true });
     }catch(e){ return Promise.reject(e); }
   }
-  /* 항목(path 's')의 필드를 +1. 그날 첫 기록이라 항목이 없으면(404) 빈 항목을 만든 뒤 한 번 더 센다. */
+  /* 항목(path 's')의 필드를 +1. 그날 첫 기록이라 항목이 없으면(404) 빈 항목을 만든 뒤 한 번 더 센다.
+     주의: 빈 항목 만들기({})는 기존 값을 통째로 덮어쓴다. 그래서 increment 요청은 한 번에 하나씩
+     보낸다(STAT_Q). 동시에 보내면 그날 첫 방문의 방문자·유입·지역 수치가 서로 덮여 사라진다.
+     한 번 성공한 namespace 는 STAT_READY 로 표시해 이후에는 바로 보낸다. */
+  var STAT_Q = Promise.resolve();
+  var STAT_READY = {};
   function statInc(ns, field){
     if(!STAT_LIVE || !field) return Promise.resolve();
     var url = STAT_API + '/increment/' + encodeURIComponent(ns) + '/s';
     var body = { key: field, by: 1 };
-    return statPost(url, body).then(function(r){
-      if(r && r.status === 404){
-        return statPost(STAT_API + '/' + encodeURIComponent(ns) + '/s', {}).then(function(){ return statPost(url, body); });
-      }
-      return r;
-    }).catch(function(){});
+    function fire(){
+      return statPost(url, body).then(function(r){
+        if(r && r.status === 404){
+          return statPost(STAT_API + '/' + encodeURIComponent(ns) + '/s', {}).then(function(){ return statPost(url, body); });
+        }
+        return r;
+      }).then(function(r){
+        if(r && r.ok) STAT_READY[ns] = true;
+        return r;
+      }).catch(function(){});
+    }
+    if(STAT_READY[ns]) return fire();
+    STAT_Q = STAT_Q.then(fire, fire);
+    return STAT_Q;
   }
   function statRead(ns){
     try{
