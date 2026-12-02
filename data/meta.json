@@ -1,6 +1,6 @@
 {
-"updated": "2026-12-02T13:04:20Z",
-"total": 28957,
+"updated": "2026-12-02T13:43:26Z",
+"total": 28954,
 "latest": 1796212367,
 "categories": [
 {
@@ -48,7 +48,7 @@
 "label": "미우미우",
 "group": "clothes",
 "gl": "의류",
-"count": 662,
+"count": 660,
 "chunks": 3
 },
 {
@@ -160,7 +160,7 @@
 "label": "셀린느",
 "group": "clothes",
 "gl": "의류",
-"count": 89,
+"count": 88,
 "chunks": 1
 },
 {
@@ -507,7 +507,7 @@
 {
 "key": "clothes",
 "label": "의류",
-"count": 3950,
+"count": 3947,
 "chunks": 14,
 "latest": 1796211594,
 "cats": [
