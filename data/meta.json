@@ -1,6 +1,6 @@
 {
-"updated": "2026-12-02T12:34:42Z",
-"total": 29132,
+"updated": "2026-12-02T13:04:20Z",
+"total": 28957,
 "latest": 1796212367,
 "categories": [
 {
@@ -24,8 +24,8 @@
 "label": "에르메스",
 "group": "bag",
 "gl": "가방",
-"count": 1890,
-"chunks": 7
+"count": 1786,
+"chunks": 6
 },
 {
 "slug": "c-dior",
@@ -56,7 +56,7 @@
 "label": "샤넬",
 "group": "bag",
 "gl": "가방",
-"count": 5855,
+"count": 5798,
 "chunks": 20
 },
 {
@@ -88,7 +88,7 @@
 "label": "프라다",
 "group": "bag",
 "gl": "가방",
-"count": 679,
+"count": 675,
 "chunks": 3
 },
 {
@@ -96,7 +96,7 @@
 "label": "지갑",
 "group": "etc",
 "gl": "스카프·잡화",
-"count": 1443,
+"count": 1441,
 "chunks": 5
 },
 {
@@ -120,7 +120,7 @@
 "label": "미우미우",
 "group": "bag",
 "gl": "가방",
-"count": 1140,
+"count": 1136,
 "chunks": 4
 },
 {
@@ -304,7 +304,7 @@
 "label": "고야드",
 "group": "bag",
 "gl": "가방",
-"count": 126,
+"count": 122,
 "chunks": 1
 },
 {
@@ -480,8 +480,8 @@
 {
 "key": "bag",
 "label": "가방",
-"count": 13860,
-"chunks": 47,
+"count": 13687,
+"chunks": 46,
 "latest": 1796212367,
 "cats": [
 "chanel",
@@ -571,7 +571,7 @@
 {
 "key": "etc",
 "label": "스카프·잡화",
-"count": 2405,
+"count": 2403,
 "chunks": 9,
 "latest": 1796212281,
 "cats": [
@@ -583,7 +583,7 @@
 }
 ],
 "feed": {
-"all": 98,
+"all": 97,
 "chunk": 300
 }
 }
