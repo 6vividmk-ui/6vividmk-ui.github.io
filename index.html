@@ -217,6 +217,7 @@ a{color:inherit;text-decoration:none}
 .card .p-meta{display:flex;align-items:center;gap:6px;font-size:9px;color:#9c9c9c;margin:0 2px;flex-wrap:wrap;letter-spacing:.08em;text-transform:uppercase}
 .card .p-meta .dot{width:2px;height:2px;border-radius:50%;background:#d2d2d2}
 .card .p-meta .ask{color:#8b8b8b;font-size:9px;letter-spacing:.14em}
+.card .p-meta .p-no{color:#8f8f8f;letter-spacing:.06em;font-variant-numeric:tabular-nums;text-transform:none}
 @media(min-width:620px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 14px;padding:22px 20px 32px}}
 @media(min-width:900px){
   .catalog{max-width:1240px;margin:72px auto 0}
@@ -308,6 +309,10 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .d-spec{display:flex;gap:16px;padding:12px 0;border-bottom:1px solid var(--line-soft);font-size:11.5px;font-weight:300}
 .d-spec dt{flex:0 0 76px;color:#9a9a9a;font-size:9.5px;margin:0;letter-spacing:.14em;text-transform:uppercase;padding-top:2px}
 .d-spec dd{margin:0;color:#333;flex:1;word-break:break-word}
+/* 스펙 안에서 브랜드·카테고리·컬러를 누르면 그 목록·검색으로 이동(2026-12-02 개선 #4) */
+.d-spec .d-link{display:inline-flex;align-items:center;gap:5px;padding:0 0 2px;border-bottom:1px solid #dedede;color:#1a1a1a;font-size:11.5px;font-weight:400;line-height:1.5;text-align:left}
+.d-spec .d-link .ar{color:#b3b3b3;font-size:11px;line-height:1}
+.d-spec .d-link:active{border-bottom-color:#121212}
 .d-note{margin:26px 0 0;background:#fafafa;border:1px solid var(--line-soft);border-radius:0;padding:16px 16px;font-size:10.5px;line-height:2;color:#777;font-weight:300}
 .d-note b{color:#2b2b2b;font-weight:500}
 .d-guide{margin:22px 0 0;border:1px solid var(--line);padding:15px 16px 16px;background:#fff}
@@ -485,8 +490,22 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
   box-shadow:0 8px 22px rgba(0,0,0,.16);font-size:11px;font-weight:700;letter-spacing:.04em;transition:bottom .25s,transform .2s}
 .fab svg{width:21px;height:21px}
 .fab:active{transform:scale(.97)}
-body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
+/* 상세 화면에서는 하단 고정 [상품사진 + 카톡 문의] 바와 겹치므로 플로팅 카톡 버튼을 숨긴다(2026-12-02 개선 #9) */
+body.detail-open .fab{display:none}
+/* 모바일: 오른쪽 아래 카드의 찜(하트) 버튼을 가리지 않도록 왼쪽 아래로 옮긴다(2026-12-02 개선 #9) */
+@media(max-width:899px){ .fab{left:12px;right:auto;bottom:calc(12px + env(safe-area-inset-bottom))} }
 @media(max-width:420px){ .fab .fab-l{display:none} .fab{width:52px;padding:0;justify-content:center} }
+
+/* ---------------- 맨 위로 (2026-12-02 개선 #2) ---------------- */
+.toTop{position:fixed;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:96;width:44px;height:44px;border-radius:50%;
+  display:grid;place-items:center;background:rgba(255,255,255,.96);border:1px solid var(--line);color:#2b2b2b;
+  box-shadow:0 6px 18px rgba(0,0,0,.14);opacity:0;visibility:hidden;transform:translateY(10px);
+  transition:opacity .22s,transform .22s,visibility .22s;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.toTop.on{opacity:1;visibility:visible;transform:none}
+.toTop svg{width:18px;height:18px;stroke-width:1.7}
+.toTop:active{background:#f4f4f4}
+body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
+@media(min-width:900px){ .toTop{right:20px;bottom:calc(88px + env(safe-area-inset-bottom))} }
 
 /* ---------------- 브랜드 빠른 필터 칩 ---------------- */
 .brands{align-items:center}
@@ -501,8 +520,12 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
 /* ---------------- 찜한 상품 한꺼번에 카톡 문의 ---------------- */
 .wishbar{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);background:#fff}
 .wishbar[hidden]{display:none}
+.wishbar{flex-wrap:wrap}
 .wishbar .wb-t{flex:1;min-width:0;font-size:10px;line-height:1.6;color:#8a8a8a;letter-spacing:.02em}
 .wishbar .wb-t b{color:var(--ink);font-weight:500}
+.wishbar .wb-btns{display:flex;flex:none;gap:7px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
+.wishbar-btn.ghost{background:#fff;color:#2b2b2b;border:1px solid var(--line);font-weight:500}
+.wishbar-btn.ghost svg{color:#2b2b2b}
 .wishbar-btn{flex:none;display:inline-flex;align-items:center;gap:7px;padding:12px 15px;background:var(--kakao-bg);color:var(--kakao);
   font-size:11px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
 .wishbar-btn svg{width:14px;height:14px;flex:none}
@@ -669,8 +692,11 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       <div class="recent-track" id="recentTrack"></div>
     </section>
     <div class="wishbar" id="wishBar" hidden>
-      <span class="wb-t">찜한 상품 <b id="wishBarN">0</b>개 · 상품번호를 복사해 카톡에 붙여넣으세요</span>
-      <button type="button" class="wishbar-btn" id="wishAsk"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.2l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.4.1.9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.5S17.1 3 12 3z"/></svg>한꺼번에 카톡 문의하기</button>
+      <span class="wb-t">찜한 상품 <b id="wishBarN">0</b>개</span>
+      <span class="wb-btns">
+        <button type="button" class="wishbar-btn ghost" id="wishShare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.2 13.8a4 4 0 0 0 5.66 0l2.3-2.3a4 4 0 0 0-5.66-5.66l-1.1 1.1"/><path d="M13.8 10.2a4 4 0 0 0-5.66 0l-2.3 2.3a4 4 0 0 0 5.66 5.66l1.1-1.1"/></svg>공유 링크 복사</button>
+        <button type="button" class="wishbar-btn" id="wishAsk"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.2l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.4.1.9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.5S17.1 3 12 3z"/></svg>한꺼번에 카톡 문의</button>
+      </span>
     </div>
     <div class="grid" id="grid"></div>
     <div class="sentinel" id="sentinel"><div class="dots-load"><i></i><i></i><i></i></div></div>
@@ -711,6 +737,10 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.2l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.4.1.9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.5S17.1 3 12 3z"/></svg>
   <span class="fab-l">카톡 문의</span>
 </a>
+
+<button type="button" class="toTop" id="toTop" aria-label="맨 위로">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 20V5"/><path d="M6 11l6-6 6 6"/></svg>
+</button>
 
 <section class="detail" id="detail" hidden aria-label="상품 상세"></section>
 <!-- 상세 하단 카톡 문의 바: .detail 안에 두면 .detail 의 transform 때문에 position:fixed 기준이
@@ -767,6 +797,9 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   /* 신발 게시물 고정 안내 문구(지은님 지시 2026-11-29). data 상품의 `u` 값이 있으면 그 값을 쓴다. */
   var SHOE_GUIDE = ['사이즈35~40(225~250)', '40(250) 사이즈 특수제작 교환,환불×', '굽 높이 문의주세요'].join('\n');
   var BATCH = 24;
+  /* 상세 상단 갤러리에 그리는 컷 수. 이 뒤 사진은 DETAIL 세로 스택에만 나온다(2026-12-02 개선 #8)
+     — 같은 사진을 두 번 그려 모바일 스크롤이 길어지던 것을 없앴다. 의류 착샷 3장 규칙과도 맞다. */
+  var GAL_MAX = 3;
   var META = null, CATS = {}, GRP = {};
   var state = {group:'전체', cat:null, brand:null, queue:null, q:'', mode:'feed', page:0, items:[], busy:false, done:false, sort:'new',
                sGroup:null, sBrand:null};   /* sGroup·sBrand: 검색 결과 안에서 좁힌 대분류·브랜드 */
@@ -920,7 +953,9 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
           var d = String((arr[i] && arr[i].d) || arr[i] || '').trim();
           if(d){
             DEL[d] = true; DEL_ORDER.push(d);
-            if(arr[i] && typeof arr[i] === 'object'){ DEL_ITEM[d] = {n: arr[i].n || '', x: arr[i].x || ''}; }
+            /* 삭제 목록에는 원본 정보(이름·사진·사이즈·컬러·카테고리·청크)를 통째로 남긴다.
+               그래야 관리자 [삭제 목록]에서 [복구]로 되살릴 수 있다(2026-12-02 개선 #5). */
+            if(arr[i] && typeof arr[i] === 'object'){ DEL_ITEM[d] = arr[i]; }
           }
         }
       }).catch(function(){});
@@ -966,6 +1001,12 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   function thumb(u){ return u + '?imageView2/2/w/500/format/jpg'; }
   function big(u){ return u + '?imageView2/2/w/1200/format/jpg'; }
   function mid(u){ return u + '?imageView2/2/w/800/format/jpg'; }
+  /* 상품의 색상 표시 문자열(배열·문자열 둘 다) */
+  function colorText(p){
+    if(!p || !p.k) return '';
+    var s = Object.prototype.toString.call(p.k) === '[object Array]' ? p.k.join(' / ') : String(p.k);
+    return s.trim();
+  }
   var DATA_V = '';
   function fetchJSON(u){
     var sep = u.indexOf('?') >= 0 ? '&' : '?';
@@ -1049,7 +1090,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   function renderRecent(force){
     if(!recentEl || !recentTrack) return;
     var items = recent.filter(function(r){ return r && r.i && !DEL[String(r.d || '').trim()]; });
-    if(state.mode === 'search' || state.mode === 'wish' || !items.length){
+    if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared' || !items.length){
       recentEl.hidden = true; return;
     }
     recentEl.hidden = false;
@@ -1100,10 +1141,13 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     renderDrawer();
     renderTabs();
     renderCatMenu();
-    selectGroup('전체');
-    loadRails();
+    /* 카톡 공유 링크(/p/{id}/)로 바로 들어왔으면 뒤쪽 전체 목록을 먼저 받지 않는다.
+       상세가 먼저 뜨고, 목록은 상세를 닫을 때(또는 아래 타이머로) 채운다(2026-12-02 개선 #7). */
+    var linkEntry = (location.hash || '').indexOf('#/p/') === 0;
+    if(!linkEntry) selectGroup('전체');
     openFromHash();
     hashBoot = true;
+    if(linkEntry) setTimeout(loadRails, 2600); else loadRails();
   }).catch(function(){
     grid.innerHTML = '<div class="empty"><div class="big">Loading</div><p>잠시 후 다시 시도해 주세요.</p></div>';
   });
@@ -1117,6 +1161,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     html += '<div class="drawer-sec">Shop</div>';
     html += '<a class="dl top" href="#" data-group="전체">전체 상품 <span class="n">'+META.total.toLocaleString('en-US')+'</span></a>';
     html += '<a class="dl top" href="#" data-wish="1">찜한 상품 <span class="n">'+wish.length+'</span></a>';
+    html += '<a class="dl" href="#" data-wish-share="1"><span>찜 목록 공유 링크 복사</span><span class="n">SHARE</span></a>';
     META.groups.forEach(function(g){
       html += '<div class="drawer-sec">'+esc(g.label)+'</div>';
       html += '<a class="dl" href="#" data-group="'+esc(g.label)+'"><span>'+esc(g.label)+' 전체</span><span class="n">'+g.count.toLocaleString('en-US')+'</span></a>';
@@ -1141,6 +1186,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     e.preventDefault();
     closeDrawer();
     if(a.dataset.wish){ showWish(); return; }
+    if(a.dataset.wishShare){ copyWishShare(); return; }
     if(a.dataset.cat){ selectGroup(a.dataset.group || '가방', a.dataset.cat); }
     else if(a.dataset.group){ selectGroup(a.dataset.group); }
     document.getElementById('catalog').scrollIntoView({behavior:'smooth', block:'start'});
@@ -1178,7 +1224,8 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   var hashBoot = false;
   function clearSearchHash(){
     if(!hashBoot) return;
-    if((location.hash || '').indexOf('#/s/') === 0){
+    var hh = location.hash || '';
+    if(hh.indexOf('#/s/') === 0 || hh.indexOf('#/w/') === 0){
       try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
     }
   }
@@ -1524,6 +1571,74 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     }).catch(function(){});
   }
 
+  /* ---------------- 찜 목록 공유 링크 (#/w/상품id,상품id,…) — 2026-12-02 개선 #3 ----------------
+     찜 목록을 링크 하나로 보내면 받은 사람이 그 상품들을 한 화면에 모아 볼 수 있다. */
+  function openSharedWish(rawIds){
+    var ids = [];
+    (rawIds || []).forEach(function(s){
+      var v = String(s || '').trim();
+      if(!v) return;
+      try{ v = decodeURIComponent(v); }catch(e){}
+      v = v.trim();
+      if(v && ids.indexOf(v) < 0) ids.push(v);
+    });
+    if(!ids.length){ showToast('공유된 찜 목록이 비어 있습니다'); return; }
+    closeDrawer(); closeSearch();
+    state.mode = 'shared'; state.q = ''; state.group = '전체';
+    state.cat = null; state.brand = null; state.queue = null;
+    state.sGroup = null; state.sBrand = null;
+    state.items = []; state.done = true; state.page = 0;
+    renderTabs(); renderCatMenu(); updateLine(); renderRecent();
+    el('catName').textContent = 'SHARED';
+    el('catCount').textContent = ids.length + ' items';
+    if(sentinel) sentinel.style.display = 'none';
+    grid.innerHTML = '<div class="empty"><div class="big">Shared</div><p>공유된 찜 목록을 불러오는 중입니다…</p></div>';
+    resolveIds(ids).then(function(list){
+      if(state.mode !== 'shared') return;
+      state.items = list;
+      el('catCount').textContent = list.length + ' items';
+      updateLine();
+      if(!list.length){
+        grid.innerHTML = '<div class="empty"><div class="big">Empty</div><p>공유된 상품을 찾을 수 없습니다.<br>상품이 정리되었을 수 있습니다.</p></div>';
+        return;
+      }
+      grid.innerHTML = list.map(function(p,i){ return cardHTML(p, i); }).join('');
+    }).catch(function(){ showToast('공유된 찜 목록을 열지 못했습니다'); });
+  }
+  /* 상품 id 여러 개 → 상품 오브젝트 (이미 화면에 있는 것 → 위치 색인 → 청크 순) */
+  function resolveIds(ids){
+    var have = {}, need = [];
+    function cached(id){
+      var p = findLoaded(id); if(p) return p;
+      for(var i=0;i<todayItems.length;i++){ if(todayItems[i].i === id) return todayItems[i]; }
+      for(var j=0;j<wish.length;j++){ if(wish[j].i === id) return wish[j]; }
+      return null;
+    }
+    ids.forEach(function(id){ var p = cached(id); if(p) have[id] = p; else need.push(id); });
+    if(!need.length){ return Promise.resolve(ids.map(function(id){ return have[id]; }).filter(Boolean)); }
+    return Promise.all(need.map(function(id){
+      return piLookup(id).then(function(loc){ return {id: id, loc: loc}; }).catch(function(){ return {id: id, loc: null}; });
+    })).then(function(found){
+      var groups = {}, order = [];
+      found.forEach(function(f){
+        if(!f.loc) return;
+        var key = f.loc[0] + '-' + f.loc[1];
+        if(!groups[key]){ groups[key] = {x: f.loc[0], k: f.loc[1]}; order.push(key); }
+      });
+      return Promise.all(order.map(function(key){
+        return fetchJSON('data/c/' + groups[key].x + '-' + groups[key].k + '.json')
+          .then(function(list){ return list || []; }).catch(function(){ return []; });
+      }));
+    }).then(function(chunks){
+      var byId = {};
+      (chunks || []).forEach(function(list){
+        (list || []).forEach(function(p){ if(p && p.i) byId[p.i] = p; });
+      });
+      return ids.map(function(id){ return have[id] || byId[id]; })
+        .filter(function(p){ return p && !isDeleted(p); });
+    });
+  }
+
   // 공유된 상품 링크(#/p/<id>)로 들어온 경우 그 상품을 바로 연다
   // 게시번호로 된 링크(#/p/495741 — 중복 후보 보고서의 사진/카드 링크)도 같이 열어 준다
   var hashOpening = false;
@@ -1567,41 +1682,118 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       if(cat0) cat0.scrollIntoView({block:'start'});
       return;
     }
+    /* #/w/{상품id,상품id,…} — 찜 목록 공유 링크(2026-12-02 개선 #3) */
+    if(h.indexOf('#/w/') === 0){
+      openSharedWish(h.slice(4).split(','));
+      return;
+    }
     if(h.indexOf('#/p/') !== 0 || hashOpening) return;
     hashOpening = true;
     var raw = decodeURIComponent(h.slice(4));
     var id = String(raw || '').trim();
     var code = id.replace(/[^0-9]/g, '');
-    Promise.all([loadSearchIndex(), loadMerged()]).then(function(res){
-      var arr = res[0] || [];
-      hashOpening = false;                 // 다음 공유 링크도 열 수 있도록 항상 초기화
-      /* 삭제 목록에 있는 상품은 검색 색인(s-*.json)에 아직 남아 있을 수 있다.
-         그런 번호로 들어오면 상품을 열지 않고 안내 화면으로 보낸다. */
-      var live = [];
-      for(var i0=0;i0<arr.length;i0++){ if(!DEL[String(arr[i0].d || '').trim()]) live.push(arr[i0]); }
-      for(var i=0;i<live.length;i++){
-        if(live[i].i === id){ openFromSearch(live[i].x, id, live[i].k, false); return; }
+    /* 개선 #7: 카톡 공유 링크 첫 진입 — 검색 색인(data/s-*.json, 합계 2.4MB)을 다 받기 전에
+       위치 색인(data/pi/*.json) 한 조각(≈20KB)으로 그 상품이 든 청크 하나만 받아 연다.
+       검색 색인·병합표는 상세를 띄운 뒤 뒤에서 천천히 받는다. */
+    piLookup(id).then(function(loc){
+      if(!loc) return false;
+      return openFromChunk(loc[0], loc[1], id, code);
+    }).then(function(ok){
+      if(ok){ hashOpening = false; warmIndexes(); return; }
+      /* 위치 색인이 오래됐거나(다른 피클이 청크를 다시 만든 경우) 없는 상품 → 검색 색인으로 찾는다 */
+      loadSearchIndex().then(function(arr){
+        hashOpening = false;                 // 다음 공유 링크도 열 수 있도록 항상 초기화
+        /* 삭제 목록에 있는 상품은 검색 색인(s-*.json)에 아직 남아 있을 수 있다.
+           그런 번호로 들어오면 상품을 열지 않고 안내 화면으로 보낸다. */
+        var live = [];
+        for(var i0=0;i0<arr.length;i0++){ if(!DEL[String(arr[i0].d || '').trim()]) live.push(arr[i0]); }
+        for(var i=0;i<live.length;i++){
+          if(live[i].i === id){ openFromSearch(live[i].x, id, live[i].k, false); return; }
+        }
+        if(code){
+          for(var j=0;j<live.length;j++){
+            if(String(live[j].d || '').trim() === code){ openFromSearch(live[j].x, live[j].i, live[j].k, false); return; }
+          }
+        }
+        /* 병합으로 사라진 상품(모델컷·상세컷을 다른 카드로 합침) → 사진을 합쳐 둔 대표 상품으로 */
+        loadMerged().then(function(){
+          var rep = mergedLookup(code || id) || mergedLookup(id);
+          if(rep){
+            var hit = null;
+            if(rep.i){ for(var a=0;a<live.length;a++){ if(live[a].i === rep.i){ hit = live[a]; break; } } }
+            if(!hit && rep.d){ for(var b=0;b<live.length;b++){ if(String(live[b].d || '').trim() === rep.d){ hit = live[b]; break; } } }
+            if(hit){
+              openFromSearch(hit.x, hit.i, hit.k, false);
+              showToast('합쳐진 대표 상품으로 이동했습니다');
+              return;
+            }
+          }
+          /* 삭제·미존재 상품: 아무 안내 없이 홈만 보여주지 않고 안내 화면을 띄운다 */
+          showNotFound(code || id);
+        }).catch(function(){ showNotFound(code || id); });
+      }).catch(function(){ hashOpening = false; showNotFound(code || id); });
+    }).catch(function(){ hashOpening = false; showNotFound(code || id); });
+  }
+
+  /* ---------------- 상품 위치 색인(data/pi/*.json · 2026-12-02 개선 #7) ----------------
+     28,895건의 상품 id·게시번호 → (카테고리 슬러그, 청크 번호)를 64조각으로 나눠 둔 파일이다.
+     조각 하나가 20KB 남짓이라, 공유 링크로 들어오면 한 조각 + 그 상품 청크(≈300개)만 받아
+     검색 색인을 기다리지 않고 상세를 바로 띄울 수 있다. */
+  var PI_SHARD = {};
+  function piHash(s){
+    /* sitefeeds.pi_shard_of() 와 같은 값이 나오게 UTF-8 바이트로 FNV-1a 해시 */
+    var enc = encodeURIComponent(String(s || '')), h = 2166136261, i, b;
+    for(i=0;i<enc.length;i++){
+      if(enc.charAt(i) === '%'){ b = parseInt(enc.substr(i+1,2),16); i += 2; }
+      else b = enc.charCodeAt(i);
+      h ^= b; h = (h * 16777619) >>> 0;
+    }
+    return h % 64;
+  }
+  function piShard(key){
+    var n = piHash(key);
+    if(!PI_SHARD[n]){
+      PI_SHARD[n] = fetchJSON('data/pi/' + n + '.json').then(function(o){ return o || {}; })
+        .catch(function(){ return {}; });
+    }
+    return PI_SHARD[n];
+  }
+  function piLookup(key){
+    var s = String(key == null ? '' : key).trim();
+    if(!s) return Promise.resolve(null);
+    return piShard(s).then(function(m){
+      if(m && m[s]) return m[s];
+      var code = s.replace(/[^0-9]/g, '');
+      if(code && code === s){
+        return piShard('c' + code).then(function(m2){ return (m2 && m2['c' + code]) || null; });
+      }
+      return null;
+    });
+  }
+  function openFromChunk(slug, k, id, code){
+    if(!slug || k == null) return Promise.resolve(false);
+    return fetchJSON('data/c/' + slug + '-' + k + '.json').then(function(list){
+      lastChunkList = list;
+      for(var i=0;i<list.length;i++){
+        if(list[i].i === id){ if(isDeleted(list[i])) return false; openProduct(list[i], false); return true; }
       }
       if(code){
-        for(var j=0;j<live.length;j++){
-          if(String(live[j].d || '').trim() === code){ openFromSearch(live[j].x, live[j].i, live[j].k, false); return; }
+        for(var j=0;j<list.length;j++){
+          if(String(list[j].d || '').trim() === code){ if(isDeleted(list[j])) return false; openProduct(list[j], false); return true; }
         }
       }
-      /* 병합으로 사라진 상품(모델컷·상세컷을 다른 카드로 합침) → 사진을 합쳐 둔 대표 상품으로 */
-      var rep = mergedLookup(code || id) || mergedLookup(id);
-      if(rep){
-        var hit = null;
-        if(rep.i){ for(var a=0;a<live.length;a++){ if(live[a].i === rep.i){ hit = live[a]; break; } } }
-        if(!hit && rep.d){ for(var b=0;b<live.length;b++){ if(String(live[b].d || '').trim() === rep.d){ hit = live[b]; break; } } }
-        if(hit){
-          openFromSearch(hit.x, hit.i, hit.k, false);
-          showToast('합쳐진 대표 상품으로 이동했습니다');
-          return;
-        }
-      }
-      /* 삭제·미존재 상품: 아무 안내 없이 홈만 보여주지 않고 안내 화면을 띄운다 */
-      showNotFound(code || id);
-    }).catch(function(){ hashOpening = false; showNotFound(code || id); });
+      return false;
+    }).catch(function(){ return false; });
+  }
+  /* 상세를 띄운 뒤 검색 색인·병합표를 뒤에서 받아 둔다(검색·병합 링크는 그때부터 바로 된다) */
+  var warmTimer = null;
+  function warmIndexes(){
+    if(warmTimer) return;
+    warmTimer = setTimeout(function(){
+      warmTimer = 0;
+      loadMerged();
+      loadSearchIndex().catch(function(){});
+    }, 1200);
   }
 
   /* ---------------- 상품을 찾지 못했을 때 안내 화면 ----------------
@@ -1678,8 +1870,8 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     if(!detail) return;
     var hh = location.hash || '';
     if(detail.hidden){ openFromHash(); return; }
-    /* 상세가 열린 상태에서 상품·검색 링크로 넘어온 경우: 닫고 새 링크를 연다 */
-    if(hh.indexOf('#/p/') === 0 || hh.indexOf('#/s/') === 0){
+    /* 상세가 열린 상태에서 상품·검색·공유 찜 링크로 넘어온 경우: 닫고 새 링크를 연다 */
+    if(hh.indexOf('#/p/') === 0 || hh.indexOf('#/s/') === 0 || hh.indexOf('#/w/') === 0){
       hideDetail();
       setTimeout(function(){ if(detail && detail.hidden) openFromHash(); }, 340);
     }
@@ -1785,14 +1977,15 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       });
     }
     order.sort(function(a,b){ return agg[b].count - agg[a].count; });
-    var lim = (state.group === '전체') ? 16 : order.length;
-    return order.slice(0, lim).map(function(l){ return agg[l]; });
+    /* 2026-12-02 개선 #1: 전체 탭에서도 브랜드 칩을 16개로 자르지 않는다(RULES §0 임의 제한 금지).
+       고야드·구찌·펜디·르메르까지 모든 브랜드가 그대로 나온다. */
+    return order.map(function(l){ return agg[l]; });
   }
   function renderBrands(){
     if(!META) return;
     renderFilterBar();
     if(state.mode === 'search'){ renderSearchBrands(); return; }
-    if(state.mode === 'wish'){ brandsEl.classList.add('hide'); brandsEl.innerHTML = ''; return; }
+    if(state.mode === 'wish' || state.mode === 'shared'){ brandsEl.classList.add('hide'); brandsEl.innerHTML = ''; return; }
     var chips = brandChips();
     if(!chips.length){ brandsEl.classList.add('hide'); brandsEl.innerHTML = ''; return; }
     brandsEl.classList.remove('hide');
@@ -1971,6 +2164,11 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       countText.textContent = state.items.length + ' items';
       return;
     }
+    if(state.mode === 'shared'){
+      resultText.innerHTML = '<b>공유된 찜 목록</b>';
+      countText.textContent = state.items.length + ' items';
+      return;
+    }
     if(state.mode === 'brand'){
       resultText.innerHTML = '<b>'+esc(state.brand||'')+(state.group === '전체' ? '' : ' · '+esc(state.group))+'</b>';
       countText.textContent = state.items.length + ' items';
@@ -1997,6 +2195,11 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     state.sort = s; renderSort();
     if(state.mode === 'search'){ drawSearchResults(); return; }
     if(state.mode === 'wish'){ showWish(); return; }
+    if(state.mode === 'shared'){
+      state.items = state.items.slice().reverse();
+      grid.innerHTML = state.items.map(function(p,i){ return cardHTML(p, i); }).join('');
+      updateLine(); return;
+    }
     reset(); updateLine(); loadNext(); loadMoreFill();
   }
   if(sortBox){
@@ -2028,14 +2231,17 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   }
   function loadNext(){
     if(!META || state.busy || state.done) return;
-    if(state.mode === 'search' || state.mode === 'wish') return;
+    if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared') return;
     var total = chunkCount();
     var idx = state.sort === 'old' ? (total - 1 - state.page) : state.page;
     if(!total || idx < 0 || idx >= total){ state.done = true; state.busy = false; sentinel.style.display='none'; return; }
     var url = chunkUrl(idx);
     if(!url){ state.done = true; state.busy = false; sentinel.style.display='none'; return; }
     state.busy = true;
+    var reqMode = state.mode;
     fetchJSON(url).then(function(list){
+      /* 그사이 검색·찜·공유 목록으로 넘어갔으면 늦게 온 목록을 화면에 붙이지 않는다 */
+      if(state.mode !== reqMode){ state.busy = false; return; }
       state.page++;
       if(state.sort === 'old') list = list.slice().reverse();
       appendCards(list);
@@ -2047,20 +2253,25 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   }
   function loadMoreFill(){
     setTimeout(function(){
-      if(state.mode === 'search' || state.mode === 'wish') return;
+      if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared') return;
       if(state.items.length < 12 && !state.done) loadNext();
     }, 120);
   }
   function cardHTML(p, i){
     var n = (p.m || []).length;
+    /* 2026-12-02 개선 #6: 같은 이름의 상품을 카드에서 구분할 수 있게
+       색상(있으면) · 사이즈(있으면) · No.{상품번호} 를 보여 준다. */
     var meta = '';
-    if(p.s === 'bag'){
-      meta = p.z ? '<span>'+esc(p.z)+'</span>' : '';
-    } else {
-      var dupCat = p.n.indexOf(p.c) >= 0;
-      meta = (dupCat ? '' : '<span class="p-cat">'+esc(p.c)+'</span>') +
-             (p.z ? (dupCat ? '' : '<span class="dot"></span>') + '<span>'+esc(p.z)+'</span>' : '');
+    var col = '';
+    if(p.k){
+      col = Object.prototype.toString.call(p.k) === '[object Array]' ? p.k.join(' / ') : String(p.k);
+      col = col.trim();
     }
+    var bits = [];
+    if(col) bits.push('<span>'+esc(col)+'</span>');
+    if(p.z) bits.push('<span>'+esc(p.z)+'</span>');
+    if(p.d) bits.push('<span class="p-no">No.'+esc(p.d)+'</span>');
+    meta = bits.join('<span class="dot"></span>');
     return '<button class="card" data-id="'+esc(p.i)+'" style="animation-delay:'+Math.min(i*12,180)+'ms">'+
       '<div class="thumb">'+
         '<img loading="lazy" decoding="async" alt="'+esc(p.n)+'" src="'+esc(thumb(p.m[0]))+'" onload="this.classList.add(\'loaded\')" onerror="retryImg(this)">'+
@@ -2188,6 +2399,22 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       });
     });
   }
+  /* ---------------- 찜 목록 공유 링크 (2026-12-02 개선 #3) ----------------
+     #/w/상품id,상품id,… 주소를 만들어 복사한다. 받은 사람은 그 상품들을 한 화면에 모아 본다. */
+  function wishShareUrl(){
+    var ids = wishShown().map(function(p){ return p.i; }).filter(Boolean);
+    return location.origin + location.pathname + '#/w/' + ids.map(encodeURIComponent).join(',');
+  }
+  function copyWishShare(){
+    var list = wishShown();
+    if(!list.length){ showToast('찜한 상품이 없습니다'); return; }
+    var url = wishShareUrl();
+    copyText(url, function(ok){
+      showToast(ok ? ('찜 목록 ' + list.length + '개 공유 링크를 복사했습니다 · 카톡에 붙여넣으세요') : '링크를 복사하지 못했습니다');
+    });
+  }
+  var wishShareBtn = el('wishShare');
+  if(wishShareBtn) wishShareBtn.addEventListener('click', copyWishShare);
   function wishShown(){
     var list = wish.filter(function(p){ return !isDeleted(p); });
     return state.sort === 'old' ? list.slice().reverse() : list;
@@ -2247,6 +2474,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     if(dCta){ dCta.innerHTML = ctaHTML(); dCta.hidden = false; }
     document.body.classList.add('detail-open');
     detail.scrollTop = 0;
+    if(typeof toTopPaint === 'function') toTopPaint(false);
     requestAnimationFrame(function(){ detail.classList.add('on'); });
     document.body.style.overflow = 'hidden';
     bindDetail(p);
@@ -2260,19 +2488,25 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   function detailHTML(p){
     var imgs = p.m || [];
     var specs = [];
-    if(p.s === 'bag'){
-      if(p.z) specs.push(['사이즈', p.z]);
-      if(p.d) specs.push(['상품번호', p.d]);
-    } else {
-      specs.push(['브랜드', p.b || '-']);
-      specs.push(['카테고리', p.c]);
-      if(p.k && p.k.length) specs.push(['컬러', p.k.join(' / ')]);
-      if(p.z) specs.push(['사이즈', p.z]);
-      if(p.d) specs.push(['상품번호', p.d]);
-    }
+    var colTxt = colorText(p);
+    var catTxt = (CATS[p.x] && CATS[p.x].label) || p.c || '-';
+    /* 2026-12-02 개선 #4: 스펙의 브랜드·카테고리·컬러를 누르면 그 목록·검색으로 이동한다.
+       가방도 같은 스펙(브랜드·카테고리·컬러)을 보여 준다(전에는 사이즈·상품번호만). */
+    specs.push(['브랜드', p.b || '-', 'brand']);
+    specs.push(['카테고리', catTxt, 'cat']);
+    if(colTxt) specs.push(['컬러', colTxt, 'color']);
+    if(p.z) specs.push(['사이즈', p.z]);
+    if(p.d) specs.push(['상품번호', p.d]);
     specs.push(['사진', imgs.length + '컷 (상품컷 + 모델컷)']);
 
-    var gal = imgs.map(function(u,i){
+    /* 2026-12-02 개선 #8: 같은 사진을 상단 갤러리와 하단 DETAIL 스택에 두 번 그리지 않는다.
+       갤러리는 앞 GAL_MAX컷(의류는 착샷 3장), DETAIL 은 나머지 컷 — 착샷3장→상세사진 순서와
+       확대 보기(라이트박스)는 그대로 둔다. */
+    var galN = Math.min(GAL_MAX, imgs.length);
+    var galImgs = imgs.slice(0, galN);
+    var stackImgs = imgs.slice(galN);
+
+    var gal = galImgs.map(function(u,i){
       return '<figure><img src="'+esc(i===0?big(u):mid(u))+'" alt="'+esc(p.n)+' '+(i+1)+'" loading="'+(i===0?'eager':'lazy')+'" decoding="async"></figure>';
     }).join('');
     var w = isWished(p.i);
@@ -2282,7 +2516,8 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       '<a class="logo" id="dLogo" href="#/" aria-label="홈으로">VIVID</a>'+
       '<div class="hdr-right">'+
         (ADMIN ? '<button class="ic adm-edit-ic" id="dEdit" aria-label="게시글 수정">수정</button>'+
-                 '<button class="ic adm-move-ic" id="dMove" aria-label="게시판 이동">이동</button>' : '')+
+                 '<button class="ic adm-move-ic" id="dMove" aria-label="게시판 이동">이동</button>'+
+                 '<button class="ic adm-del-ic" id="dDel" aria-label="게시글 삭제">삭제</button>' : '')+
         '<button class="ic" id="dCopy" aria-label="상품 링크 복사" title="상품 링크 복사">'+
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.2 13.8a4 4 0 0 0 5.66 0l2.3-2.3a4 4 0 0 0-5.66-5.66l-1.1 1.1"/><path d="M13.8 10.2a4 4 0 0 0-5.66 0l-2.3 2.3a4 4 0 0 0 5.66 5.66l1.1-1.1"/></svg></button>'+
         '<button class="ic" id="dHeart" data-wish="'+esc(p.i)+'" aria-label="찜하기" style="color:'+(w?'#c1534b':'inherit')+'">'+
@@ -2292,7 +2527,7 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     '<div class="d-body">'+
       '<div class="gal">'+
         '<div class="gal-track" id="galTrack">'+gal+'</div>'+
-        '<span class="gal-count" id="galCount">1 / '+imgs.length+'</span>'+
+        (galImgs.length > 1 ? '<span class="gal-count" id="galCount">1 / '+galImgs.length+'</span>' : '')+
         '<div class="gal-tools">'+
           '<button id="galSave" aria-label="사진 저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4v11"/><path d="M8 11.5l4 4 4-4"/><path d="M5 19h14"/></svg></button>'+
           '<button id="galShare" aria-label="사진 공유"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 15V4"/><path d="M8.5 7.5L12 4l3.5 3.5"/><path d="M5 13v6h14v-6"/></svg></button>'+
@@ -2304,7 +2539,10 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
         '<div class="d-brand">'+esc(p.b||'')+'</div>'+
         '<h1 class="d-name">'+esc(p.n)+'</h1>'+
         '<p class="d-sub">'+esc(p.c)+(p.z?' · '+esc(p.z):'')+'</p>'+
-        '<dl class="d-specs">'+specs.map(function(s){ return '<div class="d-spec"><dt>'+esc(s[0])+'</dt><dd>'+esc(s[1])+'</dd></div>'; }).join('')+'</dl>'+
+        '<dl class="d-specs">'+specs.map(function(s){
+          var dd = s[2] ? '<button type="button" class="d-link" data-spec="'+esc(s[2])+'">'+esc(s[1])+'<span class="ar">›</span></button>' : esc(s[1]);
+          return '<div class="d-spec"><dt>'+esc(s[0])+'</dt><dd>'+dd+'</dd></div>';
+        }).join('')+'</dl>'+
         guideHTML(p)+
       '</div>'+
       '<div class="d-note">'+
@@ -2313,10 +2551,11 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
         '복사된 상품명·링크를 그대로 붙여넣고 <b>사진을 함께 보내주시면</b> 재고·사이즈·가격을 빠르게 안내해 드립니다.'+
       '</div>'+
       '</div>'+
-      '<div class="d-gallery-head"><h3>DETAIL</h3><span>상품컷 + 모델컷 전체 '+imgs.length+'컷</span></div>'+
-      '<div class="d-stack">'+imgs.map(function(u,i){
-         return '<img loading="lazy" decoding="async" alt="'+esc(p.n)+' 상세 '+(i+1)+'" src="'+esc(mid(u))+'">';
-      }).join('')+'</div>'+
+      (stackImgs.length ?
+      '<div class="d-gallery-head"><h3>DETAIL</h3><span>상품컷 + 모델컷 '+imgs.length+'컷 중 '+stackImgs.length+'컷</span></div>'+
+      '<div class="d-stack">'+stackImgs.map(function(u,i){
+         return '<img loading="lazy" decoding="async" alt="'+esc(p.n)+' 상세 '+(galN+i+1)+'" src="'+esc(mid(u))+'">';
+      }).join('')+'</div>' : '')+
       '<div class="d-rel" id="relWrap" hidden>'+
         '<div class="d-rel-head"><h3>같은 브랜드 · 카테고리</h3><span id="relNote"></span></div>'+
         '<div class="d-rel-grid" id="relGrid"></div>'+
@@ -2351,10 +2590,11 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
   function bindDetail(p){
     var imgs = p.m || [];
     var track = el('galTrack'), dots = el('gdots'), cnt = el('galCount');
+    var galN = Math.min(GAL_MAX, imgs.length);      /* 상단 갤러리에 그린 컷 수(= DETAIL 은 그 뒤부터) */
     var maxDots = 12;
-    if(imgs.length > 1){
-      if(imgs.length <= maxDots){
-        dots.innerHTML = imgs.map(function(_,i){ return '<i class="'+(i===0?'on':'')+'"></i>'; }).join('');
+    if(galN > 1){
+      if(galN <= maxDots){
+        dots.innerHTML = imgs.slice(0, galN).map(function(_,i){ return '<i class="'+(i===0?'on':'')+'"></i>'; }).join('');
       } else {
         dots.innerHTML = '<i class="on"></i>';
         dots.classList.add('few');
@@ -2365,8 +2605,8 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     track.addEventListener('scroll', function(){
       var i = Math.round(track.scrollLeft / track.clientWidth);
       galIdx = i;
-      cnt.textContent = (i+1) + ' / ' + imgs.length;
-      if(imgs.length <= maxDots){
+      if(cnt) cnt.textContent = (i+1) + ' / ' + galN;
+      if(galN <= maxDots){
         Array.prototype.forEach.call(dots.children, function(d,k){ d.classList.toggle('on', k===i); });
       }
     }, {passive:true});
@@ -2390,8 +2630,19 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       img.addEventListener('click', function(){ lbOpen(imgs, i); });
     });
     Array.prototype.forEach.call(detail.querySelectorAll('.d-stack img'), function(img, i){
-      img.addEventListener('click', function(){ lbOpen(imgs, i); });
+      img.addEventListener('click', function(){ lbOpen(imgs, galN + i); });
     });
+    /* 스펙의 브랜드·카테고리·컬러 → 그 목록·검색으로 이동 (개선 #4) */
+    Array.prototype.forEach.call(detail.querySelectorAll('[data-spec]'), function(b){
+      b.addEventListener('click', function(){
+        var what = b.getAttribute('data-spec');
+        if(what === 'brand') goSpecBrand(p);
+        else if(what === 'cat') goSpecCat(p);
+        else if(what === 'color') goSpecColor(p);
+      });
+    });
+    var ddel = el('dDel');
+    if(ddel) ddel.addEventListener('click', function(){ adminDelete(p, function(){ closeDetail(); }); });
     el('galSave').addEventListener('click', function(){ savePhoto(imgs[galIdx] || imgs[0], p, galIdx); });
     el('galShare').addEventListener('click', function(){ sharePhoto(imgs[galIdx] || imgs[0], p, galIdx); });
     el('ctaSave').addEventListener('click', function(){ savePhoto(imgs[galIdx] || imgs[0], p, galIdx); });
@@ -2511,14 +2762,50 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     showHome();
     window.scrollTo({top:0, behavior:'auto'});
   }
+
+  /* 상세 스펙에서 브랜드·카테고리·검색으로 갈 때: 상세를 먼저 닫고 목록 화면에서 그 결과로 이동 */
+  function leaveDetailFor(fn){
+    pushedId = null;
+    hideDetail();
+    var h = location.hash || '';
+    if(h.indexOf('#/p/') === 0 || h.indexOf('#/w/') === 0){
+      try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+    }
+    setTimeout(function(){
+      try{ fn(); }catch(e){}
+      var c = document.getElementById('catalog');
+      if(c) c.scrollIntoView({behavior:'smooth', block:'start'});
+    }, 320);
+  }
+  function goSpecBrand(p){
+    var label = (CATS[p.x] && CATS[p.x].label) || p.b || '';
+    if(!label) return;
+    leaveDetailFor(function(){ state.group = '전체'; selectBrand(label); });
+  }
+  function goSpecCat(p){
+    if(!p.x) return;
+    leaveDetailFor(function(){ selectCat(p.x); });
+  }
+  function goSpecColor(p){
+    var c = colorText(p);
+    if(!c) return;
+    leaveDetailFor(function(){ inlineSearch(c); });
+  }
   function hideDetail(){
     document.body.classList.remove('detail-open');
+    if(typeof toTopPaint === 'function') toTopPaint(false);
     detail.classList.remove('on');
     if(dCta){ dCta.hidden = true; dCta.innerHTML = ''; }
     document.body.style.overflow = '';
     setTimeout(function(){ if(!detail.classList.contains('on')){ detail.hidden = true; detail.innerHTML=''; } }, 300);
     cur = null;
     renderRecent();
+    /* 공유 링크(/p/{id}/)로 바로 들어와 뒤 목록이 비어 있으면, 상세를 닫을 때 목록을 채운다 */
+    if(state.mode === 'feed' && !state.items.length && META){
+      setTimeout(function(){
+        if(state.mode === 'feed' && !state.items.length && detail && detail.hidden) selectGroup(state.group || '전체');
+      }, 330);
+    }
   }
   window.addEventListener('popstate', function(){
     if(lbIsOpen()){ lbClose(false); return; }
@@ -2536,6 +2823,38 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
     else if(e.key === '+' || e.key === '=') lbSetZoom(lbZ > 1.01 ? 1 : 2.5);
     else if(e.key === '-' || e.key === '0') lbSetZoom(1);
   });
+
+  /* ---------------- 맨 위로 버튼 (2026-12-02 개선 #2) ----------------
+     일정 이상 내리면 오른쪽 아래에 나타나고, 누르면 부드럽게 맨 위로 간다.
+     목록은 창 스크롤, 상세는 .detail 상자의 스크롤을 본다. 카톡 플로팅과 겹치지 않는 자리에 둔다. */
+  var toTopBtn = el('toTop'), toTopOn = false;
+  function toTopPaint(on){
+    on = !!on;
+    if(!toTopBtn || on === toTopOn) return;
+    toTopOn = on;
+    toTopBtn.classList.toggle('on', on);
+  }
+  window.addEventListener('scroll', function(){
+    if(detail && !detail.hidden) return;
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    toTopPaint(y > 420);
+  }, {passive:true});
+  if(detail){
+    detail.addEventListener('scroll', function(){
+      if(detail.hidden) return;
+      toTopPaint(detail.scrollTop > 300);
+    }, {passive:true});
+  }
+  if(toTopBtn){
+    toTopBtn.addEventListener('click', function(){
+      toTopPaint(false);
+      if(detail && !detail.hidden){
+        try{ detail.scrollTo({top:0, behavior:'smooth'}); }catch(e){ detail.scrollTop = 0; }
+      } else {
+        try{ window.scrollTo({top:0, behavior:'smooth'}); }catch(e){ window.scrollTo(0,0); }
+      }
+    });
+  }
 
   /* ---------------- 사진 저장 / 공유 ---------------- */
   function fileName(p, idx){
@@ -2797,6 +3116,8 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       '.adm-edit{position:absolute;top:4px;left:96px;z-index:12;display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:36px;padding:0 9px;background:#1f8a5b;color:#fff;font:600 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.06em;border-radius:3px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-shadow:0 1px 5px rgba(0,0,0,.35);pointer-events:auto}'+
       '.adm-edit:active{background:#177048}'+
       '.adm-edit-ic{width:auto;min-width:46px;height:32px;padding:0 10px;background:#1f8a5b;color:#fff;border:0;border-radius:3px;font:600 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.06em;display:inline-flex;align-items:center;justify-content:center;position:relative;touch-action:manipulation}'+
+      '.adm-del-ic{width:auto;min-width:46px;height:32px;padding:0 10px;background:#c0392b;color:#fff;border:0;border-radius:3px;font:600 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.06em;display:inline-flex;align-items:center;justify-content:center;position:relative;touch-action:manipulation}'+
+      '.adm-del-ic:active{background:#9c2a1e}'+
       'body.admin-on .detail{top:var(--adm-h,0px)}'+
       '#admEdit{position:fixed;inset:0;z-index:10002;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);opacity:0;transition:opacity .18s;padding:16px;box-sizing:border-box}'+
       '#admEdit.on{opacity:1}'+
@@ -2835,6 +3156,32 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       '#adminBar button.ghost{background:#2c2c2c;color:#ddd;font-weight:400}'+
       '#adminBar .ab-fold{margin-left:auto;padding:5px 9px;font-size:10px;font-weight:400}'+
       '#adminBar .ab-msg{color:#9d9d9d;font-size:10.5px;min-height:14px}'+
+      '#adminBar .ab-bulk{flex-wrap:wrap}'+
+      '#adminBar textarea{flex:1 1 100%;min-height:52px;padding:7px 9px;border:1px solid #3a3a3a;background:#000;color:#fff;font-size:12px;line-height:1.45;border-radius:3px;font-family:inherit;resize:vertical}'+
+      '#adminBar .ab-bulk-btns{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%}'+
+      '#admBulk{position:fixed;inset:0;z-index:10003;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);opacity:0;transition:opacity .18s;padding:16px;box-sizing:border-box}'+
+      '#admBulk.on{opacity:1}'+
+      '#admBulk .bk-bx{width:100%;max-width:480px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:#fff;color:#111;border-radius:12px;font:13px/1.5 system-ui,sans-serif;transform:translateY(10px) scale(.98);transition:transform .18s;box-shadow:0 18px 48px rgba(0,0,0,.32);overflow:hidden}'+
+      '#admBulk.on .bk-bx{transform:none}'+
+      '#admBulk .bk-hd{display:flex;align-items:flex-start;gap:10px;padding:16px 16px 10px;border-bottom:1px solid #f0f0f0}'+
+      '#admBulk .bk-t{font-size:15px;font-weight:700}'+
+      '#admBulk .bk-sub{font-size:11.5px;color:#777;margin-top:3px}'+
+      '#admBulk .bk-x{margin-left:auto;width:36px;height:36px;flex:none;border:0;border-radius:8px;background:#f2f2f2;color:#333;font-size:14px;font-weight:600;line-height:1}'+
+      '#admBulk .bk-scroll{overflow:auto;-webkit-overflow-scrolling:touch;padding:6px 12px 12px;flex:1 1 auto;min-height:0}'+
+      '#admBulk .bk-row{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid #f4f4f4}'+
+      '#admBulk .bk-i{flex:1;min-width:0}'+
+      '#admBulk .bk-i b{display:block;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+      '#admBulk .bk-s{display:block;font-size:10.5px;color:#8a8a8a;letter-spacing:.02em}'+
+      '#admBulk .bk-l{flex:none;font-size:10.5px;color:#1f6feb;text-decoration:none;border:1px solid #dce6f7;border-radius:5px;padding:5px 8px}'+
+      '#admBulk .bk-yes{flex:none;border:0;border-radius:6px;background:#c0392b;color:#fff;font-size:11px;font-weight:700;padding:8px 11px}'+
+      '#admBulk .bk-mini{padding:6px 10px;font-size:10.5px;background:#1f8a5b}'+
+      '#admBulk .bk-empty{padding:22px 4px;text-align:center;color:#999;font-size:12px}'+
+      '#admBulk .bk-miss{margin-top:10px;padding:9px 11px;background:#fff8e1;border:1px solid #f0d98a;border-radius:8px;font-size:11px;color:#7a5b00;line-height:1.6}'+
+      '#admBulk .bk-ft{display:flex;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #eee;background:#fff}'+
+      '#admBulk .bk-ft button{flex:1;min-height:46px;border:0;border-radius:8px;font-size:13px;font-weight:600}'+
+      '#admBulk .bk-no{background:#f1f1f1;color:#333}'+
+      '#admBulk .bk-ft .bk-yes{background:#c0392b;color:#fff;font-size:13px}'+
+      '#admBulk .bk-ft .bk-yes[disabled]{opacity:.5}'+
       '#adminBar .ab-t{flex:1 1 auto;font-size:10px;letter-spacing:.12em;color:#f0c419}'+
       '#adminBar.ab-min .ab-row{display:none}'+
       '#adminBar input.ab-warnbox{border-color:#f0c419;box-shadow:0 0 0 2px rgba(240,196,25,.35)}'+
@@ -2883,6 +3230,13 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
         '<button id="admSave" type="button">저장</button>'+
         '<button id="admClear" type="button" class="ghost">토큰 지우기</button>'+
       '</div>'+
+      '<div class="ab-row ab-bulk">'+
+        '<textarea id="admBulk" rows="2" placeholder="상품번호 여러 개 (줄바꿈·쉼표) 예: 500767, 500766" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>'+
+        '<div class="ab-bulk-btns">'+
+          '<button id="admBulkPrev" type="button" class="ghost">일괄 삭제 미리보기</button>'+
+          '<button id="admDelList" type="button" class="ghost">삭제 목록 / 복구</button>'+
+        '</div>'+
+      '</div>'+
       '<div class="ab-msg" role="status" aria-live="polite"></div>';
     document.body.appendChild(adminBar);
     document.body.classList.add('admin-on');
@@ -2909,7 +3263,12 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       dismissKeyboard();
       adminMsg('토큰을 지웠습니다.');
     });
-    adminMsg('상품의 빨간 [삭제] · 노란 [이동] · 초록 [수정] 버튼을 누를 수 있습니다. 토큰은 이 브라우저(localStorage)에만 저장됩니다.');
+    /* 일괄 삭제(미리보기 → 확인 → 한 커밋) · 삭제 목록/복구 (2026-12-02 개선 #5) */
+    var bulkPrev = adminBar.querySelector('#admBulkPrev');
+    if(bulkPrev) bulkPrev.addEventListener('click', adminBulkPreview);
+    var delList = adminBar.querySelector('#admDelList');
+    if(delList) delList.addEventListener('click', function(){ dismissKeyboard(); adminDeletedList(); });
+    adminMsg('상품의 빨간 [삭제] · 노란 [이동] · 초록 [수정] 버튼과 상품번호 일괄 삭제·삭제 목록/복구를 쓸 수 있습니다. 토큰은 이 브라우저(localStorage)에만 저장됩니다.');
     syncToastTop();
     window.addEventListener('resize', syncToastTop);
     window.addEventListener('orientationchange', function(){ setTimeout(syncToastTop, 250); });
@@ -3004,66 +3363,431 @@ body.detail-open .fab{bottom:calc(84px + env(safe-area-inset-bottom))}
       yes: '삭제하기', cls: 'ac-yes', onOk: onOk
     });
   }
-  function adminDelete(p){
+  function adminDelete(p, onDone){
     /* 삭제 버튼을 누르는 순간 열려 있던 갤럭시 키보드를 내려서 확인창이 가려지지 않게 한다 */
     dismissKeyboard();
     if(!admToken()){ adminNeedToken(); return; }
     var d = String(p.d || '').trim();
     if(!d){ adminMsg('이 게시글은 상품번호가 없어 삭제할 수 없습니다.'); showToast('상품번호가 없어 삭제할 수 없습니다'); return; }
-    adminConfirm(p, function(){ adminDeleteRun(p, d); });
+    adminConfirm(p, function(){ adminDeleteRun(p, d, onDone); });
   }
-  function adminDeleteRun(p, d){
-    adminMsg('삭제 중… (1/3 삭제 목록 기록)');
+  /* 상세·카드의 [삭제]: 상품이 든 청크를 확인한 뒤 아래 일괄 삭제와 같은 경로로 한 커밋에 처리한다 */
+  function adminDeleteRun(p, d, onDone){
+    adminMsg('삭제 중… (게시글 위치 확인)');
     showToast('삭제 중…');
-    ghGet('deleted.json').then(function(f){
+    piLookup(d).then(function(loc){
+      return adminDeleteMany([{ p: p, d: String(d), slug: p.x || (loc ? loc[0] : ''), k: loc ? loc[1] : null }], onDone);
+    }).catch(function(e){ adminFail('삭제', e); });
+  }
+  function adminFail(what, e){
+    var m = (e && e.message ? e.message : String(e));
+    if(/\b(401|403)\b/.test(m)) m += ' — 토큰 권한(Contents: Read and write)과 만료를 확인해 주세요.';
+    adminMsg(what + ' 실패: ' + m);
+    showToast(what + ' 실패 — 위 관리자 바를 확인해 주세요');
+  }
+
+  /* ---------------- 여러 파일을 한 커밋으로 (GitHub Git Data API) ----------------
+     삭제·복구는 deleted.json · data/deleted.json · 영향 청크(data/c/…) · 검색 색인(data/s-…) ·
+     meta.json 을 한꺼번에 바꿔야 중간 상태가 사이트에 남지 않는다. 파일마다 PUT 하면 커밋이
+     여러 개 생기고 중간에 실패하면 목록과 청크가 어긋난다. 그래서 blob → tree → commit → ref 를
+     한 번에 만들어 커밋 하나로 올린다(2026-12-02 개선 #5).
+     files: [{path, content(문자열)}, …] — content 가 null 이면 그 파일을 지운다. */
+  function ghCommit(files, msg){
+    var base = 'https://api.github.com/repos/' + GH_REPO;
+    function api(path, opt){
+      return fetch(base + path, opt).then(function(r){
+        if(!r.ok) return r.text().then(function(t){
+          throw new Error((opt && opt.method || 'GET') + ' ' + path + ' ' + r.status + ' ' + t.slice(0,160));
+        });
+        return r.json();
+      });
+    }
+    var head = null, baseTree = null, entries = [];
+    return api('/git/ref/heads/' + GH_BRANCH, { headers: ghHeaders() }).then(function(ref){
+      head = ref.object.sha;
+      return api('/git/commits/' + head, { headers: ghHeaders() });
+    }).then(function(cm){
+      baseTree = cm.tree.sha;
+      var chain = Promise.resolve();
+      files.forEach(function(f){
+        chain = chain.then(function(){
+          if(f.content == null){
+            entries.push({ path: f.path, mode: '100644', type: 'blob', sha: null });
+            return null;
+          }
+          return api('/git/blobs', {
+            method: 'POST', headers: ghHeaders(),
+            body: JSON.stringify({ content: b64e(f.content), encoding: 'base64' })
+          }).then(function(b){
+            entries.push({ path: f.path, mode: '100644', type: 'blob', sha: b.sha });
+          });
+        });
+      });
+      return chain;
+    }).then(function(){
+      return api('/git/trees', {
+        method: 'POST', headers: ghHeaders(),
+        body: JSON.stringify({ base_tree: baseTree, tree: entries })
+      });
+    }).then(function(tr){
+      return api('/git/commits', {
+        method: 'POST', headers: ghHeaders(),
+        body: JSON.stringify({ message: msg, tree: tr.sha, parents: [head] })
+      });
+    }).then(function(cm){
+      return api('/git/refs/heads/' + GH_BRANCH, {
+        method: 'PATCH', headers: ghHeaders(),
+        body: JSON.stringify({ sha: cm.sha, force: false })
+      }).then(function(){ return cm.sha; });
+    });
+  }
+
+  /* 삭제할 상품의 원본(이름·사진·사이즈·컬러·카테고리·청크)을 deleted.json 에 통째로 남긴다 */
+  function delSnapshot(p, code, slug, chunk){
+    return {
+      d: String(code), i: p.i || '', n: p.n || '', x: slug || p.x || '', s: p.s || '', g: p.g || '',
+      c: p.c || '', b: p.b || '', z: p.z || '', k: p.k || [], m: (p.m || []).slice(), t: p.t || 0,
+      u: p.u || '', kk: (chunk == null ? null : chunk), at: new Date().toISOString()
+    };
+  }
+
+  /* 일괄 삭제: deleted.json(+사본) · 영향 청크 · 검색 색인 · meta 를 한 커밋으로 */
+  function adminDeleteMany(items, onDone){
+    items = (items || []).filter(function(x){ return x && x.p && x.d; });
+    if(!items.length){ showToast('삭제할 상품이 없습니다'); return Promise.resolve(null); }
+    if(!admToken()){ adminNeedToken(); return Promise.resolve(null); }
+    var codes = items.map(function(x){ return String(x.d); });
+    var delIds = {}, delCodes = {};
+    items.forEach(function(x){ delIds[String(x.p.i || '')] = 1; delCodes[String(x.d)] = 1; });
+    var delMain = null, chunks = {}, idxFiles = {}, metaFile = null;
+    adminMsg('일괄 삭제 중… (1/4 삭제 목록·원본 보관)');
+    showToast('삭제 중…');
+    return ghGet('deleted.json').then(function(f){
       var obj = {};
       if(f){ try{ obj = JSON.parse(b64d(f.content)) || {}; }catch(e){ obj = {}; } }
-      var items = (obj && obj.items) || [];
-      if(!items.some(function(x){ return String((x && x.d) || x) === d; })) items.unshift({ d: d, n: p.n || '', x: p.x || '', at: new Date().toISOString() });
-      var out = JSON.stringify({ updated: new Date().toISOString(), items: items }, null, 1);
-      // 정본(저장소 루트) → data/ 사본 순서로 기록. 루트 파일은 상대 파이프라인이 지우지 않는다.
-      return ghPut('deleted.json', out, f && f.sha, 'Data: delete post ' + d + ' (admin)').then(function(){
-        return ghGet('data/deleted.json').then(function(g){
-          return ghPut('data/deleted.json', out, g && g.sha, 'Data: delete list copy ' + d + ' (admin)');
-        }).catch(function(){ return null; });
+      var list = (obj && obj.items) || [];
+      var known = {};
+      list.forEach(function(x){ known[String((x && x.d) || x || '').trim()] = 1; });
+      items.forEach(function(x){
+        if(!known[String(x.d)]){ list.unshift(delSnapshot(x.p, x.d, x.slug, x.k)); known[String(x.d)] = 1; }
+      });
+      delMain = JSON.stringify({ updated: new Date().toISOString(), items: list }, null, 1);
+      return ghGet('data/deleted.json');
+    }).then(function(){
+      /* 청크 번호를 모르면(위치 색인이 오래된 경우) 검색 색인에서 그 행의 청크를 찾는다 */
+      var missing = items.filter(function(x){ return x.k == null; });
+      if(!missing.length) return null;
+      var byGroup = {};
+      missing.forEach(function(x){
+        var gk = (x.p.s === 'jewelry') ? 'jewelry' : (x.p.s || 'shoes');
+        (byGroup[gk] = byGroup[gk] || []).push(x);
+      });
+      return Promise.all(Object.keys(byGroup).map(function(gk){
+        return ghGet('data/s-' + gk + '.json').then(function(sf){
+          if(!sf) return null;
+          var rows = [];
+          try{ rows = JSON.parse(b64d(sf.content)) || []; }catch(e){ rows = []; }
+          byGroup[gk].forEach(function(x){
+            for(var i=0;i<rows.length;i++){
+              var r = rows[i] || [];
+              if(String(r[3] || '').trim() === String(x.d)){
+                x.k = parseInt(r[6], 10) || 0;
+                if(!x.slug) x.slug = r[4];
+                break;
+              }
+            }
+          });
+        });
+      }));
+    }).then(function(){
+      /* 영향 청크: 같은 파일에 여러 상품이 들어 있으므로 파일 단위로 한 번만 읽고 고친다 */
+      var keys = [];
+      items.forEach(function(x){
+        var key = String(x.slug || x.p.x || '') + '-' + (x.k == null ? 0 : x.k);
+        if(keys.indexOf(key) < 0) keys.push(key);
+      });
+      adminMsg('일괄 삭제 중… (2/4 게시글 청크 정리)');
+      return Promise.all(keys.map(function(key){
+        return ghGet('data/c/' + key + '.json').then(function(cf){
+          if(!cf) return null;
+          var arr = [];
+          try{ arr = JSON.parse(b64d(cf.content)) || []; }catch(e){ arr = []; }
+          var next = arr.filter(function(q){
+            return !delCodes[String(q.d || '').trim()] && !delIds[String(q.i || '')];
+          });
+          if(next.length === arr.length) return null;
+          chunks[key] = { path: 'data/c/' + key + '.json', content: JSON.stringify(next) };
+        });
+      }));
+    }).then(function(){
+      adminMsg('일괄 삭제 중… (3/4 검색 목록 정리)');
+      var groups = [];
+      items.forEach(function(x){
+        var gk = (x.p.s === 'jewelry') ? 'jewelry' : (x.p.s || 'shoes');
+        if(groups.indexOf(gk) < 0) groups.push(gk);
+      });
+      return Promise.all(groups.map(function(gk){
+        return ghGet('data/s-' + gk + '.json').then(function(f){
+          if(!f) return null;
+          var rows = [];
+          try{ rows = JSON.parse(b64d(f.content)) || []; }catch(e){ rows = []; }
+          var next = rows.filter(function(r){
+            r = r || [];
+            return !delCodes[String(r[3] || '').trim()] && !delIds[String(r[5] || '')];
+          });
+          if(next.length === rows.length) return null;
+          idxFiles[gk] = { path: 'data/s-' + gk + '.json', content: JSON.stringify(next) };
+        });
+      }));
+    }).then(function(){
+      adminMsg('일괄 삭제 중… (4/4 상품 수·커밋)');
+      return ghGet('data/meta.json').then(function(f){
+        if(!f) return null;
+        var m = JSON.parse(b64d(f.content));
+        items.forEach(function(x){
+          m.total = Math.max(0, (m.total || 0) - 1);
+          (m.categories || []).forEach(function(c){ if(c.slug === (x.slug || x.p.x)) c.count = Math.max(0, (c.count || 1) - 1); });
+          var gk = (x.p.s === 'jewelry') ? 'watch' : (x.p.s || '');
+          (m.groups || []).forEach(function(g){ if(g.key === gk) g.count = Math.max(0, (g.count || 1) - 1); });
+        });
+        metaFile = { path: 'data/meta.json', content: JSON.stringify(m) };
       });
     }).then(function(){
-      adminMsg('삭제 중… (2/3 목록 파일 정리)');
-      return ghGet('data/s-' + (p.s === 'jewelry' ? 'jewelry' : (p.s || 'shoes')) + '.json');
+      var files = [{ path: 'deleted.json', content: delMain }, { path: 'data/deleted.json', content: delMain }];
+      Object.keys(chunks).forEach(function(key){ files.push(chunks[key]); });
+      Object.keys(idxFiles).forEach(function(gk){ files.push(idxFiles[gk]); });
+      if(metaFile) files.push(metaFile);
+      return ghCommit(files, 'Data: delete ' + codes.length + ' post(s) ' + codes.slice(0,6).join(',') +
+        (codes.length > 6 ? ' …' : '') + ' (admin)');
+    }).then(function(sha){
+      items.forEach(function(x){
+        DEL[String(x.d)] = true;
+        if(DEL_ORDER.indexOf(String(x.d)) < 0) DEL_ORDER.unshift(String(x.d));
+        DEL_ITEM[String(x.d)] = delSnapshot(x.p, x.d, x.slug, x.k);
+        hideCard(x.p.i, '');
+      });
+      if(META){
+        items.forEach(function(x){
+          META.total = Math.max(0, (META.total || 0) - 1);
+          (META.categories || []).forEach(function(c){ if(c.slug === (x.slug || x.p.x)) c.count = Math.max(0, (c.count || 1) - 1); });
+          var gk = (x.p.s === 'jewelry') ? 'watch' : (x.p.s || '');
+          (META.groups || []).forEach(function(g){ if(g.key === gk) g.count = Math.max(0, (g.count || 1) - 1); });
+        });
+      }
+      adminMsg('삭제 완료 · ' + codes.join(', ') + ' · 커밋 ' + String(sha).slice(0,7) + ' (다른 기기·방문자는 새로고침하면 반영됩니다)');
+      showToast('삭제 완료 · ' + codes.length + '건');
+      if(onDone) onDone(sha);
+      return sha;
+    }).catch(function(e){ adminFail('삭제', e); return null; });
+  }
+
+  /* 삭제 목록에서 되살리기: 원본 스냅샷으로 청크·검색 색인·meta 를 되돌리고 deleted.json 에서 뺀다 */
+  function adminRestore(rec, onDone){
+    if(!admToken()){ adminNeedToken(); return; }
+    if(!rec || !rec.x || !rec.m || !rec.m.length){
+      adminMsg('이 항목은 원본 정보가 없어 복구할 수 없습니다.'); showToast('원본 정보가 없습니다'); return;
+    }
+    var d = String(rec.d || '').trim();
+    if(!d) return;
+    var slug = rec.x, chunk = (rec.kk == null ? 0 : (parseInt(rec.kk, 10) || 0));
+    var prod = { i: rec.i || '', n: rec.n || '', b: rec.b || '', c: rec.c || '', s: rec.s || '', g: rec.g || '',
+                 x: slug, z: rec.z || '', k: rec.k || [], d: d, t: rec.t || 0, m: (rec.m || []).slice() };
+    if(rec.u) prod.u = rec.u;
+    var gk = (prod.s === 'jewelry') ? 'jewelry' : (prod.s || 'shoes');
+    var chunkFile = null, idxFile = null, metaFile = null;
+    adminMsg('복구 중… (1/3 게시글 되살리기)');
+    showToast('복구 중…');
+    return ghGet('data/c/' + slug + '-' + chunk + '.json').then(function(f){
+      var arr = [];
+      if(f){ try{ arr = JSON.parse(b64d(f.content)) || []; }catch(e){ arr = []; } }
+      if(!arr.some(function(q){ return String(q.d || '').trim() === d || (prod.i && q.i === prod.i); })){
+        var at = arr.length;
+        for(var i=0;i<arr.length;i++){ if((arr[i].t || 0) < (prod.t || 0)){ at = i; break; } }
+        arr.splice(at, 0, prod);
+      }
+      chunkFile = { path: 'data/c/' + slug + '-' + chunk + '.json', content: JSON.stringify(arr) };
+      return ghGet('data/s-' + gk + '.json');
     }).then(function(f){
-      if(!f) throw new Error('검색 인덱스를 찾지 못했습니다');
-      var rows = JSON.parse(b64d(f.content)), row = null;
-      for(var i=0;i<rows.length;i++){ if(rows[i][5] === p.i){ row = rows[i]; break; } }
-      var chunk = row ? row[6] : 0;
-      var path = 'data/c/' + p.x + '-' + chunk + '.json';
-      return ghGet(path).then(function(cf){
-        if(!cf) return null;
-        var arr = JSON.parse(b64d(cf.content));
-        var next = arr.filter(function(q){ return q.i !== p.i && String(q.d || '').trim() !== d; });
-        if(next.length === arr.length) return null;
-        return ghPut(path, JSON.stringify(next), cf.sha, 'Data: remove post ' + d + ' from ' + p.x + '-' + chunk + ' (admin)');
-      });
-    }).then(function(){
-      adminMsg('삭제 중… (3/3 상품 수 갱신)');
+      adminMsg('복구 중… (2/3 검색 목록에 넣기)');
+      if(f){
+        var rows = []; try{ rows = JSON.parse(b64d(f.content)) || []; }catch(e){ rows = []; }
+        if(!rows.some(function(r){ r = r || []; return String(r[3] || '').trim() === d || (prod.i && r[5] === prod.i); })){
+          var col = (prod.k && prod.k.length) ? (Object.prototype.toString.call(prod.k) === '[object Array]' ? prod.k.join(' ') : String(prod.k)) : '';
+          var row = [prod.n, prod.b, prod.c, d, slug, prod.i, chunk, 0, 0, col];
+          var num = parseInt(d.replace(/\D/g, ''), 10) || 0, at = rows.length;
+          for(var i=0;i<rows.length;i++){
+            var v = parseInt(String((rows[i] && rows[i][3]) || '').replace(/\D/g, ''), 10) || 0;
+            if(v && v <= num){ at = i; break; }
+          }
+          rows.splice(at, 0, row);
+        }
+        idxFile = { path: 'data/s-' + gk + '.json', content: JSON.stringify(rows) };
+      }
       return ghGet('data/meta.json');
     }).then(function(f){
-      if(!f) return null;
-      var m = JSON.parse(b64d(f.content));
-      m.total = Math.max(0, (m.total || 1) - 1);
-      (m.categories || []).forEach(function(c){ if(c.slug === p.x) c.count = Math.max(0, (c.count || 1) - 1); });
-      var gk = (p.s === 'jewelry') ? 'watch' : p.s;
-      (m.groups || []).forEach(function(g){ if(g.key === gk) g.count = Math.max(0, (g.count || 1) - 1); });
-      return ghPut('data/meta.json', JSON.stringify(m, null, 0), f.sha, 'Data: count after delete ' + d + ' (admin)');
-    }).then(function(){
-      DEL[d] = true;
-      hideCard(p.i);
-      adminMsg('삭제 완료 · ' + d + ' (다른 기기·방문자는 새로고침하면 반영됩니다)');
-      showToast('삭제 완료 · ' + d);
-    }).catch(function(e){
-      var m = (e && e.message ? e.message : String(e));
-      if(/\b(401|403)\b/.test(m)) m += ' — 토큰 권한(Contents: Read and write)과 만료를 확인해 주세요.';
-      adminMsg('삭제 실패: ' + m);
-      showToast('삭제 실패 — 위 관리자 바를 확인해 주세요');
+      adminMsg('복구 중… (3/3 상품 수·커밋)');
+      if(f){
+        var m = JSON.parse(b64d(f.content));
+        m.total = (m.total || 0) + 1;
+        (m.categories || []).forEach(function(c){ if(c.slug === slug) c.count = (c.count || 0) + 1; });
+        var mgk = (prod.s === 'jewelry') ? 'watch' : (prod.s || '');
+        (m.groups || []).forEach(function(g){ if(g.key === mgk) g.count = (g.count || 0) + 1; });
+        metaFile = { path: 'data/meta.json', content: JSON.stringify(m) };
+      }
+      return ghGet('deleted.json');
+    }).then(function(f){
+      var obj = {};
+      if(f){ try{ obj = JSON.parse(b64d(f.content)) || {}; }catch(e){ obj = {}; } }
+      var list = (obj.items || []).filter(function(x){ x = x || {}; return String(x.d || x || '').trim() !== d; });
+      var out = JSON.stringify({ updated: new Date().toISOString(), items: list }, null, 1);
+      var files = [{ path: 'deleted.json', content: out }, { path: 'data/deleted.json', content: out }, chunkFile];
+      if(idxFile) files.push(idxFile);
+      if(metaFile) files.push(metaFile);
+      return ghCommit(files, 'Data: restore post ' + d + ' (admin)');
+    }).then(function(sha){
+      try{ delete DEL[d]; }catch(e){}
+      try{ delete DEL_ITEM[d]; }catch(e){}
+      var oi = DEL_ORDER.indexOf(d); if(oi >= 0) DEL_ORDER.splice(oi, 1);
+      adminMsg('복구 완료 · ' + d + ' ' + (prod.n || '') + ' · 커밋 ' + String(sha).slice(0,7) + ' (새로고침하면 목록에 나타납니다)');
+      showToast('복구 완료 · ' + (prod.n || d));
+      if(onDone) onDone(prod);
+      return sha;
+    }).catch(function(e){ adminFail('복구', e); return null; });
+  }
+
+  /* ---------------- 관리자: 상품번호 일괄 삭제(미리보기) · 삭제 목록/복구 (2026-12-02 개선 #5) ---------------- */
+  function parseCodes(text){
+    var out = [], seen = {};
+    String(text || '').split(/[\s,;]+/).forEach(function(t){
+      var v = t.replace(/\D/g, '');
+      if(!v || seen[v]) return;
+      seen[v] = 1; out.push(v);
+    });
+    return out;
+  }
+  /* 게시번호 → 상품(위치 색인 → 청크). 미리보기·삭제가 쓴다 */
+  function resolveCode(code){
+    return piLookup(code).then(function(loc){
+      if(!loc) return null;
+      return fetchJSON('data/c/' + loc[0] + '-' + loc[1] + '.json').then(function(list){
+        for(var i=0;i<list.length;i++){
+          if(String(list[i].d || '').trim() === String(code)) return { p: list[i], d: String(code), slug: loc[0], k: loc[1] };
+        }
+        return null;
+      }).catch(function(){ return null; });
+    });
+  }
+  function adminBulkPreview(){
+    var box = adminBar ? adminBar.querySelector('#admBulk') : null;
+    var codes = parseCodes(box ? box.value : '');
+    dismissKeyboard();
+    if(!codes.length){ adminMsg('상품번호를 입력해 주세요. (줄바꿈 또는 쉼표로 여러 개)'); showToast('상품번호를 입력해 주세요'); return; }
+    if(!admToken()){ adminNeedToken(); return; }
+    adminMsg('미리보기 준비 중… (' + codes.length + '개)');
+    showToast('상품을 확인하는 중…');
+    Promise.all(codes.map(function(c){ return resolveCode(c); })).then(function(res){
+      var found = [], missing = [];
+      res.forEach(function(r, i){ if(r && r.p) found.push(r); else missing.push(codes[i]); });
+      adminMsg('미리보기: 찾음 ' + found.length + '건 · 못 찾음 ' + missing.length + '건');
+      adminBulkModal(found, missing);
+    }).catch(function(e){ adminFail('미리보기', e); });
+  }
+  /* 미리보기 창 — 무엇이 지워지는지(이름·번호·카테고리·상품 링크) 먼저 보여 주고 확인을 받는다 */
+  function adminBulkModal(found, missing){
+    var prev = document.getElementById('admBulk');
+    if(prev && prev.parentNode) prev.parentNode.removeChild(prev);
+    var rows = found.map(function(x){
+      var p = x.p;
+      var cat = (CATS[p.x] && CATS[p.x].label) || p.c || '';
+      var col = colorText(p);
+      var meta = [x.d, cat, col, p.z].filter(Boolean).join(' · ');
+      return '<div class="bk-row">' +
+        '<div class="bk-i"><b>' + esc(p.n || '') + '</b><span class="bk-s">' + esc(meta) + '</span></div>' +
+        '<a class="bk-l" href="https://6vividmk-ui.github.io/#/p/' + esc(x.d) + '" target="_blank" rel="noopener">보기</a>' +
+      '</div>';
+    }).join('');
+    var dlg = document.createElement('div');
+    dlg.id = 'admBulk';
+    dlg.innerHTML = '<div class="bk-bx" role="dialog" aria-modal="true" aria-label="일괄 삭제 미리보기">' +
+        '<div class="bk-hd"><div><div class="bk-t">일괄 삭제 미리보기</div>' +
+          '<div class="bk-sub">찾은 상품 ' + found.length + '건' + (missing.length ? ' · 못 찾은 번호 ' + missing.length + '건' : '') + '</div></div>' +
+          '<button type="button" class="bk-x" aria-label="닫기">×</button></div>' +
+        '<div class="bk-scroll">' + (rows || '<div class="bk-empty">삭제할 상품을 찾지 못했습니다.</div>') +
+          (missing.length ? '<div class="bk-miss">못 찾은 번호: ' + esc(missing.join(', ')) + '<br>이미 삭제됐거나 번호가 다를 수 있습니다.</div>' : '') +
+        '</div>' +
+        '<div class="bk-ft"><button type="button" class="bk-no">취소</button>' +
+          '<button type="button" class="bk-yes"' + (found.length ? '' : ' disabled') + '>' +
+            (found.length ? ('찾은 ' + found.length + '건 삭제') : '삭제할 상품 없음') + '</button></div>' +
+      '</div>';
+    document.body.appendChild(dlg);
+    requestAnimationFrame(function(){ dlg.classList.add('on'); });
+    function close(){
+      dlg.classList.remove('on');
+      setTimeout(function(){ if(dlg.parentNode) dlg.parentNode.removeChild(dlg); }, 180);
+    }
+    dlg.addEventListener('click', function(e){ if(e.target === dlg) close(); });
+    dlg.querySelector('.bk-x').addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); close(); });
+    dlg.querySelector('.bk-no').addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); close(); });
+    dlg.querySelector('.bk-yes').addEventListener('click', function(e){
+      e.preventDefault(); e.stopPropagation();
+      if(!found.length) return;
+      close();
+      adminConfirmBox({
+        title: '찾은 상품 ' + found.length + '건을 삭제할까요?',
+        name: found.slice(0, 3).map(function(x){ return x.p.n || x.d; }).join(' · ') + (found.length > 3 ? ' 외 ' + (found.length - 3) + '건' : ''),
+        detail: '상품번호 ' + found.map(function(x){ return x.d; }).join(', '),
+        warn: '삭제하면 사이트에서 바로 사라지고 다음 업데이트에도 다시 올라오지 않습니다. 원본은 [삭제 목록]에 보관되어 [복구]할 수 있습니다.',
+        yes: found.length + '건 삭제', cls: 'ac-yes',
+        onOk: function(){
+          adminDeleteMany(found, function(){
+            var box = adminBar ? adminBar.querySelector('#admBulk') : null;
+            if(box) box.value = '';
+          });
+        }
+      });
+    });
+  }
+  /* 삭제 목록 — 원본이 남아 있는 항목은 [복구] 버튼으로 되살린다 */
+  function adminDeletedList(){
+    var prev = document.getElementById('admBulk');
+    if(prev && prev.parentNode) prev.parentNode.removeChild(prev);
+    var rows = DEL_ORDER.map(function(d){
+      var r = DEL_ITEM[d] || {};
+      var cat = (r.x && CATS[r.x]) ? CATS[r.x].label : (r.x || '');
+      var can = !!(r.m && r.m.length);
+      var meta = [d, cat].filter(Boolean).join(' · ');
+      return '<div class="bk-row">' +
+        '<div class="bk-i"><b>' + esc(r.n || '(이름 없음)') + '</b><span class="bk-s">' + esc(meta) + '</span></div>' +
+        '<a class="bk-l" href="https://6vividmk-ui.github.io/#/p/' + esc(d) + '" target="_blank" rel="noopener">보기</a>' +
+        (can ? '<button type="button" class="bk-yes bk-mini" data-restore="' + esc(d) + '">복구</button>'
+             : '<span class="bk-s">복구 정보 없음</span>') +
+      '</div>';
+    }).join('');
+    var dlg = document.createElement('div');
+    dlg.id = 'admBulk';
+    dlg.innerHTML = '<div class="bk-bx" role="dialog" aria-modal="true" aria-label="삭제 목록">' +
+        '<div class="bk-hd"><div><div class="bk-t">삭제 목록</div>' +
+          '<div class="bk-sub">' + DEL_ORDER.length + '건 · 원본이 남은 항목만 복구할 수 있습니다</div></div>' +
+          '<button type="button" class="bk-x" aria-label="닫기">×</button></div>' +
+        '<div class="bk-scroll">' + (rows || '<div class="bk-empty">삭제된 상품이 없습니다.</div>') + '</div>' +
+        '<div class="bk-ft"><button type="button" class="bk-no">닫기</button></div>' +
+      '</div>';
+    document.body.appendChild(dlg);
+    requestAnimationFrame(function(){ dlg.classList.add('on'); });
+    function close(){
+      dlg.classList.remove('on');
+      setTimeout(function(){ if(dlg.parentNode) dlg.parentNode.removeChild(dlg); }, 180);
+    }
+    dlg.addEventListener('click', function(e){ if(e.target === dlg) close(); });
+    dlg.querySelector('.bk-x').addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); close(); });
+    dlg.querySelector('.bk-no').addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); close(); });
+    Array.prototype.forEach.call(dlg.querySelectorAll('[data-restore]'), function(b){
+      b.addEventListener('click', function(e){
+        e.preventDefault(); e.stopPropagation();
+        var d = b.getAttribute('data-restore');
+        close();
+        adminRestore(DEL_ITEM[d] || {}, function(){ adminDeletedList(); });
+      });
     });
   }
 
