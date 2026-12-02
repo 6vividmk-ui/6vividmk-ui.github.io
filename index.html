@@ -1740,13 +1740,19 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
      조각 하나가 20KB 남짓이라, 공유 링크로 들어오면 한 조각 + 그 상품 청크(≈300개)만 받아
      검색 색인을 기다리지 않고 상세를 바로 띄울 수 있다. */
   var PI_SHARD = {};
+  /* 32비트 곱셈 — 자바스크립트 수는 2^53까지만 정확해서 그냥 곱하면 하위 비트가 틀어진다
+     (그래서 처음엔 파이썬과 다른 조각을 받았다). Math.imul 이 없으면 16비트로 나눠 곱한다. */
+  var imul32 = Math.imul || function(a, b){
+    var ah = (a >>> 16) & 0xffff, al = a & 0xffff, bh = (b >>> 16) & 0xffff, bl = b & 0xffff;
+    return ((al * bl + (((ah * bl + al * bh) << 16) >>> 0)) | 0);
+  };
   function piHash(s){
     /* sitefeeds.pi_shard_of() 와 같은 값이 나오게 UTF-8 바이트로 FNV-1a 해시 */
     var enc = encodeURIComponent(String(s || '')), h = 2166136261, i, b;
     for(i=0;i<enc.length;i++){
       if(enc.charAt(i) === '%'){ b = parseInt(enc.substr(i+1,2),16); i += 2; }
       else b = enc.charCodeAt(i);
-      h ^= b; h = (h * 16777619) >>> 0;
+      h ^= b; h = (imul32(h, 16777619) >>> 0);
     }
     return h % 64;
   }
