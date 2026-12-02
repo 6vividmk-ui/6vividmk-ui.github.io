@@ -3089,10 +3089,14 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
      2026-12-02 지은님 승인: 손님 화면(목록·상세)에는 방문자 수·배지·위젯을 절대 띄우지 않고,
      ?admin=1 관리자 바에서만 [📊 방문자 통계]로 오늘·누적 방문자와 인기 상품 순위를 본다.
      - 저장: MantleDB(https://mantledb.sh) 익명 JSON 저장소의 원자적 증가(increment).
-         누적 namespace '6vivid-stat-k91x'            path 's' · 필드 visitors, p{상품코드}
-         오늘 namespace '6vivid-stat-k91x-dYYYYMMDD'   path 's' · 필드 visitors, p{상품코드}
+         누적 namespace '6vivid-stat-k91x'            path 's' · 필드 visitors, p{상품코드}, src_*, loc_*
+         오늘 namespace '6vivid-stat-k91x-dYYYYMMDD'   path 's' · 필드 visitors, p{상품코드}, src_*, loc_*
        날짜는 KST 기준이고 날마다 namespace 를 새로 써서 한 항목이 커지지 않게 한다.
      - 방문자는 세션(sessionStorage)당 1번, 상품 조회는 세션당 상품마다 1번 센다.
+     - 유입 경로(src_insta·src_kakao·src_naver·src_direct·src_etc)도 방문과 같은 세션당 1번.
+         판별 순서: ?from= / ?utm_source= → 앱 UA(인스타·카톡·네이버) → document.referrer → 직접.
+     - 접속 지역(loc_seoul … loc_jeju·loc_kr_etc·loc_abroad)은 시/도 단위로만, 세션당 1번.
+         무료 IP 지오로케이션 API를 3초 타임아웃으로 조회하고 실패하면 조용히 건너뛴다.
      - API 실패·지연이 손님 브라우징을 막지 않도록 모든 요청은 비동기이고 실패는 조용히 무시한다.
      - ?admin=1 로 보는 지은님 본인 화면은 세지 않는다(통계는 손님 기준). */
   var STAT_API = 'https://mantledb.sh/v2';
@@ -3134,12 +3138,144 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
         .catch(function(){ return {}; });
     }catch(e){ return Promise.resolve({}); }
   }
+  /* ---------------- 유입 경로 (src_*) : 세션당 1번 판별 ---------------- */
+  var STAT_SRC_ORDER = ['src_insta', 'src_kakao', 'src_naver', 'src_direct', 'src_etc'];
+  var STAT_SRC_LABELS = { src_insta:'인스타그램', src_kakao:'카카오톡', src_naver:'네이버', src_direct:'직접·링크', src_etc:'기타' };
+  var STAT_LOC_ORDER = ['loc_seoul','loc_busan','loc_daegu','loc_incheon','loc_gwangju','loc_daejeon','loc_ulsan','loc_sejong',
+                        'loc_gyeonggi','loc_gangwon','loc_chungbuk','loc_chungnam','loc_jeonbuk','loc_jeonnam',
+                        'loc_gyeongbuk','loc_gyeongnam','loc_jeju','loc_kr_etc','loc_abroad'];
+  var STAT_LOC_LABELS = { loc_seoul:'서울', loc_busan:'부산', loc_daegu:'대구', loc_incheon:'인천', loc_gwangju:'광주',
+                          loc_daejeon:'대전', loc_ulsan:'울산', loc_sejong:'세종', loc_gyeonggi:'경기', loc_gangwon:'강원',
+                          loc_chungbuk:'충북', loc_chungnam:'충남', loc_jeonbuk:'전북', loc_jeonnam:'전남',
+                          loc_gyeongbuk:'경북', loc_gyeongnam:'경남', loc_jeju:'제주', loc_kr_etc:'한국 기타', loc_abroad:'해외' };
+  var STAT_LOC_NOTE = '모바일 데이터(SKT·KT·LG) 접속은 통신사 거점 지역(서울·경기 등)으로 잡힐 수 있어요.';
+
+  function statQuery(name){
+    try{
+      var m = new RegExp('[?&]' + name + '=([^&#]*)').exec(location.search || '');
+      return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : '';
+    }catch(e){ return ''; }
+  }
+  /* ?from=insta · ?utm_source=kakao 같은 지정값을 표준 키로 바꾼다. 모르는 값은 기타. */
+  function statSrcNorm(v){
+    v = String(v || '').toLowerCase().replace(/[\s._-]+/g, '');
+    if(!v) return '';
+    if(/^(insta|instagram|ig|instastory|instareels|reels|릴스|인스타|인스타그램)$/.test(v)) return 'insta';
+    if(/^(kakao|kakaotalk|kakaostory|katalk|카톡|카카오|카카오톡)$/.test(v)) return 'kakao';
+    if(/^(naver|naverblog|blognaver|네이버|네이버블로그)$/.test(v)) return 'naver';
+    return 'etc';
+  }
+  /* 이전 페이지 도메인으로 유입 경로를 판별한다. */
+  function statSrcHost(h){
+    h = String(h || '').toLowerCase();
+    if(!h) return '';
+    if(/(^|\.)instagram\.com$|(^|\.)instagr\.am$|(^|\.)ig\.me$/.test(h)) return 'insta';
+    if(/(^|\.)kakao\.com$|(^|\.)kakao\.co\.kr$|(^|\.)kakaocorp\.com$|(^|\.)kakao\.link$|(^|\.)kakaotalk\.com$/.test(h)) return 'kakao';
+    if(/(^|\.)naver\.com$|(^|\.)naver\.me$|(^|\.)naver\.co\.kr$/.test(h)) return 'naver';
+    return '';
+  }
+  /* 판별 순서: ① 링크 파라미터 → ② 앱 UA → ③ referrer → ④ 직접 방문 */
+  function statSrcTag(){
+    var out = '';
+    var q = statQuery('from') || statQuery('utm_source');
+    if(q) out = statSrcNorm(q);
+    if(!out){
+      var ua = '';
+      try{ ua = navigator.userAgent || ''; }catch(e){}
+      if(/Instagram/i.test(ua)) out = 'insta';
+      else if(/KAKAOTALK/i.test(ua)) out = 'kakao';
+      else if(/NAVER/i.test(ua)) out = 'naver';
+    }
+    if(!out){
+      var ref = '';
+      try{ ref = document.referrer || ''; }catch(e){}
+      var rh = '';
+      if(ref) rh = String(ref).replace(/^[a-z]+:\/\//i, '').split('/')[0].split('?')[0].toLowerCase();
+      if(!rh) out = 'direct';
+      else out = statSrcHost(rh) || ((rh === String(location.hostname || '').toLowerCase()) ? 'direct' : 'etc');
+    }
+    return 'src_' + (out || 'etc');
+  }
+
+  /* ---------------- 접속 지역 (loc_*) : 시/도 단위, 세션당 1번 ----------------
+     3초 타임아웃 + 실패 시 조용히 무시. 손님 화면에는 아무것도 그리지 않는다. */
+  function statGeoFetch(url){
+    return new Promise(function(resolve){
+      var done = false, tid = null, ctl = null;
+      function fin(v){
+        if(done) return;
+        done = true;
+        try{ clearTimeout(tid); }catch(e){}
+        resolve(v);
+      }
+      try{
+        tid = setTimeout(function(){ fin(null); try{ if(ctl) ctl.abort(); }catch(e){} }, 3000);
+        var opt = { cache:'no-store' };
+        if(typeof AbortController === 'function'){ ctl = new AbortController(); opt.signal = ctl.signal; }
+        fetch(url, opt).then(function(r){ return (r && r.ok) ? r.json() : null; })
+          .then(function(j){ fin(j); }).catch(function(){ fin(null); });
+      }catch(e){ fin(null); }
+    });
+  }
+  /* 'Seoul'·'서울'·'Gyeonggi-do' 같은 지역명을 17개 시/도 키로 바꾼다. */
+  function statLocNorm(s){
+    s = String(s || '').toLowerCase();
+    if(!s) return '';
+    var rules = [
+      ['loc_seoul',    /seoul|서울/],
+      ['loc_busan',    /busan|pusan|부산/],
+      ['loc_daegu',    /daegu|taegu|대구/],
+      ['loc_incheon',  /incheon|inchon|인천/],
+      ['loc_gwangju',  /gwangju|kwangju|광주/],
+      ['loc_daejeon',  /daejeon|taejon|대전/],
+      ['loc_ulsan',    /ulsan|울산/],
+      ['loc_sejong',   /sejong|세종/],
+      ['loc_gyeonggi', /gyeonggi|kyonggi|경기/],
+      ['loc_gangwon',  /gangwon|kangwon|강원/],
+      ['loc_chungbuk', /chungcheongbuk|chungbuk|chungchongbuk|chungchongpuk|충청북|충북/],
+      ['loc_chungnam', /chungcheongnam|chungnam|chungchongnam|충청남|충남/],
+      ['loc_jeonbuk',  /jeollabuk|jeonbuk|chollabuk|전라북|전북/],
+      ['loc_jeonnam',  /jeollanam|jeonnam|chollanam|전라남|전남/],
+      ['loc_gyeongbuk',/gyeongsangbuk|gyeongbuk|kyongsangbuk|kyongsangpuk|경상북|경북/],
+      ['loc_gyeongnam',/gyeongsangnam|gyeongnam|kyongsangnam|경상남|경남/],
+      ['loc_jeju',     /jeju|cheju|제주/]
+    ];
+    for(var i=0;i<rules.length;i++){ if(rules[i][1].test(s)) return rules[i][0]; }
+    return '';
+  }
+  function statLocKey(d){
+    if(!d) return '';
+    var cc = String(d.country_code || d.country || '').toUpperCase();
+    var isKR = (cc === 'KR' || cc === 'KOR' || cc === 'SOUTH KOREA' || cc === 'KOREA, REPUBLIC OF');
+    if(cc && !isKR) return 'loc_abroad';
+    var k = statLocNorm(d.region) || statLocNorm(d.region_name) || statLocNorm(d.area) || statLocNorm(d.city);
+    if(k) return k;
+    return isKR ? 'loc_kr_etc' : '';
+  }
+  function statLocOnce(){
+    if(!STAT_LIVE) return;
+    try{ if(sessionStorage.getItem('vv_loc')) return; sessionStorage.setItem('vv_loc', '1'); }catch(e){ return; }
+    statGeoFetch('https://ipapi.co/json/').then(function(d){
+      if(d && (d.country_code || d.region || d.city)) return d;
+      return statGeoFetch('https://get.geojs.io/v1/ip/geo.json');
+    }).then(function(d){
+      var k = statLocKey(d);
+      if(!k) return;
+      statInc(STAT_NS, k);
+      statInc(STAT_NS_DAY, k);
+    }).catch(function(){});
+  }
+
   function statVisitOnce(){
     if(!STAT_LIVE) return;
     try{ if(sessionStorage.getItem('vv_visit')) return; }catch(e){}
     try{ sessionStorage.setItem('vv_visit', '1'); }catch(e){}
     statInc(STAT_NS, 'visitors');
     statInc(STAT_NS_DAY, 'visitors');
+    var src = statSrcTag();
+    statInc(STAT_NS, src);
+    statInc(STAT_NS_DAY, src);
+    statLocOnce();
   }
   function statProduct(p){
     if(!STAT_LIVE || !p) return;
@@ -3248,12 +3384,48 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     }
     return h + '</ol>';
   }
+  /* 유입 경로·접속 지역: 항목별 오늘/누적 수치를 막대로 보여 준다. */
+  function statBarHTML(keys, labels, day, all){
+    var rows = [], i, k, d, a, max = 0;
+    for(i=0;i<keys.length;i++){
+      k = keys[i];
+      d = Number(day[k]) || 0;
+      a = Number(all[k]) || 0;
+      if(!d && !a) continue;
+      if(d > max) max = d;
+      rows.push({ label: labels[k] || k, d: d, a: a });
+    }
+    if(!rows.length) return '';
+    rows.sort(function(x, y){ return (y.d - x.d) || (y.a - x.a) || (x.label < y.label ? -1 : 1); });
+    var h = '<div class="sb-bars"><div class="sb-bh"><span class="sb-lb"></span><span class="sb-bhl"></span>'+
+            '<span class="sb-bhd">오늘</span><span class="sb-bha">누적</span></div>';
+    for(i=0;i<rows.length;i++){
+      var w = max ? Math.max(4, Math.round(rows[i].d / max * 100)) : 0;
+      h += '<div class="sb-row"><span class="sb-lb">' + esc(rows[i].label) + '</span>'+
+             '<span class="sb-track"><span class="sb-fill" style="width:' + w + '%"></span></span>'+
+             '<span class="sb-td">' + statNum(rows[i].d) + '</span>'+
+             '<span class="sb-ta">' + statNum(rows[i].a) + '</span></div>';
+    }
+    return h + '</div>';
+  }
+  function statSectionHTML(title, inner){
+    return '<div class="sb-g">' + esc(title) + '</div>' + (inner || '<div class="sb-empty">아직 기록이 없습니다.</div>');
+  }
   function statPaintBox(){
     if(!STAT_BOX || STAT_BOX.hidden) return;
     var body = STAT_BOX.querySelector('#stBoxBody'), sub = STAT_BOX.querySelector('#stBoxSub');
     var day = STAT_LAST.day || {}, all = STAT_LAST.all || {};
     if(sub) sub.textContent = '오늘 ' + STAT_DAYKEY.slice(4,6) + '/' + STAT_DAYKEY.slice(6,8) + ' 방문 ' + statNum(day.visitors) + '명 · 누적 ' + statNum(all.visitors) + '명';
-    if(body) body.innerHTML = statListHTML('오늘 많이 본 상품', statRank(day)) + statListHTML('누적 많이 본 상품', statRank(all));
+    if(body){
+      var srcBars = statBarHTML(STAT_SRC_ORDER, STAT_SRC_LABELS, day, all);
+      var locBars = statBarHTML(STAT_LOC_ORDER, STAT_LOC_LABELS, day, all);
+      body.innerHTML =
+          statSectionHTML('유입 경로', srcBars) +
+          statSectionHTML('접속 지역 (시/도)', (locBars || '<div class="sb-empty">아직 기록이 없습니다.</div>') +
+            '<div class="sb-note">' + esc(STAT_LOC_NOTE) + '</div>') +
+          statListHTML('오늘 많이 본 상품', statRank(day)) +
+          statListHTML('누적 많이 본 상품', statRank(all));
+    }
   }
   function statBoxOpen(){
     var b = statBoxEl();
@@ -3432,6 +3604,20 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       '#stBox .sb-code{flex:none;font-size:10.5px;color:#9a9a9a}'+
       '#stBox .sb-n{flex:none;font-size:11px;color:#1f8a5b;font-weight:700}'+
       '#stBox .sb-empty{padding:16px 4px;color:#aaa;font-size:11.5px;text-align:center}'+
+      '#stBox .sb-bars{margin:0 4px}'+
+      '#stBox .sb-bh{display:flex;align-items:center;gap:8px;padding:0 0 4px;font-size:9.5px;letter-spacing:.08em;color:#b5b5b5}'+
+      '#stBox .sb-bh .sb-lb{color:transparent}'+
+      '#stBox .sb-bhl{flex:1 1 auto}'+
+      '#stBox .sb-bhd{flex:none;width:40px;text-align:right}'+
+      '#stBox .sb-bha{flex:none;width:44px;text-align:right}'+
+      '#stBox .sb-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f5f5f5;font-size:12px}'+
+      '#stBox .sb-bars .sb-row:last-child{border-bottom:0}'+
+      '#stBox .sb-lb{flex:none;width:72px;font-size:12px;font-weight:600;color:#222;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+      '#stBox .sb-track{flex:1 1 auto;height:6px;border-radius:3px;background:#f1f1f1;overflow:hidden}'+
+      '#stBox .sb-fill{display:block;height:100%;border-radius:3px;background:#d9b64a}'+
+      '#stBox .sb-td{flex:none;width:40px;text-align:right;font-size:11.5px;color:#1f8a5b;font-weight:700}'+
+      '#stBox .sb-ta{flex:none;width:44px;text-align:right;font-size:11px;color:#8c8c8c}'+
+      '#stBox .sb-note{margin:9px 0 2px;font-size:10.5px;color:#a8a8a8;line-height:1.55}'+
       '#stBox .sb-ft{display:flex;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #eee;background:#fff}'+
       '#stBox .sb-ft button{flex:1;min-height:46px;border:0;border-radius:8px;font-size:13px;font-weight:600}'+
       '#stBox .sb-rf{background:#f0c419;color:#151515}'+
