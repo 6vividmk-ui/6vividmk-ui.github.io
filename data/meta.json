@@ -1,14 +1,14 @@
 {
-"updated": "2026-12-01T14:48:56Z",
-"total": 28895,
-"latest": 1796123575,
+"updated": "2026-12-02T06:19:34Z",
+"total": 28990,
+"latest": 1796186171,
 "categories": [
 {
 "slug": "c-louis-vuitton",
 "label": "루이비통",
 "group": "clothes",
 "gl": "의류",
-"count": 334,
+"count": 335,
 "chunks": 2
 },
 {
@@ -16,7 +16,7 @@
 "label": "샤넬",
 "group": "clothes",
 "gl": "의류",
-"count": 976,
+"count": 984,
 "chunks": 4
 },
 {
@@ -24,7 +24,7 @@
 "label": "에르메스",
 "group": "bag",
 "gl": "가방",
-"count": 1887,
+"count": 1890,
 "chunks": 7
 },
 {
@@ -32,7 +32,7 @@
 "label": "디올",
 "group": "clothes",
 "gl": "의류",
-"count": 683,
+"count": 684,
 "chunks": 3
 },
 {
@@ -48,7 +48,7 @@
 "label": "미우미우",
 "group": "clothes",
 "gl": "의류",
-"count": 649,
+"count": 653,
 "chunks": 3
 },
 {
@@ -56,7 +56,7 @@
 "label": "샤넬",
 "group": "bag",
 "gl": "가방",
-"count": 5837,
+"count": 5854,
 "chunks": 20
 },
 {
@@ -64,7 +64,7 @@
 "label": "샤넬",
 "group": "shoes",
 "gl": "신발",
-"count": 2295,
+"count": 2325,
 "chunks": 8
 },
 {
@@ -72,7 +72,7 @@
 "label": "몽클레르",
 "group": "clothes",
 "gl": "의류",
-"count": 434,
+"count": 441,
 "chunks": 2
 },
 {
@@ -80,7 +80,7 @@
 "label": "로에베",
 "group": "clothes",
 "gl": "의류",
-"count": 36,
+"count": 48,
 "chunks": 1
 },
 {
@@ -160,7 +160,7 @@
 "label": "셀린느",
 "group": "clothes",
 "gl": "의류",
-"count": 82,
+"count": 89,
 "chunks": 1
 },
 {
@@ -272,7 +272,7 @@
 "label": "구찌",
 "group": "clothes",
 "gl": "의류",
-"count": 20,
+"count": 23,
 "chunks": 1
 },
 {
@@ -280,7 +280,7 @@
 "label": "생로랑",
 "group": "clothes",
 "gl": "의류",
-"count": 37,
+"count": 39,
 "chunks": 1
 },
 {
@@ -480,9 +480,9 @@
 {
 "key": "bag",
 "label": "가방",
-"count": 13713,
+"count": 13733,
 "chunks": 46,
-"latest": 1796122158,
+"latest": 1796141355,
 "cats": [
 "chanel",
 "hermes",
@@ -507,9 +507,9 @@
 {
 "key": "clothes",
 "label": "의류",
-"count": 3891,
-"chunks": 13,
-"latest": 1796123575,
+"count": 3936,
+"chunks": 14,
+"latest": 1796185466,
 "cats": [
 "c-chanel",
 "c-dior",
@@ -519,8 +519,8 @@
 "c-louis-vuitton",
 "c-hermes",
 "c-celine",
-"c-ysl",
 "c-loewe",
+"c-ysl",
 "c-gucci",
 "c-loro-piana",
 "c-max-mara",
@@ -532,9 +532,9 @@
 {
 "key": "shoes",
 "label": "신발",
-"count": 7949,
+"count": 7979,
 "chunks": 27,
-"latest": 1795964083,
+"latest": 1796186171,
 "cats": [
 "s-chanel",
 "s-miu-miu",
