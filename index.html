@@ -1005,8 +1005,11 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   function big(u){ return u + '?imageView2/2/w/1200/format/jpg'; }
   function mid(u){ return u + '?imageView2/2/w/800/format/jpg'; }
   /* 상품의 색상 표시 문자열(배열·문자열 둘 다) */
+  /* 2026-12-03 지은님 고정: 가방은 색상 표기 전면 금지(목록·상세·상품명 모두) —
+     데이터에 색상이 남아 있어도 가방 카드에서는 절대 그리지 않는다. */
   function colorText(p){
-    if(!p || !p.k) return '';
+    if(!p || p.s === 'bag' || p.c === '가방') return '';
+    if(!p.k) return '';
     var s = Object.prototype.toString.call(p.k) === '[object Array]' ? p.k.join(' / ') : String(p.k);
     return s.trim();
   }
@@ -2271,11 +2274,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     /* 2026-12-02 개선 #6: 같은 이름의 상품을 카드에서 구분할 수 있게
        색상(있으면) · 사이즈(있으면) · No.{상품번호} 를 보여 준다. */
     var meta = '';
-    var col = '';
-    if(p.k){
-      col = Object.prototype.toString.call(p.k) === '[object Array]' ? p.k.join(' / ') : String(p.k);
-      col = col.trim();
-    }
+    var col = colorText(p);
     var bits = [];
     if(col) bits.push('<span>'+esc(col)+'</span>');
     if(p.z) bits.push('<span>'+esc(p.z)+'</span>');
