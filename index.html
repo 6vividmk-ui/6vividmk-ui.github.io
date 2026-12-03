@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffffff">
+<!-- 사진 CDN 미리 연결: 첫 상품 사진의 TCP/TLS 핸드셰이크 대기를 줄인다 (2026-12-04 사진 로딩 개선) -->
+<link rel="preconnect" href="https://xcimg.szwego.com" crossorigin>
+<link rel="dns-prefetch" href="https://xcimg.szwego.com">
 <title>VIVID 비비드 | 셀렉티드 럭셔리 쇼룸</title>
 <meta name="description" content="비비드 셀렉티드 쇼룸 — 샤넬·루이비통·에르메스 등 럭셔리 가방, 의류, 신발, 주얼리 큐레이션. 상품 사진은 카카오톡으로 문의하세요.">
 <!-- ===== VIVID SEO block : index.html <head> 안, <meta name="description"> 바로 다음에 붙입니다 ===== -->
@@ -204,7 +207,7 @@ a{color:inherit;text-decoration:none}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 10px;padding:20px 12px 28px;margin:0;list-style:none}
 .card{position:relative;text-align:left;padding:0;background:none;display:block;width:100%}
 .card .thumb{position:relative;aspect-ratio:3/4;overflow:hidden;background:#f5f5f5}
-.card .thumb img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .5s}
+.card .thumb img{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .12s}
 .card .thumb img.loaded{opacity:1}
 .card .brand-badge{position:absolute;left:0;bottom:0;font-size:7.5px;letter-spacing:.18em;padding:5px 8px;padding-right:calc(8px + .18em);
   border-radius:0;background:rgba(255,255,255,.94);color:#2a2a2a;font-weight:500;text-transform:uppercase}
@@ -255,7 +258,7 @@ a{color:inherit;text-decoration:none}
 .srow{display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:1px solid var(--line-soft);text-align:left;width:100%}
 /* 검색 결과 겉표지 썸네일 — 사진이 도착하기 전에도 자리를 잡아 두어 줄 모양이 흔들리지 않는다 */
 .srow .st{flex:none;width:56px;height:56px;background:#f4f3f1;overflow:hidden;display:block}
-.srow .st img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .25s}
+.srow .st img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .12s}
 .srow .st img.on{opacity:1}
 .srow .sbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .srow .sn{font-size:12px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:300}
@@ -1095,9 +1098,11 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   var input = el('q'), spRes = el('spRes');
 
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
-  function thumb(u){ return u + '?imageView2/2/w/500/format/jpg'; }
-  function big(u){ return u + '?imageView2/2/w/1200/format/jpg'; }
-  function mid(u){ return u + '?imageView2/2/w/800/format/jpg'; }
+  /* 2026-12-04 사진 로딩 개선: 같은 해상도에서 용량이 훨씬 작은 WebP로 내려받는다.
+     사진 저장([저장])은 savePhoto()에서 기존 JPG(원본 화질)로 따로 받는다. */
+  function thumb(u){ return u + '?imageView2/2/w/500/format/webp/q/80'; }
+  function big(u){ return u + '?imageView2/2/w/1200/format/webp/q/82'; }
+  function mid(u){ return u + '?imageView2/2/w/800/format/webp/q/80'; }
   /* 상품의 색상 표시 문자열(배열·문자열 둘 다) */
   /* 2026-12-03 지은님 고정: 가방은 색상 표기 전면 금지(목록·상세·상품명 모두) —
      데이터에 색상이 남아 있어도 가방 카드에서는 절대 그리지 않는다. */
@@ -2649,6 +2654,13 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       if(state.items.length < 12 && !state.done) loadNext();
     }, 120);
   }
+  /* 2026-12-04 사진 로딩 개선: 화면에 바로 보이는 상단 카드는 즉시 불러오고(eager),
+     그중 위 4장은 fetchpriority=high로 먼저 받는다. 나머지는 기존대로 lazy. */
+  function imgLoadAttrs(i){
+    if(i < 4) return 'loading="eager" fetchpriority="high"';
+    if(i < 6) return 'loading="eager"';
+    return 'loading="lazy"';
+  }
   function cardHTML(p, i){
     var n = (p.m || []).length;
     /* 2026-12-02 개선 #6: 같은 이름의 상품을 카드에서 구분할 수 있게
@@ -2662,7 +2674,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     meta = bits.join('<span class="dot"></span>');
     return '<button class="card" data-id="'+esc(p.i)+'" style="animation-delay:'+Math.min(i*12,180)+'ms">'+
       '<div class="thumb">'+
-        '<img loading="lazy" decoding="async" alt="'+esc(p.n)+'" src="'+esc(thumb(p.m[0]))+'" onload="this.classList.add(\'loaded\')" onerror="retryImg(this)">'+
+        '<img '+imgLoadAttrs(i)+' decoding="async" alt="'+esc(p.n)+'" src="'+esc(thumb(p.m[0]))+'" onload="this.classList.add(\'loaded\')" onerror="retryImg(this)">'+
         '<span class="brand-badge">'+esc(p.b||'')+'</span>'+
         (n>1 ? '<span class="thumb-count"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h11v11H4z" opacity=".55"/><path d="M9 9h11v11H9z"/></svg>'+n+'</span>' : '')+
         (ADMIN ? '<span class="adm-del" data-del="'+esc(p.i)+'" role="button" aria-label="삭제">삭제</span>'+
@@ -2683,14 +2695,18 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     if(n < 2){
       img.dataset.retry = n+1;
       var base = img.src.split('?')[0];
-      setTimeout(function(){ img.src = base + '?imageView2/2/w/500/format/jpg&rt=' + Date.now(); }, 600 + n*900);
+      /* 2026-12-04: 1회차는 WebP로 다시 시도하고, 2회차는 JPG로 폴백한다. */
+      var q = (n === 0 ? '?imageView2/2/w/500/format/webp/q/80' : '?imageView2/2/w/500/format/jpg') + '&rt=';
+      setTimeout(function(){ img.src = base + q + Date.now(); }, 600 + n*900);
     }
   };
   function appendCards(list){
     list = keepLive(list);
     var frag = document.createDocumentFragment();
     var wrap = document.createElement('div');
-    wrap.innerHTML = list.map(function(p,i){ return cardHTML(p, i); }).join('');
+    /* 이어 붙이는 조각에서도 전체 순서로 상단 6장을 가려낸다 */
+    var base = state.items.length;
+    wrap.innerHTML = list.map(function(p,i){ return cardHTML(p, base + i); }).join('');
     while(wrap.firstChild){ frag.appendChild(wrap.firstChild); }
     grid.appendChild(frag);
     state.items = state.items.concat(list);
