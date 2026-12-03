@@ -548,8 +548,9 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
 .sfilters .chip.sfc{color:#8a8a8a;border-style:dashed}
 .sfilters .chip.sfc:active{border-color:var(--ink);color:var(--ink)}
 .brands .chip:active{border-color:var(--ink)}
-/* 가방 탭 위 지갑 안내 (2026-12-03 개선 #1): 지갑은 '지갑·잡화' 탭에 있다 */
-.cat-hint{display:flex;align-items:center;gap:6px;width:100%;margin:0 0 4px;padding:12px 20px;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#faf8f4;color:#4b4b4b;font-size:11px;letter-spacing:.01em;text-align:left;cursor:pointer}
+/* 가방 탭 안내 (2026-12-03 개선 #1): 지갑은 '지갑·잡화' 탭에 있다
+   .cat-head(스티키 헤더) 안에 두어 스크롤해도 가려지지 않게 한다 */
+.cat-hint{display:flex;align-items:center;gap:6px;width:100%;margin:2px 0 0;padding:11px 20px;border:0;border-top:1px solid var(--line);background:transparent;color:#4b4b4b;font-size:11px;letter-spacing:.01em;text-align:left;cursor:pointer}
 .cat-hint b{font-weight:500;color:var(--ink)}
 .cat-hint .ar{margin-left:auto;color:var(--accent);font-size:13px}
 .cat-hint.hide{display:none}
@@ -723,8 +724,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       <nav class="tabs" id="tabs" aria-label="대분류"></nav>
       <div class="brands hide" id="brands" aria-label="브랜드"></div>
       <div class="brands sfilters hide" id="searchFilters" aria-label="검색 필터"></div>
+      <button type="button" class="cat-hint hide" id="walletHint" aria-label="지갑 상품은 지갑·잡화 탭으로 이동"></button>
     </div>
-    <button type="button" class="cat-hint hide" id="walletHint" aria-label="지갑 상품은 지갑·잡화 탭으로 이동"></button>
     <div class="result-line"><span id="resultText"></span><span class="rl-r"><span class="sortbox" id="sortBox" role="group" aria-label="정렬"><button type="button" class="sortb on" data-sort="new" aria-pressed="true">최신순</button><button type="button" class="sortb" data-sort="old" aria-pressed="false">오래된순</button></span><span id="countText"></span></span></div>
     <section class="recent" id="recentSec" hidden aria-label="최근 본 상품">
       <div class="recent-head">
