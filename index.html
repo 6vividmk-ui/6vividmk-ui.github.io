@@ -3623,14 +3623,30 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
      - 접속 지역(loc_seoul … loc_jeju·loc_kr_etc·loc_abroad)은 시/도 단위로만, 세션당 1번.
          무료 IP 지오로케이션 API를 3초 타임아웃으로 조회하고 실패하면 조용히 건너뛴다.
      - API 실패·지연이 손님 브라우징을 막지 않도록 모든 요청은 비동기이고 실패는 조용히 무시한다.
-     - ?admin=1 로 보는 지은님 본인 화면은 세지 않는다(통계는 손님 기준). */
+     - ?admin=1 로 보는 지은님 본인 화면은 세지 않는다(통계는 손님 기준).
+     - 2026-12-03 지은님 "구글봇 막아둬": 검색·미리보기 크롤러와 자동화 브라우저는 통계 집계에서 제외한다.
+         1번 비비드는 검색 노출 자체를 noindex·robots.txt Disallow 로 이미 막아 두었고, 여기서는 '카운트'만 건너뛴다. */
   var STAT_API = 'https://mantledb.sh/v2';
   var STAT_NS = '6vivid-stat-k91x';
   var STAT_DAYKEY = (function(){ try{ return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0,10).replace(/-/g,''); }catch(e){ return ''; } })();
   var STAT_NS_DAY = STAT_NS + '-d' + STAT_DAYKEY;
+  /* 자동화 브라우저·검색/미리보기 크롤러 판별. 'google' 한 단어로 거르면 Android Chrome 이나
+     Google 앱 인앱 브라우저(GSA/)까지 걸리므로 실제 크롤러 이름만 정확히 지정한다.
+     2026-12-04 지은님 "응 봇 다 막아": 검색엔진·SEO도구·AI 크롤러·스크립트 도구를 더 넣었다.
+     (일반 브라우저 UA — Chrome·Safari·삼성인터넷·인스타·카톡·네이버·GSA/ — 는 걸리지 않는지 매번 검증한다.) */
+  var STAT_BOT_RE = /bot\b|crawl|spider|slurp|mediapartners|adsbot|bingpreview|yandex|baidu|duckduckbot|yeti|daumoa|daumcrawler|facebookexternalhit|kakaotalk-scrap|lighthouse|headlesschrome|phantomjs|puppeteer|playwright|google-inspectiontool|storebot-google|googleother|apis-google|feedfetcher-google|python-requests|go-http-client|google-read-aloud|duplexweb-google|google\s*web\s*light|google-safety|google-cloudvertexbot|page\s*speed|gtmetrix|pingdom|uptimerobot|gptbot|oai-searchbot|chatgpt-user|claudebot|anthropic-ai|perplexitybot|bytespider|semrush|ahrefs|mj12bot|dotbot|petalbot|applebot|amazonbot|meta-externalagent|node-fetch|axios|curl|wget|httpie|scrapy|selenium|webdriver/i;
+  var STAT_BOT = (function(){
+    try{
+      if(navigator.webdriver === true) return true;
+      /* 헤드리스·자동화 라이브러리가 남기는 전역 흔적 */
+      if(window._phantom || window.callPhantom || window.__nightmare || window.__playwright) return true;
+      return STAT_BOT_RE.test(String(navigator.userAgent || ''));
+    }catch(e){ return false; }
+  })();
   /* 로컬 파일·localhost 미리보기는 세지 않는다(검증이 실제 통계를 오염시키지 않게) */
   var STAT_LIVE = (function(){
     try{
+      if(STAT_BOT) return false;
       if(location.protocol !== 'http:' && location.protocol !== 'https:') return false;
       return !/^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname);
     }catch(e){ return false; }
