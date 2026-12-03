@@ -72,6 +72,8 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
+/* 앵커(#catalog 등)로 이동할 때 고정 헤더에 내용이 가리지 않게 한다 (2026-12-03 개선 #1) */
+html{scroll-padding-top:calc(var(--hdr) + var(--tn))}
 body{background:var(--bg);color:var(--ink);font-family:"Noto Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:400;-webkit-font-smoothing:antialiased;line-height:1.5;word-break:keep-all;overflow-wrap:break-word;letter-spacing:-.005em}
 img{display:block;max-width:100%}
 button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
@@ -257,7 +259,13 @@ a{color:inherit;text-decoration:none}
 .srow .smeta{display:flex;align-items:baseline;gap:9px;min-width:0}
 .srow .sc{font-size:9.5px;color:#a8a8a8;flex:none}
 .srow .sb{font-size:8.5px;letter-spacing:.16em;color:var(--accent);flex:none;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media(min-width:900px){ .srow{padding:12px 40px} .srow .st{width:64px;height:64px} .srow .sn{font-size:13px} }
+/* 2026-12-03 개선 #1: 검색 결과 행에 사이즈 표시 + 찜(♡) 토글 */
+.srow .sz{font-size:9.5px;color:#a8a8a8;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.02em}
+.srow .heart{flex:none;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;color:#c0c0c0;margin-left:2px}
+.srow .heart svg{width:17px;height:17px;stroke-width:1.4}
+.srow .heart.on{color:#b4574e}
+.srow .heart:active{background:#faf9f7}
+@media(min-width:900px){ .srow{padding:12px 40px} .srow .st{width:64px;height:64px} .srow .sn{font-size:13px} .srow .heart:hover{color:#8a8a8a} .srow .heart.on:hover{color:#b4574e} }
 .grid > .search-more{grid-column:1/-1}
 .search-more{display:flex;justify-content:center;padding:20px 0 6px}
 .more-btn{display:inline-flex;align-items:center;gap:10px;padding:13px 30px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:11px;letter-spacing:.14em;font-weight:400;cursor:pointer}
@@ -306,6 +314,14 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .d-brand{font-size:8.5px;letter-spacing:.3em;color:var(--accent);font-weight:500;text-transform:uppercase}
 .d-name{font-family:"Noto Serif KR",Georgia,serif;font-size:18px;font-weight:400;letter-spacing:0;line-height:1.55;margin:10px 0 8px;color:#111}
 .d-sub{font-size:10.5px;color:#9a9a9a;margin:0 0 20px;letter-spacing:.06em;font-weight:300;text-transform:uppercase}
+/* 2026-12-03 개선 #3: 상세 상·하단 이전/다음 상품 이동 */
+.d-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 20px;border-bottom:1px solid var(--line-soft);background:#fff}
+.d-nav.bot{border-bottom:0;border-top:1px solid var(--line);margin-top:30px;padding-top:12px;padding-bottom:4px}
+.dnav-b{display:inline-flex;align-items:center;gap:5px;font-size:10px;letter-spacing:.1em;color:#3d3d3d;font-weight:300;padding:8px 4px}
+.dnav-b svg{width:11px;height:11px;stroke-width:1.7;flex:none}
+.dnav-b[disabled]{color:#d8d8d8;cursor:default}
+.dnav-b:not([disabled]):active{color:#000}
+.dnav-n{font-size:9px;letter-spacing:.14em;color:#a8a8a8;font-variant-numeric:tabular-nums}
 .d-specs{border-top:1px solid var(--line);margin:24px 0 0}
 .d-spec{display:flex;gap:16px;padding:12px 0;border-bottom:1px solid var(--line-soft);font-size:11.5px;font-weight:300}
 .d-spec dt{flex:0 0 76px;color:#9a9a9a;font-size:9.5px;margin:0;letter-spacing:.14em;text-transform:uppercase;padding-top:2px}
@@ -348,6 +364,13 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
   .d-stack img{max-width:900px;margin:0 auto}
   .d-cta{justify-content:flex-end;padding-right:max(40px,calc((100vw - 1240px)/2 + 40px))}
   .d-cta .hint{flex:none;max-width:320px;text-align:right;margin-right:8px}
+}
+/* 2026-12-03 개선 #3: 상세 상단 내비게이션 줄은 사진·정보 위 한 줄을 다 쓴다 */
+@media(min-width:900px){
+  .d-body>.d-nav{grid-column:1/-1;grid-row:1;padding-left:0;padding-right:0}
+  .d-body>.d-nav.bot{grid-row:auto}
+  .d-body>.gal{grid-row:2}
+  .d-body>.d-side{grid-row:2}
 }
 
 /* ---------------- 최근 본 상품 ---------------- */
@@ -937,6 +960,21 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   var DEL_ITEM = {};                              // 게시번호 → {n, x} (안내 화면의 이름·카테고리)
   var ADMIN = /(?:[?&])admin=1(?:&|$)/.test(location.search) || location.hash === '#admin';
   var GH_REPO = '6vividmk-ui/6vividmk-ui.github.io', GH_BRANCH = 'main';
+  /* ---------------- 브라우저 탭 제목 (2026-12-03 개선 #2) ----------------
+     상세를 열면 "상품명 · 브랜드 | VIVID", 검색 중에는 "검색: 검색어 | VIVID",
+     홈·카탈로그로 돌아오면 원래 제목으로 되돌린다. */
+  var BASE_TITLE = 'VIVID 비비드 | 셀렉티드 럭셔리 쇼룸';
+  function viewTitle(){
+    if(cur && detail && !detail.hidden){
+      return String(cur.n || '상품') + (cur.b ? ' · ' + cur.b : '') + ' | VIVID';
+    }
+    if(state.mode === 'search' && state.q) return '검색: ' + state.q + ' | VIVID';
+    return BASE_TITLE;
+  }
+  function syncDocTitle(){
+    var t = viewTitle();
+    if(document.title !== t){ try{ document.title = t; }catch(e){} }
+  }
   function isDeleted(p){ return !!(p && p.d && DEL[String(p.d).trim()]); }
   function keepLive(list){ return (list||[]).filter(function(p){ return !isDeleted(p); }); }
   function loadDeleted(){
@@ -1066,10 +1104,39 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   function syncHearts(){
     var hs = grid.querySelectorAll('.heart');
     Array.prototype.forEach.call(hs, function(h){
-      h.classList.toggle('on', isWished(h.dataset.wish));
+      var on = isWished(h.dataset.wish);
+      h.classList.toggle('on', on);
+      var svg = h.querySelector('svg');
+      if(svg) svg.setAttribute('fill', on ? 'currentColor' : 'none');
     });
     var dh = document.getElementById('dHeart');
     if(dh) dh.classList.toggle('on', isWished(dh.dataset.wish));
+  }
+  /* 찜 토글: 사진 정보가 없는 검색 결과 행도 찜하고, 실제 상품 정보는 청크에서 받아 채운다 (2026-12-03 개선 #1) */
+  function toggleWishFor(p){
+    if(!p || !p.i) return;
+    if(isWished(p.i)){ toggleWish(wish[wishIdx(p.i)]); return; }
+    if(p.m && p.m.length){ toggleWish(p); return; }
+    toggleWish({i:p.i, n:p.n||'', b:p.b||'', c:p.c||'', d:p.d||'', x:p.x||'', s:p.s||'', z:p.z||'', k:[], m:[]});
+    var chunk = p.k;
+    if(!p.x || chunk === undefined || chunk === null || chunk === '') return;
+    chunkProducts(p.x, chunk).then(function(map){
+      var full = map && map[p.i];
+      if(!full) return;
+      var at = wishIdx(p.i);
+      if(at < 0) return;                      /* 그사이 찜에서 뺐으면 그대로 둔다 */
+      wish[at] = {i:full.i, n:full.n||'', b:full.b||'', c:full.c||'', x:full.x, d:full.d, s:full.s, z:full.z, k:full.k, m:(full.m||[]).slice(0,12)};
+      saveWish();
+      if(state.mode === 'wish') renderWishList();
+    }).catch(function(){});
+  }
+  /* 검색 결과 줄(.srow) 요소 → 찜에 쓸 상품 정보(사진은 아직 모른다) */
+  function srowProduct(row){
+    if(!row) return null;
+    var found = findLoaded(row.dataset.id) || wish[wishIdx(row.dataset.id)];
+    if(found && found.m && found.m.length) return found;
+    var q = function(sel){ var n = row.querySelector(sel); return n ? n.textContent.trim() : ''; };
+    return {i:row.dataset.id, n:q('.sn'), b:q('.sb'), d:q('.sc'), x:row.dataset.slug, k:row.dataset.k, z:'', m:[]};
   }
 
   /* ---------------- 최근 본 상품 (localStorage) ---------------- */
@@ -1195,8 +1262,22 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     if(a.dataset.wishShare){ copyWishShare(); return; }
     if(a.dataset.cat){ selectGroup(a.dataset.group || '가방', a.dataset.cat); }
     else if(a.dataset.group){ selectGroup(a.dataset.group); }
-    document.getElementById('catalog').scrollIntoView({behavior:'smooth', block:'start'});
+    scrollCatalogIntoView();
   });
+
+  /* 2026-12-03 개선 #1: #catalog로 이동할 때 고정 헤더(공지 띠+헤더)가 결과 줄·정렬 버튼을 가리지 않게
+     헤더 높이만큼 위에서 멈춘다. scrollIntoView({block:'start'})는 카탈로그를 화면 맨 위(0)에 붙여
+     sticky 헤더가 결과 줄·최신순/오래된순 버튼을 덮어 눌리지 않게 만들었다. */
+  function scrollCatalogIntoView(smooth){
+    var c = document.getElementById('catalog');
+    if(!c) return;
+    var tb = document.querySelector('.topbar');
+    var off = tb ? tb.getBoundingClientRect().height : 0;
+    var y = c.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0) - off;
+    if(y < 0) y = 0;
+    try{ window.scrollTo({top:y, behavior: smooth === false ? 'auto' : 'smooth'}); }
+    catch(e){ window.scrollTo(0, y); }
+  }
 
   /* ---------------- search ---------------- */
   function openSearch(){ el('searchPanel').classList.add('on'); setTimeout(function(){ input.focus(); }, 240); }
@@ -1286,17 +1367,40 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
      검색 색인(s-*.json)에는 이름·번호·브랜드만 있어 사진이 없다. 화면에 실제로 보이는
      줄만 그 카테고리 청크의 겉표지 목록(data/t/{slug}-{청크}.json)을 받아 채운다.
      그 파일이 없으면 청크 원본(data/c/{slug}-{청크}.json)에서 m[0]을 꺼낸다. */
-  var THUMB_SHARD = {}, THUMB_CHUNK = {};
-  function chunkThumbs(x, k){
+  var THUMB_SHARD = {}, THUMB_CHUNK = {}, SIZE_CHUNK = {}, CHUNK_P = {};
+  /* 청크 원본 한 번만 받아 두고 겉표지·사이즈·찜 보강이 같이 쓴다 (2026-12-03 개선 #1) */
+  function chunkProducts(x, k){
     var key = x + '-' + k;
-    if(!THUMB_CHUNK[key]){
-      THUMB_CHUNK[key] = fetchJSON('data/c/' + x + '-' + k + '.json').then(function(list){
+    if(!CHUNK_P[key]){
+      CHUNK_P[key] = fetchJSON('data/c/' + x + '-' + k + '.json').then(function(list){
         var m = {};
-        (list || []).forEach(function(p){ if(p && p.i && p.m && p.m[0]) m[p.i] = p.m[0]; });
+        (list || []).forEach(function(p){ if(p && p.i) m[p.i] = p; });
         return m;
       }).catch(function(){ return {}; });
     }
+    return CHUNK_P[key];
+  }
+  function chunkThumbs(x, k){
+    var key = x + '-' + k;
+    if(!THUMB_CHUNK[key]){
+      THUMB_CHUNK[key] = chunkProducts(x, k).then(function(all){
+        var m = {};
+        for(var id in all){ var p = all[id]; if(p && p.m && p.m[0]) m[id] = p.m[0]; }
+        return m;
+      });
+    }
     return THUMB_CHUNK[key];
+  }
+  function chunkSizes(x, k){
+    var key = x + '-' + k;
+    if(!SIZE_CHUNK[key]){
+      SIZE_CHUNK[key] = chunkProducts(x, k).then(function(all){
+        var m = {};
+        for(var id in all){ if(all[id] && all[id].z) m[id] = all[id].z; }
+        return m;
+      });
+    }
+    return SIZE_CHUNK[key];
   }
   function thumbShard(x, k){
     var key = x + '-' + k;
@@ -1343,6 +1447,44 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       b.setAttribute('data-armed', '1');
       if(thumbIO) thumbIO.observe(b); else fillThumb(b);
     });
+    /* 2026-12-03 개선 #1: 검색 결과 행의 사이즈는 색인에 없어 그 상품의 청크에서 읽어 온다.
+       화면에 보이는 행만, 한 번에 두 청크까지만 받아 모바일에서도 무리가 없게 한다. */
+    var szs = root.querySelectorAll ? root.querySelectorAll('.sz[data-si]') : [];
+    Array.prototype.forEach.call(szs, function(b){
+      if(b.getAttribute('data-armed')) return;
+      b.setAttribute('data-armed', '1');
+      if(b.textContent) return;                /* 이미 사이즈가 있으면 그대로 */
+      sizeArm(b);
+    });
+  }
+  var sizeIO = window.IntersectionObserver ? new IntersectionObserver(function(rows){
+    rows.forEach(function(r){
+      if(!r.isIntersecting) return;
+      sizeIO.unobserve(r.target);
+      sizeArm(r.target);
+    });
+  }, { rootMargin: '300px 0px' }) : null;
+  var sizeQ = [], sizeRun = 0;
+  function sizeArm(el){
+    if(!el) return;
+    if(!sizeIO){ sizeQ.push(el); pumpSize(); return; }
+    sizeIO.observe(el);
+  }
+  function pumpSize(){
+    while(sizeRun < 2 && sizeQ.length){
+      var node = sizeQ.shift();
+      if(!node || !node.getAttribute('data-si')) continue;
+      sizeRun++;
+      (function(el){
+        var id = el.getAttribute('data-si'), x = el.getAttribute('data-sx'), k = el.getAttribute('data-sk');
+        var settle = function(){ sizeRun--; pumpSize(); };
+        chunkSizes(x, k).then(function(m){
+          var z = m && m[id];
+          if(z && el) el.textContent = z;
+          settle();
+        }, settle);
+      })(node);
+    }
   }
 
   var searchTimer;
@@ -1360,11 +1502,16 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
      한 번에 전부 그리면 입력 중 화면이 멈추므로 200개씩 나눠 붙인다 — 나눠 그리는 것은 속도를
      위한 수단이고 개수 제한이 아니다(끝까지 모두 표시). */
   var searchRunSeq = 0, AC_BATCH = 200;
-  function srowHTML(e){
-    return '<button class="srow" data-slug="'+esc(e.x)+'" data-id="'+esc(e.i)+'" data-k="'+e.k+'">'+
-      '<span class="st" data-ti="'+esc(e.i)+'" data-tx="'+esc(e.x)+'" data-tk="'+esc(e.k)+'"></span>'+
+  function srowHTML(e, noHeart){
+    var i = esc(e.i), x = esc(e.x), k = esc(e.k), w = isWished(e.i);
+    return '<button class="srow" data-slug="'+x+'" data-id="'+i+'" data-k="'+k+'">'+
+      '<span class="st" data-ti="'+i+'" data-tx="'+x+'" data-tk="'+k+'"></span>'+
       '<span class="sbody"><span class="sn">'+esc(e.n)+'</span>'+
-      '<span class="smeta"><span class="sc">'+esc(e.d||'')+'</span><span class="sb">'+esc(e.b)+'</span></span></span></button>';
+      '<span class="smeta"><span class="sc">'+esc(e.d||'')+'</span><span class="sb">'+esc(e.b)+'</span>'+
+      '<span class="sz" data-si="'+i+'" data-sx="'+x+'" data-sk="'+k+'">'+esc(e.z||'')+'</span></span></span>'+
+      (noHeart ? '' : '<span class="heart'+(w?' on':'')+'" data-wish="'+i+'" role="button" aria-label="찜하기">'+
+        '<svg viewBox="0 0 24 24" fill="'+(w?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.6"><path d="M12 20s-7-4.4-7-9.3A4 4 0 0 1 12 7.6 4 4 0 0 1 19 10.7C19 15.6 12 20 12 20z"/></svg></span>')+
+      '</button>';
   }
   function acRowHTML(e){ return srowHTML(e); }
   function runSearch(q){
@@ -1401,6 +1548,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     });
   }
   spRes.addEventListener('click', function(e){
+    var h = e.target.closest('.heart');
+    if(h){ e.preventDefault(); e.stopPropagation(); toggleWishFor(srowProduct(e.target.closest('.srow'))); return; }
     var row = e.target.closest('.srow'); if(!row) return;
     closeSearch();
     openFromSearch(row.dataset.slug, row.dataset.id, parseInt(row.dataset.k,10));
@@ -1486,7 +1635,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       if(state.mode !== 'search' || state.q !== q) return;   /* 그사이 다른 검색·화면으로 넘어갔으면 버린다 */
       searchAll = hits;
       drawSearchResults();
-      document.getElementById('catalog').scrollIntoView({behavior:'smooth', block:'start'});
+      scrollCatalogIntoView();
     });
   }
 
@@ -1685,7 +1834,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       if(sameQ){ renderTabs(); drawSearchResults(); }
       else { runSearchInline(q, true); }
       var cat0 = document.getElementById('catalog');
-      if(cat0) cat0.scrollIntoView({block:'start'});
+      if(cat0) scrollCatalogIntoView(false);
       return;
     }
     /* #/w/{상품id,상품id,…} — 찜 목록 공유 링크(2026-12-02 개선 #3) */
@@ -1867,7 +2016,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       if(slug){
         if(CATS[slug]) selectCat(slug); else selectBrand(cat ? cat.label : '');
         var c = document.getElementById('catalog');
-        if(c) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if(c) scrollCatalogIntoView();
       } else if(cat){ selectBrand(cat.label); }
     });
   }
@@ -2088,7 +2237,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     el('catCount').textContent = count.toLocaleString('en-US') + ' items';
     reset(); updateLine(); loadNext(); loadMoreFill();
     var cat = document.getElementById('catalog');
-    if(cat && cat.getBoundingClientRect().top < 0) cat.scrollIntoView({behavior:'smooth', block:'start'});
+    if(cat && cat.getBoundingClientRect().top < 0) scrollCatalogIntoView();
   }
   function selectGroup(label, cat){
     if(state.mode === 'search' && !cat){
@@ -2130,11 +2279,11 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     var a = e.target.closest('[data-group]'); if(!a) return;
     e.preventDefault();
     selectGroup(a.dataset.group);
-    document.getElementById('catalog').scrollIntoView({behavior:'smooth', block:'start'});
+    scrollCatalogIntoView();
   });
   el('todayMore').addEventListener('click', function(e){
     e.preventDefault();
-    document.getElementById('catalog').scrollIntoView({behavior:'smooth', block:'start'});
+    scrollCatalogIntoView();
   });
   brandsEl.addEventListener('click', function(e){
     var t = e.target.closest('[data-brand]'); if(!t) return;
@@ -2161,7 +2310,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     state.items = []; state.page = 0; state.busy = false; state.done = false;
     grid.innerHTML = ''; sentinel.style.display = 'flex';
   }
-  function updateLine(){ updateLineRaw(); renderWishBar(); renderRecent(); }
+  function updateLine(){ updateLineRaw(); renderWishBar(); renderRecent(); syncDocTitle(); }
   function updateLineRaw(){
     if(state.mode === 'search'){
       var ft = [];
@@ -2349,7 +2498,9 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       var pid = h.dataset.wish;
       var p = findLoaded(pid);
       if(!p){ var w = wish[wishIdx(pid)]; if(w) p = w; }
-      if(p) toggleWish(p);
+      var srowEl = e.target.closest('.srow');
+      if(!p && srowEl) p = srowProduct(srowEl);
+      if(p) toggleWishFor(p);
       return;
     }
     var row = e.target.closest('.srow');
@@ -2439,7 +2590,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   el('wishBtn').addEventListener('click', function(){
     closeDrawer(); closeSearch();
     showWish();
-    document.getElementById('catalog').scrollIntoView({behavior:'smooth', block:'start'});
+    scrollCatalogIntoView();
   });
   function showHome(){
     clearSearchHash(); clearSearchInput();
@@ -2454,7 +2605,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   }
   el('heroCta').addEventListener('click', function(e){
     e.preventDefault();
-    document.getElementById('catalog').scrollIntoView({behavior:'smooth', block:'start'});
+    scrollCatalogIntoView();
   });
 
   /* ---------------- infinite scroll ---------------- */
@@ -2472,13 +2623,96 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   var dCta = el('dCta');        // 상세 하단 바(.detail 밖 — 항상 화면 아래 고정)
   var pushedId = null;
 
+  /* ---------------- 상세 이전/다음 + 목록 스크롤 복원 (2026-12-03 개선 #3) ----------------
+     목록에서 보던 순서(검색 결과 → 현재 목록 → TODAY 줄) 그대로 상세 안에서 앞·뒤 상품으로
+     이동한다. 목록으로 돌아올 때는 진입 전에 보던 맨 위 카드를 기준으로 위치를 되돌려,
+     '최근 본 상품' 줄이 새로 생기는 등 위쪽 높이가 바뀌어도 같은 자리에 서게 한다. */
+  var detailNav = null, savedScroll = null;
+  function detailListFor(p){
+    var lists = [];
+    if(state.mode === 'search') lists.push(searchHits);
+    lists.push(state.items);
+    lists.push(todayItems);
+    for(var li=0; li<lists.length; li++){
+      var list = lists[li];
+      if(!list || !list.length) continue;
+      for(var i=0;i<list.length;i++){
+        if(list[i] && String(list[i].i) === String(p.i)) return {list:list, idx:i};
+      }
+    }
+    return null;
+  }
+  function captureListScroll(){
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var rec = {y:y, id:null, top:0};
+    var cards = grid ? grid.querySelectorAll('.card, .srow') : [];
+    for(var i=0;i<cards.length;i++){
+      var r = cards[i].getBoundingClientRect();
+      if(r.bottom > 0 && r.top < window.innerHeight){ rec.id = cards[i].getAttribute('data-id'); rec.top = r.top; break; }
+    }
+    return rec;
+  }
+  function restoreListScroll(){
+    var rec = savedScroll; if(!rec) return;
+    var apply = function(){
+      var y = rec.y;
+      if(rec.id){
+        var sel = '[data-id="' + String(rec.id).replace(/["\\]/g, '\\$&') + '"]';
+        var el2 = grid ? grid.querySelector(sel) : null;
+        if(el2){
+          var d = el2.getBoundingClientRect().top - rec.top;
+          if(Math.abs(d) > 0.5) y = (window.pageYOffset || 0) + d;
+        }
+      }
+      try{ window.scrollTo(0, Math.max(0, Math.round(y))); }catch(e){}
+    };
+    apply();
+    requestAnimationFrame(apply);
+    setTimeout(apply, 80);
+  }
+  function navHTML(bottom){
+    var nav = detailNav;
+    if(!nav || !nav.list || nav.list.length < 2) return '';
+    var i = nav.idx, n = nav.list.length;
+    var prevOff = i <= 0, nextOff = i >= n - 1;
+    return '<div class="d-nav'+(bottom ? ' bot' : '')+'">'+
+      '<button type="button" class="dnav-b" data-dnav="prev"'+(prevOff ? ' disabled' : '')+'>'+
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M15 5l-7 7 7 7"/></svg>이전</button>'+
+      '<span class="dnav-n">'+(i+1)+' / '+n+'</span>'+
+      '<button type="button" class="dnav-b" data-dnav="next"'+(nextOff ? ' disabled' : '')+'>'+
+        '다음<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 5l7 7-7 7"/></svg></button>'+
+    '</div>';
+  }
+  function detailStep(dir){
+    var nav = detailNav; if(!nav) return;
+    var j = (nav.idx || 0) + (dir === 'prev' ? -1 : 1);
+    if(j < 0 || j >= nav.list.length) return;
+    var e = nav.list[j];
+    if(!e) return;
+    if(e.m && e.m.length){ stepTo(e); return; }
+    if(!e.x || e.k === undefined || e.k === null || e.k === '') return;
+    var id = e.i;
+    fetchJSON('data/c/' + e.x + '-' + e.k + '.json').then(function(list){
+      for(var i=0;i<list.length;i++){ if(list[i].i === id){ stepTo(list[i]); return; } }
+    }).catch(function(){});
+  }
+  function stepTo(p){
+    if(!p || isDeleted(p)) return;
+    openProduct(p, false);
+    try{ history.replaceState({p:p.i}, '', '#/p/' + encodeURIComponent(p.i)); }catch(e){}
+    if(pushedId) pushedId = p.i;
+  }
+
   function openProduct(p, push){
     if(isDeleted(p)){ showToast('삭제된 게시글입니다'); return; }
     /* 지은님 전용 통계: 상품 상세를 열 때 그 상품 조회 1회 기록(세션당 상품마다 1번, 손님 화면 비노출) */
     if(!ADMIN) statProduct(p);
     /* 관리자 모드에서는 상세 화면을 열 때 바를 접어 헤더의 [수정]·[이동] 버튼을 가리지 않게 한다 */
     if(ADMIN && adminBar) adminFold(true);
+    var wasOpen = !!(detail && !detail.hidden && cur);
+    if(!wasOpen) savedScroll = captureListScroll();
     cur = p; galIdx = 0;
+    detailNav = detailListFor(p);
     detail.hidden = false;
     detail.innerHTML = detailHTML(p);
     if(dCta){ dCta.innerHTML = ctaHTML(); dCta.hidden = false; }
@@ -2489,6 +2723,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     document.body.style.overflow = 'hidden';
     bindDetail(p);
     recentRecord(p);
+    syncDocTitle();
     if(push){
       pushedId = p.i;
       try{ history.pushState({p:p.i}, '', '#/p/' + encodeURIComponent(p.i)); }catch(e){}
@@ -2535,6 +2770,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       '</div>'+
     '</div>'+
     '<div class="d-body">'+
+      navHTML(false)+
       '<div class="gal">'+
         '<div class="gal-track" id="galTrack">'+gal+'</div>'+
         (galImgs.length > 1 ? '<span class="gal-count" id="galCount">1 / '+galImgs.length+'</span>' : '')+
@@ -2570,6 +2806,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
         '<div class="d-rel-head"><h3>같은 브랜드 · 카테고리</h3><span id="relNote"></span></div>'+
         '<div class="d-rel-grid" id="relGrid"></div>'+
       '</div>'+
+      navHTML(true)+
     '</div>';
   }
 
@@ -2622,6 +2859,11 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     }, {passive:true});
 
     el('dBack').addEventListener('click', closeDetail);
+    /* 2026-12-03 개선 #3: 상·하단 이전/다음 버튼 — 상세를 나가지 않고 앞·뒤 상품으로 */
+    Array.prototype.forEach.call(detail.querySelectorAll('[data-dnav]'), function(b){
+      if(b.hasAttribute('disabled')) return;
+      b.addEventListener('click', function(){ detailStep(b.getAttribute('data-dnav')); });
+    });
     /* 상단 VIVID 로고 = 홈(전체 목록 첫 화면). 상세를 닫고 검색·필터를 초기화한 뒤 맨 위로 (2026-12-01 지은님) */
     var dlogo = el('dLogo');
     if(dlogo) dlogo.addEventListener('click', function(e){ e.preventDefault(); detailGoHome(); });
@@ -2763,6 +3005,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   /* 상세 상단 VIVID 로고 → 홈: 상세를 닫고 URL·검색·필터를 초기화한 뒤 전체 목록 맨 위로 (지은님 2026-12-01) */
   function detailGoHome(){
     pushedId = null;
+    savedScroll = null;
     hideDetail();
     var h = location.hash || '';
     if(h.indexOf('#/p/') === 0 || h.indexOf('#/s/') === 0){
@@ -2776,6 +3019,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   /* 상세 스펙에서 브랜드·카테고리·검색으로 갈 때: 상세를 먼저 닫고 목록 화면에서 그 결과로 이동 */
   function leaveDetailFor(fn){
     pushedId = null;
+    savedScroll = null;
     hideDetail();
     var h = location.hash || '';
     if(h.indexOf('#/p/') === 0 || h.indexOf('#/w/') === 0){
@@ -2784,7 +3028,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     setTimeout(function(){
       try{ fn(); }catch(e){}
       var c = document.getElementById('catalog');
-      if(c) c.scrollIntoView({behavior:'smooth', block:'start'});
+      if(c) scrollCatalogIntoView();
     }, 320);
   }
   function goSpecBrand(p){
@@ -2809,7 +3053,10 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     document.body.style.overflow = '';
     setTimeout(function(){ if(!detail.classList.contains('on')){ detail.hidden = true; detail.innerHTML=''; } }, 300);
     cur = null;
+    detailNav = null;
+    syncDocTitle();
     renderRecent();
+    restoreListScroll();
     /* 공유 링크(/p/{id}/)로 바로 들어와 뒤 목록이 비어 있으면, 상세를 닫을 때 목록을 채운다 */
     if(state.mode === 'feed' && !state.items.length && META){
       setTimeout(function(){
