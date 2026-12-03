@@ -3721,16 +3721,25 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     if(!adminBar || !adminBar.getBoundingClientRect) return;
     try{
       var r = adminBar.getBoundingClientRect();
+      var min = adminBar.classList.contains('ab-min');
       document.documentElement.style.setProperty('--toast-top', Math.round(r.bottom + 10) + 'px');
-      /* 상세 화면은 관리자 바 아래에서 시작하게(body.admin-on .detail) */
+      /* 상세 화면은 관리자 바 아래에서 시작하게(body.admin-on .detail) — 접혔을 때는 알약 높이만큼만 */
       document.documentElement.style.setProperty('--adm-h', Math.round(r.bottom + 2) + 'px');
+      document.body.classList.toggle('adm-folded', min);
     }catch(e){}
   }
-  function adminFold(min){
+  var ADM_FOLD_KEY = 'vivid_admin_fold';
+  /* 관리자 바 접기/펼치기 — 접힘 상태는 새로고침·상세 이동에도 유지한다(지은님 2026-12-03) */
+  function adminFold(min, persist){
     if(!adminBar) return;
     adminBar.classList[min ? 'add' : 'remove']('ab-min');
     var b = adminBar.querySelector('#admFold');
-    if(b){ b.textContent = min ? '펼치기' : '접기'; b.setAttribute('aria-expanded', min ? 'false' : 'true'); }
+    if(b){ b.setAttribute('aria-expanded', min ? 'false' : 'true'); }
+    var o = adminBar.querySelector('#admOpen');
+    if(o){ o.setAttribute('aria-expanded', min ? 'false' : 'true'); }
+    if(persist){
+      try{ localStorage.setItem(ADM_FOLD_KEY, min ? '1' : '0'); }catch(e){}
+    }
     syncToastTop();
   }
   function adminMsg(t){
@@ -3815,7 +3824,12 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       '#admBulkBox .bk-ft .bk-yes{background:#c0392b;color:#fff;font-size:13px}'+
       '#admBulkBox .bk-ft .bk-yes[disabled]{opacity:.5}'+
       '#adminBar .ab-t{flex:1 1 auto;font-size:10px;letter-spacing:.12em;color:#f0c419}'+
-      '#adminBar.ab-min .ab-row{display:none}'+
+      /* 접힌 상태: 바 본체를 완전히 숨기고 오른쪽 위 작은 알약 버튼만 남긴다(지은님 2026-12-03 "관리자창 아예 접고 펼수있게") */
+      '#adminBar.ab-min{left:auto;right:10px;top:calc(8px + env(safe-area-inset-top));width:auto;max-width:calc(100% - 20px);padding:0;gap:0;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}'+
+      '#adminBar.ab-min .ab-head,#adminBar.ab-min .ab-row,#adminBar.ab-min .ab-msg{display:none}'+
+      '#adminBar .ab-open{display:none}'+
+      '#adminBar.ab-min .ab-open{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 13px;border:0;border-radius:17px;background:rgba(21,21,21,.92);color:#f0c419;font:600 10.5px/1 system-ui,sans-serif;letter-spacing:.1em;box-shadow:0 3px 12px rgba(0,0,0,.32);touch-action:manipulation;-webkit-tap-highlight-color:transparent}'+
+      '#adminBar.ab-min .ab-open:active{background:#000}'+
       '#adminBar input.ab-warnbox{border-color:#f0c419;box-shadow:0 0 0 2px rgba(240,196,25,.35)}'+
       '#adminBar.ab-warn{animation:abPulse .5s ease-in-out 3}'+
       '@keyframes abPulse{0%,100%{box-shadow:0 8px 26px rgba(0,0,0,.4)}50%{box-shadow:0 0 0 3px #f0c419}}'+
@@ -3856,8 +3870,6 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       '#adminBar .ab-num{font-size:11px;color:#e6e6e6}'+
       '#adminBar .ab-num b{color:#fff;font-size:12.5px}'+
       '#adminBar .ab-top1{flex:1 1 100%;font-size:10.5px;color:#9d9d9d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
-      '#adminBar.ab-min .ab-row.ab-stats{display:flex}'+
-      '#adminBar.ab-min .ab-stats .ab-st,#adminBar.ab-min .ab-stats #stRank,#adminBar.ab-min .ab-stats .ab-top1{display:none}'+
       '#stBox{position:fixed;inset:0;z-index:10004;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);padding:16px;box-sizing:border-box}'+
       '#stBox[hidden]{display:none}'+
       '#stBox .sb-bx{width:100%;max-width:480px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:#fff;color:#111;border-radius:12px;font:13px/1.5 system-ui,sans-serif;box-shadow:0 18px 48px rgba(0,0,0,.32);overflow:hidden}'+
@@ -3899,7 +3911,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     adminBar.id = 'adminBar';
     adminBar.setAttribute('role','region');
     adminBar.setAttribute('aria-label','관리자 삭제·이동·수정 모드');
-    adminBar.innerHTML = '<div class="ab-head"><span class="ab-t">ADMIN 삭제·이동·수정 모드</span>'+
+    adminBar.innerHTML = '<button id="admOpen" type="button" class="ab-open" aria-label="관리자 도구 펼치기" aria-expanded="false">관리자 ▾</button>'+
+      '<div class="ab-head"><span class="ab-t">ADMIN 삭제·이동·수정 모드</span>'+
         '<button id="admFold" type="button" class="ghost ab-fold" aria-expanded="true" aria-controls="admToken">접기</button></div>'+
       '<div class="ab-row ab-stats">'+
         '<span class="ab-st">📊 방문자 통계</span>'+
@@ -3927,7 +3940,10 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     var inp = adminBar.querySelector('#admToken');
     try{ inp.value = localStorage.getItem('vivid_admin_pat') || ''; }catch(e){}
     adminBar.querySelector('#admFold').addEventListener('click', function(){
-      adminFold(!adminBar.classList.contains('ab-min'));
+      adminFold(true, true);
+    });
+    adminBar.querySelector('#admOpen').addEventListener('click', function(){
+      adminFold(false, true);
     });
     /* 키보드의 [완료]로도 저장되게 */
     inp.addEventListener('keydown', function(e){
@@ -3959,6 +3975,10 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     var delList = adminBar.querySelector('#admDelList');
     if(delList) delList.addEventListener('click', function(){ dismissKeyboard(); adminDeletedList(); });
     adminMsg('상품의 빨간 [삭제] · 노란 [이동] · 초록 [수정] 버튼과 상품번호 일괄 삭제·삭제 목록/복구를 쓸 수 있습니다. 토큰은 이 브라우저(localStorage)에만 저장됩니다.');
+    /* 지난번에 접어 두었으면 접힌 채(작은 알약 버튼만)로 시작한다 — 새로고침·상세 이동에도 유지 */
+    var _folded = false;
+    try{ _folded = localStorage.getItem(ADM_FOLD_KEY) === '1'; }catch(e){}
+    adminFold(_folded, false);
     syncToastTop();
     window.addEventListener('resize', syncToastTop);
     window.addEventListener('orientationchange', function(){ setTimeout(syncToastTop, 250); });
