@@ -1448,27 +1448,34 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       if(thumbIO) thumbIO.observe(b); else fillThumb(b);
     });
     /* 2026-12-03 개선 #1: 검색 결과 행의 사이즈는 색인에 없어 그 상품의 청크에서 읽어 온다.
-       화면에 보이는 행만, 한 번에 두 청크까지만 받아 모바일에서도 무리가 없게 한다. */
-    var szs = root.querySelectorAll ? root.querySelectorAll('.sz[data-si]') : [];
-    Array.prototype.forEach.call(szs, function(b){
-      if(b.getAttribute('data-armed')) return;
-      b.setAttribute('data-armed', '1');
-      if(b.textContent) return;                /* 이미 사이즈가 있으면 그대로 */
-      sizeArm(b);
+       화면에 보이는 행만, 한 번에 두 청크까지만 받아 모바일에서도 무리가 없게 한다.
+       사이즈 칸은 비어 있으면 폭이 0이라 그 칸 대신 줄(.srow)을 관찰한다. */
+    var rows = root.querySelectorAll ? root.querySelectorAll('.srow') : [];
+    Array.prototype.forEach.call(rows, function(row){
+      if(row.getAttribute('data-szarmed')) return;
+      var sz = row.querySelector('.sz[data-si]');
+      row.setAttribute('data-szarmed', '1');
+      if(!sz || sz.textContent) return;          /* 이미 사이즈가 있으면 그대로 */
+      sizeArm(row);
     });
   }
   var sizeIO = window.IntersectionObserver ? new IntersectionObserver(function(rows){
     rows.forEach(function(r){
       if(!r.isIntersecting) return;
       sizeIO.unobserve(r.target);
-      sizeArm(r.target);
+      sizeFill(r.target);
     });
   }, { rootMargin: '300px 0px' }) : null;
   var sizeQ = [], sizeRun = 0;
-  function sizeArm(el){
-    if(!el) return;
-    if(!sizeIO){ sizeQ.push(el); pumpSize(); return; }
-    sizeIO.observe(el);
+  function sizeArm(row){
+    if(!row) return;
+    if(!sizeIO){ sizeFill(row); return; }
+    sizeIO.observe(row);
+  }
+  function sizeFill(row){
+    var el = row && row.querySelector ? row.querySelector('.sz[data-si]') : null;
+    if(!el || el.textContent) return;
+    sizeQ.push(el); pumpSize();
   }
   function pumpSize(){
     while(sizeRun < 2 && sizeQ.length){
