@@ -95,7 +95,7 @@
 "slug": "wallet",
 "label": "지갑",
 "group": "etc",
-"gl": "스카프·잡화",
+"gl": "지갑·잡화",
 "count": 1441,
 "chunks": 5
 },
@@ -167,7 +167,7 @@
 "slug": "scarf",
 "label": "스카프",
 "group": "etc",
-"gl": "스카프·잡화",
+"gl": "지갑·잡화",
 "count": 375,
 "chunks": 2
 },
@@ -207,7 +207,7 @@
 "slug": "hat",
 "label": "모자",
 "group": "etc",
-"gl": "스카프·잡화",
+"gl": "지갑·잡화",
 "count": 575,
 "chunks": 2
 },
@@ -407,7 +407,7 @@
 "slug": "belt",
 "label": "벨트",
 "group": "etc",
-"gl": "스카프·잡화",
+"gl": "지갑·잡화",
 "count": 12,
 "chunks": 1
 },
@@ -566,11 +566,223 @@
 "cats": [
 "jewelry",
 "watch"
+],
+"brands": [
+{
+"label": "샤넬",
+"names": [
+"CHANEL"
+],
+"count": 304
+},
+{
+"label": "롤렉스",
+"names": [
+"ROLEX"
+],
+"count": 100
+},
+{
+"label": "루이비통",
+"names": [
+"LOUIS VUITTON"
+],
+"count": 82
+},
+{
+"label": "디올",
+"names": [
+"DIOR"
+],
+"count": 81
+},
+{
+"label": "셀린느",
+"names": [
+"CELINE"
+],
+"count": 75
+},
+{
+"label": "오메가",
+"names": [
+"OMEGA"
+],
+"count": 48
+},
+{
+"label": "오데마피게",
+"names": [
+"AUDEMARS PIGUET"
+],
+"count": 36
+},
+{
+"label": "파텍필립",
+"names": [
+"PATEK PHILIPPE"
+],
+"count": 36
+},
+{
+"label": "IWC",
+"names": [
+"IWC"
+],
+"count": 24
+},
+{
+"label": "반클리프앤아펠",
+"names": [
+"VAN CLEEF & ARPELS"
+],
+"count": 19
+},
+{
+"label": "까르띠에",
+"names": [
+"CARTIER"
+],
+"count": 19
+},
+{
+"label": "론진",
+"names": [
+"LONGINES"
+],
+"count": 16
+},
+{
+"label": "파네라이",
+"names": [
+"PANERAI"
+],
+"count": 15
+},
+{
+"label": "바쉐론콘스탄틴",
+"names": [
+"VACHERON CONSTANTIN"
+],
+"count": 14
+},
+{
+"label": "리샤드밀",
+"names": [
+"RICHARD MILLE"
+],
+"count": 11
+},
+{
+"label": "브라이틀링",
+"names": [
+"BREITLING"
+],
+"count": 8
+},
+{
+"label": "예거르쿨트르",
+"names": [
+"JAEGER-LECOULTRE"
+],
+"count": 7
+},
+{
+"label": "로저두비스",
+"names": [
+"ROGER DUBUIS"
+],
+"count": 6
+},
+{
+"label": "튜더",
+"names": [
+"TUDOR"
+],
+"count": 5
+},
+{
+"label": "위블로",
+"names": [
+"HUBLOT"
+],
+"count": 5
+},
+{
+"label": "미우미우",
+"names": [
+"MIU MIU"
+],
+"count": 2
+},
+{
+"label": "벨앤로스",
+"names": [
+"BELL & ROSS"
+],
+"count": 2
+},
+{
+"label": "불가리",
+"names": [
+"BVLGARI"
+],
+"count": 2
+},
+{
+"label": "쇼파드",
+"names": [
+"CHOPARD"
+],
+"count": 2
+},
+{
+"label": "피아제",
+"names": [
+"PIAGET"
+],
+"count": 2
+},
+{
+"label": "블랑팡",
+"names": [
+"BLANCPAIN"
+],
+"count": 2
+},
+{
+"label": "제이콥앤코",
+"names": [
+"JACOB & CO"
+],
+"count": 1
+},
+{
+"label": "글라슈테",
+"names": [
+"GLASHÜTTE"
+],
+"count": 1
+},
+{
+"label": "엠포리오아르마니",
+"names": [
+"EMPORIO ARMANI"
+],
+"count": 1
+},
+{
+"label": "제니스",
+"names": [
+"ZENITH"
+],
+"count": 1
+}
 ]
 },
 {
 "key": "etc",
-"label": "스카프·잡화",
+"label": "지갑·잡화",
 "count": 2403,
 "chunks": 9,
 "latest": 1796212281,
@@ -579,6 +791,106 @@
 "hat",
 "scarf",
 "belt"
+],
+"brands": [
+{
+"label": "샤넬",
+"names": [
+"CHANEL"
+],
+"count": 830
+},
+{
+"label": "루이비통",
+"names": [
+"LOUIS VUITTON"
+],
+"count": 712
+},
+{
+"label": "디올",
+"names": [
+"DIOR"
+],
+"count": 242
+},
+{
+"label": "미우미우",
+"names": [
+"MIU MIU"
+],
+"count": 188
+},
+{
+"label": "구찌",
+"names": [
+"GUCCI"
+],
+"count": 141
+},
+{
+"label": "셀린느",
+"names": [
+"CELINE"
+],
+"count": 125
+},
+{
+"label": "프라다",
+"names": [
+"PRADA"
+],
+"count": 54
+},
+{
+"label": "펜디",
+"names": [
+"FENDI"
+],
+"count": 45
+},
+{
+"label": "보테가베네타",
+"names": [
+"BOTTEGA VENETA"
+],
+"count": 24
+},
+{
+"label": "고야드",
+"names": [
+"GOYARD"
+],
+"count": 20
+},
+{
+"label": "에르메스",
+"names": [
+"HERMÈS"
+],
+"count": 13
+},
+{
+"label": "생로랑",
+"names": [
+"SAINT LAURENT"
+],
+"count": 7
+},
+{
+"label": "로에베",
+"names": [
+"LOEWE"
+],
+"count": 1
+},
+{
+"label": "발렌시아가",
+"names": [
+"BALENCIAGA"
+],
+"count": 1
+}
 ]
 }
 ],
