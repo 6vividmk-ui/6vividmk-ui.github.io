@@ -218,6 +218,9 @@ a{color:inherit;text-decoration:none}
   background:rgba(255,255,255,.86);color:#8a8a8a;z-index:2}
 .card .heart svg{width:15px;height:15px;stroke-width:1.4}
 .card .heart.on{color:#b4574e}
+/* 2026-12-04 개선 #1: 신상(NEW) 배지 — 카드 좌상단, 브랜드 배지(좌하단)·사진 수(우하단)·하트(우상단)와 겹치지 않는다 */
+.card .new-badge{position:absolute;top:6px;left:6px;z-index:2;display:inline-block;font-size:7.5px;letter-spacing:.14em;
+  padding:4px 6px;background:rgba(17,17,17,.86);color:#fff;font-weight:500;line-height:1;text-transform:uppercase}
 .card .p-name{font-size:11.5px;line-height:1.5;margin:10px 2px 4px;color:#1a1a1a;font-weight:300;letter-spacing:0;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card .p-meta{display:flex;align-items:center;gap:6px;font-size:9px;color:#9c9c9c;margin:0 2px;flex-wrap:wrap;letter-spacing:.08em;text-transform:uppercase}
@@ -318,6 +321,7 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .gdots i.on{background:#111;width:16px}
 .d-info{padding:26px 20px 4px}
 .d-brand{font-size:8.5px;letter-spacing:.3em;color:var(--accent);font-weight:500;text-transform:uppercase}
+.d-brand .d-new{display:inline-block;margin-left:8px;padding:3px 6px;background:#111;color:#fff;font-size:7.5px;letter-spacing:.14em;font-weight:500;line-height:1;vertical-align:1px}
 .d-name{font-family:"Noto Serif KR",Georgia,serif;font-size:18px;font-weight:400;letter-spacing:0;line-height:1.55;margin:10px 0 8px;color:#111}
 .d-sub{font-size:10.5px;color:#9a9a9a;margin:0 0 20px;letter-spacing:.06em;font-weight:300;text-transform:uppercase}
 /* 2026-12-03 개선 #3: 상세 상·하단 이전/다음 상품 이동 */
@@ -336,6 +340,11 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .d-spec .d-link{display:inline-flex;align-items:center;gap:5px;padding:0 0 2px;border-bottom:1px solid #dedede;color:#1a1a1a;font-size:11.5px;font-weight:400;line-height:1.5;text-align:left}
 .d-spec .d-link .ar{color:#b3b3b3;font-size:11px;line-height:1}
 .d-spec .d-link:active{border-bottom-color:#121212}
+/* 2026-12-04 개선 #2: 상품번호 원클릭 복사 */
+.d-spec .d-no{font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.d-spec .d-copy-no{display:inline-flex;align-items:center;margin-left:9px;padding:3px 8px;border:1px solid var(--line);background:#fff;
+  color:#5b5b5b;font-size:9px;font-weight:400;letter-spacing:.08em;line-height:1.4;vertical-align:1px}
+.d-spec .d-copy-no:active{background:#f6f4f1;border-color:#c9c9c9}
 .d-note{margin:26px 0 0;background:#fafafa;border:1px solid var(--line-soft);border-radius:0;padding:16px 16px;font-size:10.5px;line-height:2;color:#777;font-weight:300}
 .d-note b{color:#2b2b2b;font-weight:500}
 .d-guide{margin:22px 0 0;border:1px solid var(--line);padding:15px 16px 16px;background:#fff}
@@ -568,6 +577,10 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
 .wishbar{flex-wrap:wrap}
 .wishbar .wb-t{flex:1;min-width:0;font-size:10px;line-height:1.6;color:#8a8a8a;letter-spacing:.02em}
 .wishbar .wb-t b{color:var(--ink);font-weight:500}
+/* 2026-12-04 개선 #3: 찜 목록 비우기 — '최근 본 상품'의 비우기와 같은 톤 */
+.wishbar .wb-clear{margin-left:7px;border:0;border-bottom:1px solid var(--line);background:none;padding:0 0 1px;
+  font-size:9.5px;font-weight:300;letter-spacing:.06em;color:#a8a8a8}
+.wishbar .wb-clear:active{color:#2b2b2b}
 .wishbar .wb-btns{display:flex;flex:none;gap:7px;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
 .wishbar-btn.ghost{background:#fff;color:#2b2b2b;border:1px solid var(--line);font-weight:500}
 .wishbar-btn.ghost svg{color:#2b2b2b}
@@ -738,7 +751,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       <div class="recent-track" id="recentTrack"></div>
     </section>
     <div class="wishbar" id="wishBar" hidden>
-      <span class="wb-t">찜한 상품 <b id="wishBarN">0</b>개</span>
+      <span class="wb-t">찜한 상품 <b id="wishBarN">0</b>개 <button type="button" class="wb-clear" id="wishClear">비우기</button></span>
       <span class="wb-btns">
         <button type="button" class="wishbar-btn ghost" id="wishShare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.2 13.8a4 4 0 0 0 5.66 0l2.3-2.3a4 4 0 0 0-5.66-5.66l-1.1 1.1"/><path d="M13.8 10.2a4 4 0 0 0-5.66 0l-2.3 2.3a4 4 0 0 0 5.66 5.66l1.1-1.1"/></svg>공유 링크 복사</button>
         <button type="button" class="wishbar-btn" id="wishAsk"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.2l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.4.1.9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.5S17.1 3 12 3z"/></svg>한꺼번에 카톡 문의</button>
@@ -1006,6 +1019,14 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   }
   function isDeleted(p){ return !!(p && p.d && DEL[String(p.d).trim()]); }
   function keepLive(list){ return (list||[]).filter(function(p){ return !isDeleted(p); }); }
+  /* ---------------- 'NEW' 신상 배지 (2026-12-04 개선 #1) ----------------
+     TODAY UPDATE 와 같은 기준 — meta.json 의 latest(= 가장 최근 time_stamp)와 같은 날짜(한국 시간)에
+     올라온 상품을 목록 카드와 상세에서 NEW 로 표시한다. 날짜가 바뀌면 배지도 자동으로 옮겨 간다. */
+  function dayKey(t){ var d = new Date(t*1000); return d.getFullYear()*10000 + (d.getMonth()+1)*100 + d.getDate(); }
+  function isNewProduct(p){
+    var t0 = (META && META.latest) || (todayItems && todayItems[0] && todayItems[0].t) || 0;
+    return !!(t0 && p && p.t && dayKey(p.t) === dayKey(t0));
+  }
   /* ---------------- 삭제 목록 (2026-12-03 개선 #3) ----------------
      예전에는 손님 화면도 복구용 원본(deleted.json 320건 · 242KB)을 먼저 받아야 떴다.
      이제 손님은 게시번호만 있는 data/deleted-ids.json(약 3KB)을 meta·첫 피드와 병렬로 받고,
@@ -1162,7 +1183,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   function toggleWish(p){
     var i = wishIdx(p.i);
     if(i >= 0){ wish.splice(i,1); showToast('찜에서 뺐습니다'); }
-    else { wish.unshift({i:p.i, n:p.n, b:p.b, c:p.c, x:p.x, d:p.d, s:p.s, z:p.z, k:p.k, m:(p.m||[]).slice(0,12)}); showToast('찜한 상품에 담았습니다'); }
+    else { wish.unshift({i:p.i, n:p.n, b:p.b, c:p.c, x:p.x, d:p.d, s:p.s, z:p.z, k:p.k, t:p.t || 0, m:(p.m||[]).slice(0,12)}); showToast('찜한 상품에 담았습니다'); }
     saveWish();
     syncHearts();
     if(state.mode === 'wish') renderWishList();
@@ -1197,7 +1218,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       if(!full) return;
       var at = wishIdx(p.i);
       if(at < 0) return;                      /* 그사이 찜에서 뺐으면 그대로 둔다 */
-      wish[at] = {i:full.i, n:full.n||'', b:full.b||'', c:full.c||'', x:full.x, d:full.d, s:full.s, z:full.z, k:full.k, m:(full.m||[]).slice(0,12)};
+      wish[at] = {i:full.i, n:full.n||'', b:full.b||'', c:full.c||'', x:full.x, d:full.d, s:full.s, z:full.z, k:full.k, t:full.t || 0, m:(full.m||[]).slice(0,12)};
       saveWish();
       if(state.mode === 'wish') renderWishList();
     }).catch(function(){});
@@ -2675,6 +2696,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     return '<button class="card" data-id="'+esc(p.i)+'" style="animation-delay:'+Math.min(i*12,180)+'ms">'+
       '<div class="thumb">'+
         '<img '+imgLoadAttrs(i)+' decoding="async" alt="'+esc(p.n)+'" src="'+esc(thumb(p.m[0]))+'" onload="this.classList.add(\'loaded\')" onerror="retryImg(this)">'+
+        (isNewProduct(p) ? '<span class="new-badge">NEW</span>' : '')+
         '<span class="brand-badge">'+esc(p.b||'')+'</span>'+
         (n>1 ? '<span class="thumb-count"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h11v11H4z" opacity=".55"/><path d="M9 9h11v11H9z"/></svg>'+n+'</span>' : '')+
         (ADMIN ? '<span class="adm-del" data-del="'+esc(p.i)+'" role="button" aria-label="삭제">삭제</span>'+
@@ -2821,6 +2843,25 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   }
   var wishShareBtn = el('wishShare');
   if(wishShareBtn) wishShareBtn.addEventListener('click', copyWishShare);
+  /* ---------------- 찜 목록 비우기 (2026-12-04 개선 #3) ----------------
+     '최근 본 상품'의 비우기와 같은 동작 — 확인 창 없이 한 번에 지우고, 화면·배지 숫자를 바로 갱신한 뒤 토스트로 알린다. */
+  var wishClearBtn = el('wishClear');
+  if(wishClearBtn){
+    wishClearBtn.addEventListener('click', function(e){
+      e.preventDefault(); e.stopPropagation();
+      if(!wish.length){ showToast('찜한 상품이 없습니다'); return; }
+      var n = wish.length;
+      wish = [];
+      saveWish();                                  /* 찜 배지(wishCount) 숫자도 0으로 */
+      if(state.mode === 'wish'){
+        state.items = [];
+        el('catCount').textContent = '0 items';
+        renderWishList();                          /* 목록 → 빈 찜 안내, 상단 찜 바는 숨김 */
+      }
+      syncHearts();
+      showToast('찜한 상품 ' + n + '개를 비웠습니다');
+    });
+  }
   function wishShown(){
     var list = wish.filter(function(p){ return !isDeleted(p); });
     return state.sort === 'old' ? list.slice().reverse() : list;
@@ -3034,11 +3075,20 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       '</div>'+
       '<div class="d-side">'+
       '<div class="d-info">'+
-        '<div class="d-brand">'+esc(p.b||'')+'</div>'+
+        '<div class="d-brand">'+esc(p.b||'')+(isNewProduct(p) ? '<span class="d-new">NEW</span>' : '')+'</div>'+
         '<h1 class="d-name">'+esc(p.n)+'</h1>'+
         '<p class="d-sub">'+esc(p.c)+(p.z?' · '+esc(p.z):'')+'</p>'+
         '<dl class="d-specs">'+specs.map(function(s){
-          var dd = s[2] ? '<button type="button" class="d-link" data-spec="'+esc(s[2])+'">'+esc(s[1])+'<span class="ar">›</span></button>' : esc(s[1]);
+          var dd;
+          /* 2026-12-04 개선 #2: 상품번호 옆 [복사] — 번호만 클립보드에 담는다 */
+          if(s[0] === '상품번호'){
+            dd = '<span class="d-no">'+esc(s[1])+'</span>'+
+                 '<button type="button" class="d-copy-no" data-copy-no="'+esc(s[1])+'" aria-label="상품번호 '+esc(s[1])+' 복사">복사</button>';
+          } else if(s[2]){
+            dd = '<button type="button" class="d-link" data-spec="'+esc(s[2])+'">'+esc(s[1])+'<span class="ar">›</span></button>';
+          } else {
+            dd = esc(s[1]);
+          }
           return '<div class="d-spec"><dt>'+esc(s[0])+'</dt><dd>'+dd+'</dd></div>';
         }).join('')+'</dl>'+
         guideHTML(p)+
@@ -3132,6 +3182,14 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     if(dcopy) dcopy.addEventListener('click', function(){
       var link = productUrl(p);
       copyText(link, function(ok){ showToast(ok ? '상품 링크가 복사되었어요 · 카톡에 붙이면 상품 사진이 뜹니다' : '링크를 복사하지 못했어요'); });
+    });
+    /* 2026-12-04 개선 #2: 스펙 표의 상품번호 [복사] — 번호만 복사하고 토스트로 알린다 */
+    var dno = detail.querySelector('.d-copy-no');
+    if(dno) dno.addEventListener('click', function(e){
+      e.preventDefault(); e.stopPropagation();
+      var no = dno.getAttribute('data-copy-no') || '';
+      if(!no){ showToast('상품번호가 없습니다'); return; }
+      copyText(no, function(ok){ showToast(ok ? ('상품번호 ' + no + ' 복사했습니다') : '상품번호를 복사하지 못했어요'); });
     });
     Array.prototype.forEach.call(detail.querySelectorAll('.gal img'), function(img, i){
       img.addEventListener('click', function(){ lbOpen(imgs, i); });
