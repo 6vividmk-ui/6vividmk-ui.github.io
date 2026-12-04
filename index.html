@@ -4501,52 +4501,72 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
      files: [{path, content(문자열)}, …] — content 가 null 이면 그 파일을 지운다. */
   function ghCommit(files, msg){
     var base = 'https://api.github.com/repos/' + GH_REPO;
+    /* 2026-12-04 지은님 제보(422 "다른 기기에서 먼저 저장했습니다") 수정:
+       모바일 크롬이 git/ref·git/commits GET 응답을 캐시해 옛 head 로 PATCH 를 보내면 GitHub 이
+       '422 Update is not a fast forward' 를 돌려준다. 그래서 (1) 모든 요청에 cache:'no-store',
+       (2) GET 에는 ?t= 캐시 방지 쿼리를 붙이고, (3) 409/422 면 최신 head·tree 를 새로 읽어
+       최대 2회까지 다시 커밋한다. blob 은 내용이 같으면 sha 가 같으므로 재시도 때 다시 만들지 않는다. */
     function api(path, opt){
+      opt = opt || {};
+      opt.cache = 'no-store';
       return fetch(base + path, opt).then(function(r){
         if(!r.ok) return r.text().then(function(t){
-          throw new Error((opt && opt.method || 'GET') + ' ' + path + ' ' + r.status + ' ' + t.slice(0,160));
+          throw new Error(((opt && opt.method) || 'GET') + ' ' + String(path).split('?')[0] + ' ' + r.status + ' ' + t.slice(0,160));
         });
         return r.json();
       });
     }
-    var head = null, baseTree = null, entries = [];
-    return api('/git/ref/heads/' + GH_BRANCH, { headers: ghHeaders() }).then(function(ref){
-      head = ref.object.sha;
-      return api('/git/commits/' + head, { headers: ghHeaders() });
-    }).then(function(cm){
-      baseTree = cm.tree.sha;
-      var chain = Promise.resolve();
-      files.forEach(function(f){
-        chain = chain.then(function(){
-          if(f.content == null){
-            entries.push({ path: f.path, mode: '100644', type: 'blob', sha: null });
-            return null;
-          }
+    /* 파일 7~8개를 하나씩 기다리면 왕복 7~8번(수 초)이 걸린다 → 6개씩 묶어 동시에 올린다 */
+    var entries = null;
+    function buildEntries(){
+      if(entries) return Promise.resolve(entries);
+      var list = [], ups = [];
+      files.forEach(function(f){ if(f.content == null) list.push({ path: f.path, mode: '100644', type: 'blob', sha: null }); else ups.push(f); });
+      var i = 0;
+      function batch(){
+        if(i >= ups.length) return Promise.resolve();
+        var part = ups.slice(i, i + 6); i += 6;
+        return Promise.all(part.map(function(f){
           return api('/git/blobs', {
             method: 'POST', headers: ghHeaders(),
             body: JSON.stringify({ content: b64e(f.content), encoding: 'base64' })
-          }).then(function(b){
-            entries.push({ path: f.path, mode: '100644', type: 'blob', sha: b.sha });
-          });
+          }).then(function(b){ list.push({ path: f.path, mode: '100644', type: 'blob', sha: b.sha }); });
+        })).then(batch);
+      }
+      return batch().then(function(){ entries = list; return list; });
+    }
+    function attempt(n){
+      var head = null, baseTree = null, t = Date.now() + '' + n;
+      return api('/git/ref/heads/' + GH_BRANCH + '?t=' + t, { headers: ghHeaders() }).then(function(ref){
+        head = ref.object.sha;
+        return api('/git/commits/' + head + '?t=' + t, { headers: ghHeaders() });
+      }).then(function(cm){
+        baseTree = cm.tree.sha;
+        return buildEntries();
+      }).then(function(tree){
+        return api('/git/trees', {
+          method: 'POST', headers: ghHeaders(),
+          body: JSON.stringify({ base_tree: baseTree, tree: tree })
         });
+      }).then(function(tr){
+        return api('/git/commits', {
+          method: 'POST', headers: ghHeaders(),
+          body: JSON.stringify({ message: msg, tree: tr.sha, parents: [head] })
+        });
+      }).then(function(cm){
+        return api('/git/refs/heads/' + GH_BRANCH, {
+          method: 'PATCH', headers: ghHeaders(),
+          body: JSON.stringify({ sha: cm.sha, force: false })
+        }).then(function(){ return cm.sha; });
+      }).catch(function(e){
+        var m = (e && e.message) || '';
+        if(n < 2 && /\b(409|422)\b/.test(m)){
+          return new Promise(function(r){ setTimeout(r, 500 + n * 700); }).then(function(){ return attempt(n + 1); });
+        }
+        throw e;
       });
-      return chain;
-    }).then(function(){
-      return api('/git/trees', {
-        method: 'POST', headers: ghHeaders(),
-        body: JSON.stringify({ base_tree: baseTree, tree: entries })
-      });
-    }).then(function(tr){
-      return api('/git/commits', {
-        method: 'POST', headers: ghHeaders(),
-        body: JSON.stringify({ message: msg, tree: tr.sha, parents: [head] })
-      });
-    }).then(function(cm){
-      return api('/git/refs/heads/' + GH_BRANCH, {
-        method: 'PATCH', headers: ghHeaders(),
-        body: JSON.stringify({ sha: cm.sha, force: false })
-      }).then(function(){ return cm.sha; });
-    });
+    }
+    return attempt(0);
   }
 
   /* 삭제할 상품의 원본(이름·사진·사이즈·컬러·카테고리·청크)을 deleted.json 에 통째로 남긴다 */
@@ -4591,10 +4611,9 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
         (byGroup[gk] = byGroup[gk] || []).push(x);
       });
       return Promise.all(Object.keys(byGroup).map(function(gk){
-        return ghGet('data/s-' + gk + '.json').then(function(sf){
-          if(!sf) return null;
-          var rows = [];
-          try{ rows = JSON.parse(b64d(sf.content)) || []; }catch(e){ rows = []; }
+        return ghJsonGet('data/s-' + gk + '.json').then(function(sf){
+          if(!sf || !sf.data) return null;
+          var rows = sf.data;
           byGroup[gk].forEach(function(x){
             for(var i=0;i<rows.length;i++){
               var r = rows[i] || [];
@@ -4635,10 +4654,9 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
         if(groups.indexOf(gk) < 0) groups.push(gk);
       });
       return Promise.all(groups.map(function(gk){
-        return ghGet('data/s-' + gk + '.json').then(function(f){
-          if(!f) return null;
-          var rows = [];
-          try{ rows = JSON.parse(b64d(f.content)) || []; }catch(e){ rows = []; }
+        return ghJsonGet('data/s-' + gk + '.json').then(function(f){
+          if(!f || !f.data) return null;
+          var rows = f.data;
           var next = rows.filter(function(r){
             r = r || [];
             return !delCodes[String(r[3] || '').trim()] && !delIds[String(r[5] || '')];
@@ -4715,11 +4733,11 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
         arr.splice(at, 0, prod);
       }
       chunkFile = { path: 'data/c/' + slug + '-' + chunk + '.json', content: JSON.stringify(arr) };
-      return ghGet('data/s-' + gk + '.json');
+      return ghJsonGet('data/s-' + gk + '.json');
     }).then(function(f){
       adminMsg('복구 중… (2/3 검색 목록에 넣기)');
-      if(f){
-        var rows = []; try{ rows = JSON.parse(b64d(f.content)) || []; }catch(e){ rows = []; }
+      if(f && f.data){
+        var rows = f.data;
         if(!rows.some(function(r){ r = r || []; return String(r[3] || '').trim() === d || (prod.i && r[5] === prod.i); })){
           var col = (prod.k && prod.k.length) ? (Object.prototype.toString.call(prod.k) === '[object Array]' ? prod.k.join(' ') : String(prod.k)) : '';
           var row = [prod.n, prod.b, prod.c, d, slug, prod.i, chunk, 0, 0, col];
@@ -5020,11 +5038,26 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   /* ---------------- 관리자 게시판(카테고리) 이동 (?admin=1) ---------------- */
   var MOVE_GROUP_ORDER = ['bag', 'clothes', 'shoes', 'watch', 'etc'];
 
+  /* GitHub Contents API 는 1MB 를 넘는 파일의 content 를 비워서 준다(data/s-bag.json 1.1MB).
+     그대로 두면 검색 색인을 빈 배열로 읽어 청크를 0번으로 착각하거나, 복구·이동 때 색인을
+     1행으로 덮어써 버린다. 그래서 content 가 비면 raw.githubusercontent.com 에서 원문을 받는다. */
+  function ghRawText(path){
+    return fetch('https://raw.githubusercontent.com/' + GH_REPO + '/' + GH_BRANCH + '/' + path + '?t=' + Date.now(),
+      { cache: 'no-store' }).then(function(r){ return r.ok ? r.text() : ''; }).catch(function(){ return ''; });
+  }
   function ghJsonGet(path){
     return ghGet(path).then(function(f){
       if(!f) return null;
+      var txt = '';
+      if(f.content){ try{ txt = b64d(f.content); }catch(e){ txt = ''; } }
+      if(!txt){
+        return ghRawText(path).then(function(t){
+          var d = null; try{ d = t ? JSON.parse(t) : null; }catch(e){ d = null; }
+          return { sha: f.sha, data: d };
+        });
+      }
       var data = null;
-      try{ data = JSON.parse(b64d(f.content)); }catch(e){ data = null; }
+      try{ data = JSON.parse(txt); }catch(e){ data = null; }
       return { sha: f.sha, data: data };
     });
   }
@@ -5414,17 +5447,32 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     /* 2026-12-04: 파일마다 PUT 하던 것을 Git Data API 한 커밋으로 바꿨다.
        게시글(data/c) + 피드(data/n) + 목록 썸네일(data/t) + 상품 스텁(p/{id}) + 수정 기록을
        한 번에 올리므로 목록·상세·미리보기 순서가 어긋나지 않고, 저장도 몇 배 빠르다. */
-    return ghJsonGet('data/s-' + srcKey + '.json').then(function(sf){
-      var rows = (sf && sf.data) || [], chunkNo = 0, feedA = -1, feedG = -1;
-      for(var k=0;k<rows.length;k++){
-        var r = rows[k] || [];
-        if((pid && String(r[5] || '') === pid) || (d && String(r[3] || '').trim() === d)){
-          chunkNo = parseInt(r[6], 10) || 0;
-          feedA = (r[7] == null || r[7] === '') ? -1 : parseInt(r[7], 10);
-          feedG = (r[8] == null || r[8] === '') ? -1 : parseInt(r[8], 10);
-          break;
+    /* 2026-12-04 속도 개선(지은님 "수정·삭제가 너무 오래 걸린다"): 이름이 그대로면(사진 순서·설명만
+       바꿈) 1.1MB 짜리 검색 색인(data/s-bag.json)을 내려받지 않고, 경량 위치 색인 data/pi
+       (상품id→[슬러그, 청크, 전체피드, 대분류피드])로 게시글 청크와 피드만 바로 찾는다.
+       pi 에 피드 위치가 없는 예전 색인이거나 이름을 바꿀 때만 검색 색인을 받는다. */
+    var needS = (changes.n != null);
+    return piLookup(d || pid).catch(function(){ return null; }).then(function(loc){
+      var chunkNo = (loc && loc[1] != null) ? (parseInt(loc[1], 10) || 0) : null;
+      var feedA = (loc && loc[2] != null && loc[2] !== '') ? parseInt(loc[2], 10) : -1;
+      var feedG = (loc && loc[3] != null && loc[3] !== '') ? parseInt(loc[3], 10) : -1;
+      if(!needS && chunkNo != null && loc && loc.length >= 4) return { sf: null, chunkNo: chunkNo, feedA: feedA, feedG: feedG };
+      return ghJsonGet('data/s-' + srcKey + '.json').then(function(sf){
+        var rows = (sf && sf.data) || [];
+        if(chunkNo == null) chunkNo = 0;
+        for(var k=0;k<rows.length;k++){
+          var r = rows[k] || [];
+          if((pid && String(r[5] || '') === pid) || (d && String(r[3] || '').trim() === d)){
+            chunkNo = parseInt(r[6], 10) || 0;
+            feedA = (r[7] == null || r[7] === '') ? -1 : parseInt(r[7], 10);
+            feedG = (r[8] == null || r[8] === '') ? -1 : parseInt(r[8], 10);
+            break;
+          }
         }
-      }
+        return { sf: sf, chunkNo: chunkNo, feedA: feedA, feedG: feedG };
+      });
+    }).then(function(locd){
+      var sf = locd.sf, chunkNo = locd.chunkNo, feedA = locd.feedA, feedG = locd.feedG;
       var cPath = 'data/c/' + p.x + '-' + chunkNo + '.json';
       var tPath = 'data/t/' + p.x + '-' + chunkNo + '.json';
       var stubPath = pid ? ('p/' + pid + '/index.html') : '';
