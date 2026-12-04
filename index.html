@@ -1133,6 +1133,13 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     return base + '?imageView2/2/w/' + w + '/format/' + fmt + '/q/' + q + hash;
   }
   function thumb(u){ return imgQ(u, 500, 'webp', 80); }
+  /* 2026-12-04 지은님 고정: 겉표지(카드 썸네일·상세 상단 1장·OG)는 cv(겉표지 전용 사진)를 쓴다.
+     cv 가 없으면 예전처럼 1번 사진(m[0])을 쓴다. DETAIL 은 m 전체를 원 사이트 순서 그대로 그린다. */
+  function covOf(p){
+    if(!p) return '';
+    if(p.cv && (!p.m || p.m.indexOf(p.cv) >= 0)) return p.cv;
+    return (p.m && p.m[0]) || '';
+  }
   function big(u){ return imgQ(u, 1200, 'webp', 82); }
   function mid(u){ return imgQ(u, 800, 'webp', 80); }
   /* 상품의 색상 표시 문자열(배열·문자열 둘 다) */
@@ -1258,7 +1265,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   }
   function recentRecord(p){
     if(!p || !p.i) return;
-    var rec = { i:String(p.i), n:p.n || '', b:p.b || '', d:p.d || '', t:(p.m && p.m[0]) || '' };
+    var rec = { i:String(p.i), n:p.n || '', b:p.b || '', d:p.d || '', t:covOf(p) };
     recent = recent.filter(function(r){ return String(r.i) !== rec.i; });
     recent.unshift(rec);
     saveRecent();
@@ -1523,7 +1530,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     if(!THUMB_CHUNK[key]){
       THUMB_CHUNK[key] = chunkProducts(x, k).then(function(all){
         var m = {};
-        for(var id in all){ var p = all[id]; if(p && p.m && p.m[0]) m[id] = p.m[0]; }
+        for(var id in all){ var p = all[id]; if(p && covOf(p)) m[id] = covOf(p); }
         return m;
       });
     }
@@ -2248,7 +2255,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   function todayById(id){ for(var i=0;i<todayItems.length;i++){ if(todayItems[i].i === id) return todayItems[i]; } var w = findLoaded(id); if(w) return w; for(var j=0;j<wish.length;j++){ if(wish[j].i === id) return wish[j]; } return null; }
   function railCard(p){
     return '<button class="rail-card" data-id="'+esc(p.i)+'">'+
-      '<div class="ph"><img loading="lazy" decoding="async" alt="'+esc(p.n)+'" src="'+esc(thumb(p.m[0]))+'" onload="this.classList.add(\'loaded\')"></div>'+
+      '<div class="ph"><img loading="lazy" decoding="async" alt="'+esc(p.n)+'" src="'+esc(thumb(covOf(p)))+'" onload="this.classList.add(\'loaded\')"></div>'+
       '<div class="nm">'+esc(p.n)+'</div><div class="br">'+esc(p.b||'')+'</div></button>';
   }
   function bindRail(track, list){
@@ -2714,7 +2721,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     meta = bits.join('<span class="dot"></span>');
     return '<button class="card'+(SEL_MODE && SEL[selKey(p.i, p.d)] ? ' sel-on' : '')+'" data-id="'+esc(p.i)+'" style="animation-delay:'+Math.min(i*12,180)+'ms">'+
       '<div class="thumb">'+
-        '<img '+imgLoadAttrs(i)+' decoding="async" alt="'+esc(p.n)+'" src="'+esc(thumb(p.m[0]))+'" onload="this.classList.add(\'loaded\')" onerror="retryImg(this)">'+
+        '<img '+imgLoadAttrs(i)+' decoding="async" alt="'+esc(p.n)+'" src="'+esc(thumb(covOf(p)))+'" onload="this.classList.add(\'loaded\')" onerror="retryImg(this)">'+
         (isNewProduct(p) ? '<span class="new-badge">NEW</span>' : '')+
         '<span class="brand-badge">'+esc(p.b||'')+'</span>'+
         (n>1 ? '<span class="thumb-count"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h11v11H4z" opacity=".55"/><path d="M9 9h11v11H9z"/></svg>'+n+'</span>' : '')+
@@ -3075,7 +3082,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
        확대 보기(라이트박스)는 그대로 둔다. */
     /* 2026-12-04 지은님 고정: 상단 갤러리는 겉표지 1장만, 하단 DETAIL 에는 전체 사진을 다 그린다. */
     var galN = Math.min(1, imgs.length);
-    var galImgs = imgs.slice(0, galN);
+    var galImgs = imgs.length ? [covOf(p)] : [];
     var stackImgs = imgs.slice(0);
 
     var gal = galImgs.map(function(u,i){
@@ -3136,8 +3143,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       (stackImgs.length ?
       '<div class="d-gallery-head"><h3>DETAIL</h3><span>전체 '+imgs.length+'컷</span></div>'+
       '<div class="d-stack">'+stackImgs.map(function(u,i){
-         return '<figure><img loading="lazy" decoding="async" alt="'+esc(p.n)+' 상세 '+(galN+i+1)+'" src="'+esc(mid(u))+'" onerror="retryImg(this)">'+
-           '<button type="button" class="ds-save" data-save="'+(galN+i)+'" aria-label="이 사진 저장">'+
+         return '<figure><img loading="lazy" decoding="async" alt="'+esc(p.n)+' 상세 '+(i+1)+'" src="'+esc(mid(u))+'" onerror="retryImg(this)">'+
+           '<button type="button" class="ds-save" data-save="'+(i)+'" aria-label="이 사진 저장">'+
            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v11"/><path d="M8 11.5l4 4 4-4"/><path d="M5 19h14"/></svg></button>'+
            '</figure>';
       }).join('')+'</div>' : '')+
@@ -3225,11 +3232,14 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       if(!no){ showToast('상품번호가 없습니다'); return; }
       copyText(no, function(ok){ showToast(ok ? ('상품번호 ' + no + ' 복사했습니다') : '상품번호를 복사하지 못했어요'); });
     });
+    /* 상단 겉표지를 누르면 라이트박스는 그 사진(= m 안에서의 위치)부터 연다 */
+    var coverIdx = imgs.indexOf(covOf(p));
+    if(coverIdx < 0) coverIdx = 0;
     Array.prototype.forEach.call(detail.querySelectorAll('.gal img'), function(img, i){
-      img.addEventListener('click', function(){ lbOpen(imgs, i); });
+      img.addEventListener('click', function(){ lbOpen(imgs, coverIdx); });
     });
     Array.prototype.forEach.call(detail.querySelectorAll('.d-stack img'), function(img, i){
-      img.addEventListener('click', function(){ lbOpen(imgs, galN + i); });
+      img.addEventListener('click', function(){ lbOpen(imgs, i); });
     });
     /* DETAIL 스택 사진마다 저장 버튼(사진 우하단) — 라이트박스를 열지 않고 바로 저장 */
     Array.prototype.forEach.call(detail.querySelectorAll('.d-stack [data-save]'), function(b){
@@ -3312,7 +3322,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
         : (relItems.length + ' items');
       var html = shown.map(function(o){
         return '<button class="rel-card" data-rel="'+esc(o.i)+'">'+
-          '<div class="ph"><img loading="lazy" decoding="async" alt="'+esc(o.n)+'" src="'+esc(thumb(o.m[0]))+'" onload="this.classList.add(\'loaded\')" onerror="retryImg(this)"></div>'+
+          '<div class="ph"><img loading="lazy" decoding="async" alt="'+esc(o.n)+'" src="'+esc(thumb(covOf(o)))+'" onload="this.classList.add(\'loaded\')" onerror="retryImg(this)"></div>'+
           '<div class="nm">'+esc(o.n)+'</div>'+
           '<div class="no">'+esc(o.d || '')+'</div></button>';
       }).join('');
@@ -5398,7 +5408,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       if(nv !== orig.n) ch.n = nv;
       if(tv !== orig.title) ch.title = tv;
       if(isShoes && gv != null && gv !== orig.u) ch.u = gv;
-      if(imgs.length !== orig.imgs.length || imgs.join('\n') !== orig.imgs.join('\n')) ch.imgs = imgs.slice();
+      if(imgs.length !== orig.imgs.length || imgs.join('\n') !== orig.imgs.join('\n')){ ch.imgs = imgs.slice(); ch.cv = ''; }
       if(!Object.keys(ch).length){ msg(''); close(); showToast('바뀐 내용이 없습니다'); return; }
       if(!admToken()){
         /* 토큰이 없으면 상단 관리자 바 입력칸으로 안내한다 */
@@ -5429,6 +5439,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     if(ch.title != null) changes.title = ch.title;
     if(ch.u != null) changes.u = ch.u;
     if(ch.imgs) changes.m = ch.imgs;
+    /* 사진 순서를 바꾸면 겉표지 전용 사진(cv)은 비운다 — 1번 사진이 다시 대표가 된다 */
+    if(ch.cv != null) changes.cv = ch.cv;
     function hit(o){
       if(!o) return false;
       if(pid && String(o.i || '') === pid) return true;
@@ -5439,7 +5451,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       for(var k in changes){ if(Object.prototype.hasOwnProperty.call(changes, k)) o[k] = changes[k]; }
       return true;
     }
-    var oldCover = (p.m && p.m[0]) || '';
+    var oldCover = covOf(p);
     var newCover = (changes.m && changes.m[0]) || oldCover;
     var t0 = Date.now();
     adminMsg('저장 중…');
@@ -5565,6 +5577,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     if(changes.title != null) p.title = changes.title;
     if(changes.u != null) p.u = changes.u;
     if(changes.m) p.m = changes.m.slice();
+    if(changes.cv !== undefined) p.cv = changes.cv;
     try{
       var esc2 = (window.CSS && CSS.escape) ? CSS.escape(p.i) : String(p.i).replace(/"/g, '');
       var nodes = document.querySelectorAll('.card[data-id="' + esc2 + '"], .rail-card[data-id="' + esc2 + '"]');
@@ -5572,7 +5585,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
         var nm = c.querySelector('.p-name') || c.querySelector('.nm');
         if(nm) nm.textContent = p.n;
         var im = c.querySelector('img');
-        if(im && p.m && p.m.length) im.src = thumb(p.m[0]);
+        if(im && covOf(p)) im.src = thumb(covOf(p));
       });
     }catch(e){}
     if(cur && cur.i === p.i && detail && !detail.hidden){
