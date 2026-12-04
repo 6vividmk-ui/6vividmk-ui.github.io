@@ -221,6 +221,8 @@ a{color:inherit;text-decoration:none}
 /* 2026-12-04 개선 #1: 신상(NEW) 배지 — 카드 좌상단, 브랜드 배지(좌하단)·사진 수(우하단)·하트(우상단)와 겹치지 않는다 */
 .card .new-badge{position:absolute;top:6px;left:6px;z-index:2;display:inline-block;font-size:7.5px;letter-spacing:.14em;
   padding:4px 6px;background:rgba(17,17,17,.86);color:#fff;font-weight:500;line-height:1;text-transform:uppercase}
+/* 관리자(?admin=1) 모드에서는 카드 위 [삭제]·[이동]·[수정] 버튼(top:4px, 높이 36px) 아래로 내려 가리지 않게 한다 */
+body.admin-on .card .new-badge{top:46px}
 .card .p-name{font-size:11.5px;line-height:1.5;margin:10px 2px 4px;color:#1a1a1a;font-weight:300;letter-spacing:0;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card .p-meta{display:flex;align-items:center;gap:6px;font-size:9px;color:#9c9c9c;margin:0 2px;flex-wrap:wrap;letter-spacing:.08em;text-transform:uppercase}
