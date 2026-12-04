@@ -1649,7 +1649,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   var searchRunSeq = 0, AC_BATCH = 200;
   function srowHTML(e, noHeart){
     var i = esc(e.i), x = esc(e.x), k = esc(e.k), w = isWished(e.i);
-    return '<button class="srow" data-slug="'+x+'" data-id="'+i+'" data-k="'+k+'">'+
+    return '<button class="srow'+(SEL_MODE && SEL[selKey(e.i, e.d)] ? ' sel-on' : '')+'" data-slug="'+x+'" data-id="'+i+'" data-k="'+k+'">'+
       '<span class="st" data-ti="'+i+'" data-tx="'+x+'" data-tk="'+k+'"></span>'+
       '<span class="sbody"><span class="sn">'+esc(e.n)+'</span>'+
       '<span class="smeta"><span class="sc">'+esc(e.d||'')+'</span><span class="sb">'+esc(e.b)+'</span>'+
@@ -1693,6 +1693,10 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     });
   }
   spRes.addEventListener('click', function(e){
+    if(ADMIN && SEL_MODE){
+      var selRow = e.target.closest('.srow');
+      if(selRow){ e.preventDefault(); e.stopPropagation(); selToggleNode(selRow); return; }
+    }
     var h = e.target.closest('.heart');
     if(h){ e.preventDefault(); e.stopPropagation(); toggleWishFor(srowProduct(e.target.closest('.srow'))); return; }
     var row = e.target.closest('.srow'); if(!row) return;
@@ -2205,6 +2209,10 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       if(!todayBound){
         todayBound = true;
         el('todayGrid').addEventListener('click', function(e){
+          if(ADMIN && SEL_MODE){
+            var selTd = e.target.closest('.card');
+            if(selTd){ e.preventDefault(); e.stopPropagation(); selToggleNode(selTd); return; }
+          }
           var mbtn = e.target.closest('.adm-move');
           if(mbtn && ADMIN){
             e.preventDefault(); e.stopPropagation();
@@ -2704,7 +2712,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     if(p.z) bits.push('<span>'+esc(p.z)+'</span>');
     if(p.d) bits.push('<span class="p-no">No.'+esc(p.d)+'</span>');
     meta = bits.join('<span class="dot"></span>');
-    return '<button class="card" data-id="'+esc(p.i)+'" style="animation-delay:'+Math.min(i*12,180)+'ms">'+
+    return '<button class="card'+(SEL_MODE && SEL[selKey(p.i, p.d)] ? ' sel-on' : '')+'" data-id="'+esc(p.i)+'" style="animation-delay:'+Math.min(i*12,180)+'ms">'+
       '<div class="thumb">'+
         '<img '+imgLoadAttrs(i)+' decoding="async" alt="'+esc(p.n)+'" src="'+esc(thumb(p.m[0]))+'" onload="this.classList.add(\'loaded\')" onerror="retryImg(this)">'+
         (isNewProduct(p) ? '<span class="new-badge">NEW</span>' : '')+
@@ -2755,6 +2763,11 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   }
 
   grid.addEventListener('click', function(e){
+    /* 선택 삭제 모드(2026-12-04): 카드를 누르면 상세로 가지 않고 선택/해제한다 */
+    if(ADMIN && SEL_MODE){
+      var selNode = e.target.closest('.card, .srow');
+      if(selNode){ e.preventDefault(); e.stopPropagation(); selToggleNode(selNode); return; }
+    }
     if(e.target.closest('[data-more]')){ loadSearchMore(); return; }
     var mbtn = e.target.closest('.adm-move');
     if(mbtn && ADMIN){
@@ -4270,6 +4283,24 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       '#stBox .sb-rf{background:#f0c419;color:#151515}'+
       '#stBox .sb-cl{background:#f1f1f1;color:#333}';
     document.head.appendChild(st);
+    /* ---------------- 선택 삭제(다중 선택) 스타일·하단 바 (2026-12-04 지은님 요청 #15727) ---------------- */
+    var stSel = document.createElement('style');
+    stSel.textContent = 'body.admin-selmode .card .adm-del,body.admin-selmode .card .adm-move,body.admin-selmode .card .adm-edit,body.admin-selmode .card .heart,body.admin-selmode .srow .heart{display:none}body.admin-selmode .fab{display:none}body.admin-selmode .card .thumb::after{content:"";position:absolute;top:6px;right:6px;z-index:3;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.92);border:1.5px solid rgba(0,0,0,.22);box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.18)}body.admin-selmode .card.sel-on .thumb{box-shadow:inset 0 0 0 3px #c0392b}body.admin-selmode .card.sel-on .thumb::after{content:"✓";background:#c0392b;border-color:#c0392b;color:#fff;font:700 15px/23px system-ui,sans-serif;text-align:center}body.admin-selmode .card.sel-on .p-name{color:#c0392b}body.admin-selmode .srow::after{content:"";flex:none;width:22px;height:22px;margin-left:6px;border-radius:50%;background:#fff;border:1.5px solid #cfcfcf;box-sizing:border-box}body.admin-selmode .srow.sel-on{background:#fff4f1;box-shadow:inset 3px 0 0 #c0392b}body.admin-selmode .srow.sel-on::after{content:"✓";background:#c0392b;border-color:#c0392b;color:#fff;font:700 13px/19px system-ui,sans-serif;text-align:center}#adminBar button.on{background:#c0392b;color:#fff;font-weight:700}#admSelBar{position:fixed;left:50%;transform:translateX(-50%);width:calc(100% - 16px);max-width:560px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:9998;display:none;align-items:center;gap:8px;padding:9px 10px;background:rgba(21,21,21,.97);color:#fff;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45);font:12px/1.3 system-ui,sans-serif;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}body.admin-selmode #admSelBar{display:flex}#admSelBar .sb-n{flex:none;font-weight:700;white-space:nowrap;letter-spacing:.02em}#admSelBar .sb-n b{color:#ff8f7e;font-size:14px}#admSelBar button{border:0;border-radius:6px;padding:9px 11px;font-size:11.5px;font-weight:700;white-space:nowrap;touch-action:manipulation}#admSelBar .sb-clear{background:#3a3a3a;color:#eee;font-weight:500}#admSelBar .sb-go{background:#c0392b;color:#fff;margin-left:auto}#admSelBar .sb-go:active{background:#9c2a1e}#admSelBar .sb-go[disabled]{opacity:.42}';
+    document.head.appendChild(stSel);
+    var selBar = document.createElement('div');
+    selBar.id = 'admSelBar';
+    selBar.setAttribute('role', 'region');
+    selBar.setAttribute('aria-label', '선택한 상품 일괄 삭제');
+    selBar.innerHTML = '<span class="sb-n"><b id="selCount">0</b>개 선택</span>' +
+      '<button type="button" class="sb-clear" id="selClearBtn">전체 해제</button>' +
+      '<button type="button" class="sb-go" id="selDelBtn" disabled>0개 일괄 삭제</button>';
+    document.body.appendChild(selBar);
+    selBar.querySelector('#selClearBtn').addEventListener('click', function(e){
+      e.preventDefault(); e.stopPropagation(); selClear();
+    });
+    selBar.querySelector('#selDelBtn').addEventListener('click', function(e){
+      e.preventDefault(); e.stopPropagation(); selDelete();
+    });
     adminBar = document.createElement('div');
     adminBar.id = 'adminBar';
     adminBar.setAttribute('role','region');
@@ -4294,6 +4325,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
         '<textarea id="admBulk" rows="2" placeholder="상품번호 여러 개 (줄바꿈·쉼표) 예: 500767, 500766" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>'+
         '<div class="ab-bulk-btns">'+
           '<button id="admBulkPrev" type="button" class="ghost">일괄 삭제 미리보기</button>'+
+          '<button id="admSelToggle" type="button" class="ghost" aria-pressed="false">☑ 선택 삭제</button>'+
           '<button id="admDelList" type="button" class="ghost">삭제 목록 / 복구</button>'+
         '</div>'+
       '</div>'+
@@ -4335,6 +4367,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     /* 일괄 삭제(미리보기 → 확인 → 한 커밋) · 삭제 목록/복구 (2026-12-02 개선 #5) */
     var bulkPrev = adminBar.querySelector('#admBulkPrev');
     if(bulkPrev) bulkPrev.addEventListener('click', adminBulkPreview);
+    var selT = adminBar.querySelector('#admSelToggle');
+    if(selT) selT.addEventListener('click', selToggleMode);
     var delList = adminBar.querySelector('#admDelList');
     if(delList) delList.addEventListener('click', function(){ dismissKeyboard(); adminDeletedList(); });
     adminMsg('상품의 빨간 [삭제] · 노란 [이동] · 초록 [수정] 버튼과 상품번호 일괄 삭제·삭제 목록/복구를 쓸 수 있습니다. 토큰은 이 브라우저(localStorage)에만 저장됩니다.');
@@ -4730,6 +4764,122 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       return sha;
     }).catch(function(e){ adminFail('복구', e); return null; });
   }
+
+  /* ---------------- 관리자 다중 선택 일괄 삭제 (2026-12-04 지은님 요청 #15727) ----------------
+     [선택 삭제]를 켜면 목록 카드·검색 줄을 누를 때 상세로 가지 않고 선택/해제된다. 화면 아래
+     바에 고른 개수를 보여 주고, [N개 일괄 삭제]는 기존 adminDeleteMany 경로를 그대로 써서
+     deleted.json·청크·검색 색인·meta 를 한 커밋으로 지운다. */
+  var SEL_MODE = false, SEL = {}, SEL_ORDER = [];
+  function selKey(id, d){ return String(id || '').trim() || ('#' + String(d || '').trim()); }
+  function selCount(){ return SEL_ORDER.length; }
+  function selUpdateBar(){
+    var bar = document.getElementById('admSelBar');
+    if(!bar) return;
+    var n = selCount();
+    var c = bar.querySelector('#selCount');
+    if(c) c.textContent = n;
+    var go = bar.querySelector('#selDelBtn');
+    if(go){ go.disabled = !n; go.textContent = n + '개 일괄 삭제'; }
+  }
+  function selClear(){
+    SEL = {}; SEL_ORDER = [];
+    var nodes = document.querySelectorAll('.card.sel-on, .srow.sel-on');
+    for(var i=0;i<nodes.length;i++) nodes[i].classList.remove('sel-on');
+    selUpdateBar();
+  }
+  /* 카드·검색 줄 하나를 선택/해제. 같은 상품이 TODAY 줄과 목록에 함께 있어도 한 번만 센다. */
+  function selToggleNode(node){
+    if(!node) return;
+    var id = String(node.getAttribute('data-id') || '');
+    var p = id ? findLoaded(id) : null;
+    var d = String((p && p.d) || '').trim();
+    if(!d && node.classList.contains('srow')){
+      var sc = node.querySelector('.sc');
+      d = String(sc ? sc.textContent : '').trim();
+    }
+    if(!d && id){
+      var w = wish[wishIdx(id)];
+      if(w && w.d) d = String(w.d);
+    }
+    var key = selKey(id, d);
+    if(!key) return;
+    var on = !SEL[key];
+    if(on){ SEL[key] = { i: id, d: d }; SEL_ORDER.push(key); }
+    else {
+      delete SEL[key];
+      var at = SEL_ORDER.indexOf(key); if(at >= 0) SEL_ORDER.splice(at, 1);
+    }
+    if(id){
+      var nodes = document.querySelectorAll('[data-id="' + id.replace(/["\\]/g, '\\$&') + '"]');
+      for(var n2=0; n2<nodes.length; n2++){
+        var nd = nodes[n2];
+        if(nd.classList.contains('card') || nd.classList.contains('srow')) nd.classList[on ? 'add' : 'remove']('sel-on');
+      }
+    }
+    selUpdateBar();
+  }
+  /* 선택한 상품을 삭제 항목으로 — 목록에 없던 검색 줄은 게시번호로 청크에서 원본(사진 포함)을 찾는다 */
+  function selDeleteItem(c){
+    c = c || {};
+    var p = c.i ? (findLoaded(c.i) || wish[wishIdx(c.i)] || null) : null;
+    var code = String((p && p.d) || c.d || '').trim();
+    if(p && code && p.m && p.m.length) return Promise.resolve({ p: p, d: code, slug: p.x || '', k: (p.k == null ? null : p.k) });
+    if(!code) return Promise.resolve(null);
+    function fallback(){ return p ? { p: p, d: code, slug: p.x || '', k: (p.k == null ? null : p.k) } : null; }
+    return resolveCode(code).then(function(r){
+      if(r) return { p: r.p, d: r.d, slug: r.slug, k: r.k };
+      return fallback();
+    }).catch(function(){ return fallback(); });
+  }
+  function selDelete(){
+    dismissKeyboard();
+    var n = selCount();
+    if(!n){ showToast('선택된 상품이 없습니다'); return; }
+    if(!admToken()){ adminNeedToken(); return; }
+    adminMsg('선택한 ' + n + '건 확인 중…');
+    showToast('선택한 상품을 확인하는 중…');
+    Promise.all(SEL_ORDER.map(function(k){ return SEL[k] ? selDeleteItem(SEL[k]) : null; })).then(function(list){
+      var found = list.filter(Boolean);
+      if(!found.length){
+        adminMsg('선택한 상품을 찾지 못했습니다. 새로고침 후 다시 시도해 주세요.');
+        showToast('상품을 찾지 못했습니다');
+        return;
+      }
+      adminMsg('선택 ' + found.length + '건 · 확인창에서 [삭제]를 누르면 한 커밋으로 지웁니다');
+      adminConfirmBox({
+        title: '선택한 상품 ' + found.length + '건을 삭제할까요?',
+        name: found.slice(0, 3).map(function(x){ return x.p.n || x.d; }).join(' · ') + (found.length > 3 ? ' 외 ' + (found.length - 3) + '건' : ''),
+        detail: '상품번호 ' + found.slice(0, 12).map(function(x){ return x.d; }).join(', ') + (found.length > 12 ? ' 외 ' + (found.length - 12) + '개' : ''),
+        warn: '삭제하면 사이트에서 바로 사라지고 다음 업데이트에도 다시 올라오지 않습니다. 원본은 [삭제 목록]에 보관되어 [복구]할 수 있습니다.',
+        yes: found.length + '건 삭제', cls: 'ac-yes',
+        onOk: function(){
+          adminDeleteMany(found, function(){
+            selClear();
+            adminMsg('선택 삭제 완료 · ' + found.length + '건 (다른 기기·방문자는 새로고침하면 반영됩니다)');
+          });
+        }
+      });
+    }).catch(function(e){ adminFail('선택 삭제', e); });
+  }
+  function selMode(on){
+    SEL_MODE = !!on;
+    document.body.classList[on ? 'add' : 'remove']('admin-selmode');
+    var b = adminBar ? adminBar.querySelector('#admSelToggle') : null;
+    if(b){
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.textContent = on ? '☑ 선택 삭제 끄기' : '☑ 선택 삭제';
+      b.className = on ? 'on' : 'ghost';
+    }
+    if(on){
+      adminMsg('선택 삭제 모드 — 상품 사진을 눌러 여러 개를 고른 뒤 아래 [N개 일괄 삭제]를 누르세요.');
+      showToast('선택 모드 · 상품을 눌러 고르세요');
+    } else {
+      selClear();
+      adminMsg('선택 삭제 모드를 껐습니다.');
+    }
+    selUpdateBar();
+  }
+  function selToggleMode(){ dismissKeyboard(); selMode(!SEL_MODE); }
 
   /* ---------------- 관리자: 상품번호 일괄 삭제(미리보기) · 삭제 목록/복구 (2026-12-02 개선 #5) ---------------- */
   function parseCodes(text){
