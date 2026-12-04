@@ -2857,8 +2857,9 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       saveWish();                                  /* 찜 배지(wishCount) 숫자도 0으로 */
       if(state.mode === 'wish'){
         state.items = [];
-        el('catCount').textContent = '0 items';
         renderWishList();                          /* 목록 → 빈 찜 안내, 상단 찜 바는 숨김 */
+        el('catCount').textContent = '0 items';
+        updateLine();                              /* 정렬 줄의 '2 items' 도 0 items 로 */
       }
       syncHearts();
       showToast('찜한 상품 ' + n + '개를 비웠습니다');
