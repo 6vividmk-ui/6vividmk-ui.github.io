@@ -3060,9 +3060,10 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     /* 2026-12-02 개선 #8: 같은 사진을 상단 갤러리와 하단 DETAIL 스택에 두 번 그리지 않는다.
        갤러리는 앞 GAL_MAX컷(의류는 착샷 3장), DETAIL 은 나머지 컷 — 착샷3장→상세사진 순서와
        확대 보기(라이트박스)는 그대로 둔다. */
-    var galN = Math.min(GAL_MAX, imgs.length);
+    /* 2026-12-04 지은님 고정: 상단 갤러리는 겉표지 1장만, 하단 DETAIL 에는 전체 사진을 다 그린다. */
+    var galN = Math.min(1, imgs.length);
     var galImgs = imgs.slice(0, galN);
-    var stackImgs = imgs.slice(galN);
+    var stackImgs = imgs.slice(0);
 
     var gal = galImgs.map(function(u,i){
       return '<figure><img src="'+esc(i===0?big(u):mid(u))+'" alt="'+esc(p.n)+' '+(i+1)+'" loading="'+(i===0?'eager':'lazy')+'" decoding="async" onerror="retryImg(this)"></figure>';
@@ -3120,7 +3121,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       '</div>'+
       '</div>'+
       (stackImgs.length ?
-      '<div class="d-gallery-head"><h3>DETAIL</h3><span>상품컷 + 모델컷 '+imgs.length+'컷 중 '+stackImgs.length+'컷</span></div>'+
+      '<div class="d-gallery-head"><h3>DETAIL</h3><span>전체 '+imgs.length+'컷</span></div>'+
       '<div class="d-stack">'+stackImgs.map(function(u,i){
          return '<figure><img loading="lazy" decoding="async" alt="'+esc(p.n)+' 상세 '+(galN+i+1)+'" src="'+esc(mid(u))+'" onerror="retryImg(this)">'+
            '<button type="button" class="ds-save" data-save="'+(galN+i)+'" aria-label="이 사진 저장">'+
@@ -3162,7 +3163,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   function bindDetail(p){
     var imgs = p.m || [];
     var track = el('galTrack'), dots = el('gdots'), cnt = el('galCount');
-    var galN = Math.min(GAL_MAX, imgs.length);      /* 상단 갤러리에 그린 컷 수(= DETAIL 은 그 뒤부터) */
+    var galN = Math.min(1, imgs.length);            /* 상단 갤러리는 겉표지 1장(= DETAIL 은 전체 사진) */
     var maxDots = 12;
     if(galN > 1){
       if(galN <= maxDots){
@@ -4120,7 +4121,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       '.adm-del-ic{width:auto;min-width:46px;height:32px;padding:0 10px;background:#c0392b;color:#fff;border:0;border-radius:3px;font:600 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.06em;display:inline-flex;align-items:center;justify-content:center;position:relative;touch-action:manipulation}'+
       '.adm-del-ic:active{background:#9c2a1e}'+
       'body.admin-on .detail{top:var(--adm-h,0px)}'+
-      '#admEdit{position:fixed;inset:0;z-index:10002;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);opacity:0;transition:opacity .18s;padding:16px;box-sizing:border-box}'+
+      '#admEdit{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);opacity:0;transition:opacity .18s;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));box-sizing:border-box}'+
       '#admEdit.on{opacity:1}'+
       '#admEdit .ax-bx{width:100%;max-width:460px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:#fff;color:#111;border-radius:12px;font:13px/1.5 system-ui,sans-serif;transform:translateY(10px) scale(.98);transition:transform .18s;box-shadow:0 18px 48px rgba(0,0,0,.32);overflow:hidden}'+
       '#admEdit.on .ax-bx{transform:none}'+
@@ -4146,7 +4147,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       '#admEdit .ax-ph.lead .ax-ord{background:#1f8a5b}'+
       '#admEdit .ax-empty{padding:14px 0;text-align:center;color:#aaa;font-size:11.5px}'+
       '#admEdit .ax-msg{min-height:16px;padding:0 16px 4px;font-size:11px;color:#c0392b}'+
-      '#admEdit .ax-ft{display:flex;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #eee;background:#fff}'+
+      '#admEdit .ax-ft{display:flex;gap:8px;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));border-top:1px solid #eee;background:#fff;position:relative;z-index:2}'+
       '#admEdit .ax-ft button{flex:1;min-height:46px;border:0;border-radius:8px;font-size:13px;font-weight:600}'+
       '#admEdit .ax-ft button[disabled]{opacity:.55}'+
       '#admEdit .ax-cancel{background:#f1f1f1;color:#333}'+
