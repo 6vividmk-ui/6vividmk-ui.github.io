@@ -1,7 +1,7 @@
 {
-"updated": "2026-12-04T03:57:26Z",
-"total": 29265,
-"latest": 1796352611,
+"updated": "2026-12-04T05:22:59Z",
+"total": 29432,
+"latest": 1796358645,
 "categories": [
 {
 "slug": "c-louis-vuitton",
@@ -16,7 +16,7 @@
 "label": "샤넬",
 "group": "clothes",
 "gl": "의류",
-"count": 1001,
+"count": 1007,
 "chunks": 4
 },
 {
@@ -48,7 +48,7 @@
 "label": "미우미우",
 "group": "clothes",
 "gl": "의류",
-"count": 680,
+"count": 688,
 "chunks": 3
 },
 {
@@ -56,7 +56,7 @@
 "label": "샤넬",
 "group": "bag",
 "gl": "가방",
-"count": 5840,
+"count": 5888,
 "chunks": 20
 },
 {
@@ -96,7 +96,7 @@
 "label": "지갑",
 "group": "etc",
 "gl": "지갑·잡화",
-"count": 1462,
+"count": 1466,
 "chunks": 5
 },
 {
@@ -168,7 +168,7 @@
 "label": "스카프",
 "group": "etc",
 "gl": "지갑·잡화",
-"count": 379,
+"count": 381,
 "chunks": 2
 },
 {
@@ -256,8 +256,8 @@
 "label": "더로우",
 "group": "bag",
 "gl": "가방",
-"count": 292,
-"chunks": 1
+"count": 391,
+"chunks": 2
 },
 {
 "slug": "s-the-row",
@@ -480,9 +480,9 @@
 {
 "key": "bag",
 "label": "가방",
-"count": 13753,
-"chunks": 46,
-"latest": 1796316052,
+"count": 13900,
+"chunks": 47,
+"latest": 1796358645,
 "cats": [
 "chanel",
 "hermes",
@@ -507,9 +507,9 @@
 {
 "key": "clothes",
 "label": "의류",
-"count": 4026,
+"count": 4040,
 "chunks": 14,
-"latest": 1796352611,
+"latest": 1796357961,
 "cats": [
 "c-chanel",
 "c-dior",
@@ -783,9 +783,9 @@
 {
 "key": "etc",
 "label": "지갑·잡화",
-"count": 2525,
+"count": 2531,
 "chunks": 9,
-"latest": 1796316052,
+"latest": 1796356851,
 "cats": [
 "wallet",
 "hat",
@@ -895,7 +895,7 @@
 }
 ],
 "feed": {
-"all": 98,
+"all": 99,
 "chunk": 300
 }
 }
