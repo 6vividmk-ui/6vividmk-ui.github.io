@@ -5493,6 +5493,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       if(feedG >= 0 && groupKey) paths.push('data/n/' + groupKey + '-' + feedG + '.json');
       if(stubPath) paths.push(stubPath);
       paths.push('edited.json');
+      paths.push('data/meta.json');
       return Promise.all(paths.map(function(pp){
         return ghGet(pp).catch(function(){ return null; });
       })).then(function(rs){
@@ -5542,6 +5543,17 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
         var out = JSON.stringify({ updated: rec.at, items: eo.items }, null, 1);
         files.push({ path: 'edited.json', content: out });
         files.push({ path: 'data/edited.json', content: out });
+        var mf = got['data/meta.json'];
+        if(mf && mf.content){
+          try{
+            var mo = JSON.parse(b64d(mf.content));
+            if(mo && typeof mo === 'object'){
+              mo.updated = rec.at;
+              files.push({ path: 'data/meta.json', content: JSON.stringify(mo) });
+              DATA_V = rec.at;
+            }
+          }catch(e){}
+        }
         if(!files.length) throw new Error('바꿀 파일을 찾지 못했습니다(' + (d || pid) + ')');
         return ghCommit(files, 'Data: edit post ' + (d || pid) + ' in ' + p.x + ' (admin)').catch(function(e){
           /* 다른 기기가 먼저 올린 경우(409/422) 최신 트리로 한 번 더 */
