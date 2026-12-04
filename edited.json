@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-04T15:34:59.774Z",
+ "updated": "2026-12-04T15:35:14.520Z",
  "items": {
   "502156": {
    "d": "502156",
@@ -526,6 +526,23 @@
     "https://xcimg.szwego.com/imgHD/e774308b/20261130/cmp_i1796016859939_222_0_6.jpg",
     "https://xcimg.szwego.com/imgHD/e774308b/20261130/cmp_i1796016856903_1545_0_7.jpg",
     "https://xcimg.szwego.com/imgHD/e774308b/20261130/cmp_i1796016856903_4039_0_8.jpg"
+   ]
+  },
+  "502288": {
+   "d": "502288",
+   "i": "55_491",
+   "x": "the-row",
+   "at": "2026-12-04T15:35:14.520Z",
+   "imgs": [
+    "https://xcimg.szwego.com/imgHD/e774308b/20261119/cmp_i1795071348844_4810_0_8.jpg",
+    "https://xcimg.szwego.com/imgHD/e774308b/20261119/cmp_i1795071351890_8685_0_0.jpg",
+    "https://xcimg.szwego.com/imgHD/e774308b/20261119/cmp_i1795071348844_4550_0_1.jpg",
+    "https://xcimg.szwego.com/imgHD/e774308b/20261119/cmp_i1795071351806_5995_0_2.jpg",
+    "https://xcimg.szwego.com/imgHD/e774308b/20261119/cmp_i1795071351874_1387_0_3.jpg",
+    "https://xcimg.szwego.com/imgHD/e774308b/20261119/cmp_i1795071348844_9457_0_4.jpg",
+    "https://xcimg.szwego.com/imgHD/e774308b/20261119/cmp_i1795071348851_386_0_5.jpg",
+    "https://xcimg.szwego.com/imgHD/e774308b/20261119/cmp_i1795071351825_624_0_6.jpg",
+    "https://xcimg.szwego.com/imgHD/e774308b/20261119/cmp_i1795071348844_1090_0_7.jpg"
    ]
   }
  }
