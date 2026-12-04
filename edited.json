@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-04T15:40:54.142Z",
+ "updated": "2026-12-04T16:53:42.788Z",
  "items": {
   "502156": {
    "d": "502156",
@@ -560,6 +560,23 @@
     "https://xcimg.szwego.com/imgHD/e774308b/20261119/cmp_i1795071348851_386_0_5.jpg",
     "https://xcimg.szwego.com/imgHD/e774308b/20261119/cmp_i1795071351825_624_0_6.jpg",
     "https://xcimg.szwego.com/imgHD/e774308b/20261119/cmp_i1795071348844_1090_0_7.jpg"
+   ]
+  },
+  "502341": {
+   "d": "502341",
+   "i": "49_1009",
+   "x": "s-prada",
+   "at": "2026-12-04T16:53:42.788Z",
+   "imgs": [
+    "https://xcimg.szwego.com/imgHD/8578bd92/20261130/cmp_i1796044822305_9263_0_0.jpg",
+    "https://xcimg.szwego.com/imgHD/8578bd92/20261130/cmp_i1796044856051_3538_0_5.jpg",
+    "https://xcimg.szwego.com/imgHD/8578bd92/20261130/cmp_i1796044822298_3277_0_1.jpg",
+    "https://xcimg.szwego.com/imgHD/8578bd92/20261130/cmp_i1796044822305_8871_0_2.jpg",
+    "https://xcimg.szwego.com/imgHD/8578bd92/20261130/cmp_i1796044822310_8965_0_3.jpg",
+    "https://xcimg.szwego.com/imgHD/8578bd92/20261130/cmp_i1796044856051_3834_0_4.jpg",
+    "https://xcimg.szwego.com/imgHD/8578bd92/20261130/cmp_i1796044856038_5875_0_6.jpg",
+    "https://xcimg.szwego.com/imgHD/8578bd92/20261130/cmp_i1796044856046_4787_0_7.jpg",
+    "https://xcimg.szwego.com/imgHD/8578bd92/20261130/cmp_i1796044822313_7043_0_8.jpg"
    ]
   }
  }
