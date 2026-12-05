@@ -124,7 +124,8 @@ a{color:inherit;text-decoration:none}
 .sp-row{display:flex;align-items:center;gap:10px}
 .sp input{flex:1;border:0;border-bottom:1px solid var(--ink);background:none;outline:0;padding:11px 2px;font-size:14px;font-family:inherit;letter-spacing:.02em;border-radius:0}
 .sp input::placeholder{color:#b5b5b5;font-weight:300}
-.sp-close{width:34px;height:34px;display:grid;place-items:center;color:var(--muted);font-size:17px}
+.sp-close{width:44px;height:44px;min-width:44px;display:grid;place-items:center;color:var(--ink);font-size:22px;font-weight:600;line-height:1;background:#f0f0ee;border-radius:50%;position:relative;z-index:3;box-shadow:0 0 0 1px rgba(0,0,0,.04) inset}
+.sp-close:active{background:#e4e4e0}
 .sp-res{max-height:62vh;overflow-y:auto;margin-top:10px}
 .sp-hint{font-size:11px;color:var(--muted);padding:12px 2px}
 
@@ -1162,10 +1163,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   /* 2026-12-03 지은님 고정: 가방은 색상 표기 전면 금지(목록·상세·상품명 모두) —
      데이터에 색상이 남아 있어도 가방 카드에서는 절대 그리지 않는다. */
   function colorText(p){
-    if(!p || p.s === 'bag' || p.c === '가방') return '';
-    if(!p.k) return '';
-    var s = Object.prototype.toString.call(p.k) === '[object Array]' ? p.k.join(' / ') : String(p.k);
-    return s.trim();
+    /* 2026-12-06 지은님 고정: 컬러 표기는 카드·목록·상세 스펙 어디에도 쓰지 않는다(전 상품). */
+    return '';
   }
   var DATA_V = '';
   /* 한 번 실패하면 0.8초 뒤 한 번 더 시도한다(2026-12-03 개선 #3 — 한 번의 실패로 화면이 멈추지 않게) */
@@ -3302,6 +3301,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     var w = isWished(p.i);
     return ''+
     '<div class="d-hdr">'+
+      '<button class="ic" id="dMenu" aria-label="전체 카테고리 열기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>'+
       '<button class="ic" id="dBack" aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 5l-7 7 7 7"/></svg></button>'+
       '<a class="logo" id="dLogo" href="#/" aria-label="홈으로">VIVID</a>'+
       '<div class="hdr-right">'+
@@ -3419,6 +3419,9 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     }, {passive:true});
 
     el('dBack').addEventListener('click', closeDetail);
+    /* 2026-12-06 지은님: 상세 화면에서도 삼선(≡)으로 전체 카테고리 드로어를 연다 */
+    var dmenu = el('dMenu');
+    if(dmenu) dmenu.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); openDrawer(); });
     /* 2026-12-03 개선 #3: 상·하단 이전/다음 버튼 — 상세를 나가지 않고 앞·뒤 상품으로 */
     Array.prototype.forEach.call(detail.querySelectorAll('[data-dnav]'), function(b){
       if(b.hasAttribute('disabled')) return;
@@ -5816,6 +5819,9 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     if(prev && prev.parentNode) prev.parentNode.removeChild(prev);
     var isShoes = (p.s === 'shoes');
     var imgs = (p.m || []).slice();
+    /* 2026-12-06 지은님 고정: 겉표지(카드·상세 상단·OG)는 cv 사진이다. 사진 순서(m)는 원 사이트 순서 그대로.
+       수정창의 [대표] 배지는 손님창 겉표지와 같은 사진에 붙는다(관리자창·손님창 일치). */
+    var cover0 = covOf(p), coverUrl = cover0;
     var orig = { n: String(p.n || ''), title: String(p.title || ''),
                  b: String(p.b || ''), z: String(p.z || ''), x: String(p.x || ''),
                  u: String(p.u || (isShoes ? SHOE_GUIDE : '')),
@@ -5842,7 +5848,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
           '<select id="axCat"></select>'+
           (isShoes ? '<label class="ax-lb" for="axGuide">신발 안내 문구<span class="ax-hint">상세 화면에 그대로 보입니다</span></label>'+
                      '<textarea id="axGuide" rows="3" spellcheck="false">'+esc(orig.u)+'</textarea>' : '')+
-          '<label class="ax-lb">사진 <span id="axImgN">'+imgs.length+'</span>컷<span class="ax-hint">번호를 고르면 그 순서로 이동 · 1번이 대표 · [맨앞] · × 빼기</span></label>'+
+          '<label class="ax-lb">사진 <span id="axImgN">'+imgs.length+'</span>컷<span class="ax-hint">번호는 상세 사진 순서 · [대표]가 겉표지 · [대표로] · × 빼기</span></label>'+
           '<div class="ax-imgs" id="axImgs"></div>'+
         '</div>'+
         '<div class="ax-msg" id="axMsg" role="status" aria-live="polite"></div>'+
@@ -5860,11 +5866,12 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       box.innerHTML = imgs.map(function(u, k){
         var opts = '';
         for(var j=1;j<=imgs.length;j++){ opts += '<option value="'+j+'"'+(j === k+1 ? ' selected' : '')+'>'+j+'</option>'; }
-        return '<div class="ax-ph'+(k === 0 ? ' lead' : '')+'" data-ix="'+k+'">'+
+        var isCover = (u === coverUrl);
+        return '<div class="ax-ph'+(isCover ? ' lead' : '')+'" data-ix="'+k+'">'+
           '<select class="ax-ord" data-act="ord" aria-label="이 사진의 순서">'+opts+'</select>'+
           '<img src="'+esc(thumb(u))+'" alt="사진 '+(k+1)+'" loading="lazy" decoding="async" onerror="retryImg(this)">'+
-          (k === 0 ? '<span class="ax-lead">대표</span>'
-                   : '<button type="button" class="ax-pick" data-act="lead" aria-label="대표사진으로">맨앞</button>')+
+          (isCover ? '<span class="ax-lead">대표</span>'
+                   : '<button type="button" class="ax-pick" data-act="lead" aria-label="겉표지로">대표로</button>')+
           '<button type="button" class="ax-rm" data-act="rm" aria-label="사진 빼기">×</button>'+
         '</div>';
       }).join('');
@@ -5899,7 +5906,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
         if(imgs.length <= 1){ showToast('사진은 최소 1컷이 있어야 합니다'); return; }
         imgs.splice(ix, 1);
       } else if(act === 'lead'){
-        imgs.unshift(imgs.splice(ix, 1)[0]);
+        /* 겉표지만 바꾼다 — 상세 사진 순서(m)는 원 사이트 순서 그대로 둔다 */
+        coverUrl = imgs[ix];
       }
       msg('');
       renderImgs();
@@ -5935,6 +5943,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       if(bv != null && bv !== orig.b) ch.b = bv;
       if(sv != null && sv !== orig.z) ch.z = sv;
       if(imgs.length !== orig.imgs.length || imgs.join('\n') !== orig.imgs.join('\n')){ ch.imgs = imgs.slice(); ch.cv = ''; }
+      else if(coverUrl && coverUrl !== cover0){ ch.cv = coverUrl; }
       /* 품목이 바뀌면 게시글을 그 게시판으로 옮기는 이동 경로까지 함께 실행한다 */
       var catChanged = !!(cv && cv !== orig.x);
       var newCat = null;
@@ -5979,7 +5988,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   function adminEditRun(p, ch, onDone, onFail){
     var d = String(p.d || '').trim(), pid = String(p.i || '');
     var srcKey = (p.s === 'jewelry') ? 'jewelry' : (p.s || 'shoes');
-    var groupKey = (p.s === 'jewelry') ? 'watch' : (p.s || '');
+    var groupKey = (p.s || '');
     var changes = {};
     if(ch.n != null) changes.n = ch.n;
     if(ch.title != null) changes.title = ch.title;
@@ -6000,7 +6009,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       return true;
     }
     var oldCover = covOf(p);
-    var newCover = (changes.m && changes.m[0]) || oldCover;
+    var newCover = changes.cv ? changes.cv : ((changes.m && changes.m[0]) || oldCover);
     var t0 = Date.now();
     adminMsg('저장 중…');
     showToast('저장 중…');
