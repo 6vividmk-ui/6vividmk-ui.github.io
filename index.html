@@ -1414,6 +1414,11 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   function openDrawer(){ el('drawer').classList.add('on'); el('drawerBg').classList.add('on'); }
   function closeDrawer(){ el('drawer').classList.remove('on'); el('drawerBg').classList.remove('on'); }
   el('menuBtn').addEventListener('click', openDrawer);
+  /* 2026-12-06: 상세 화면 상단 삼선(≡) — 위임 방식이라 상세가 다시 그려져도 항상 동작한다 */
+  document.addEventListener('click', function(e){
+    var b = e.target && e.target.closest ? e.target.closest('#dMenu') : null;
+    if(b){ e.preventDefault(); openDrawer(); }
+  });
   el('drawerClose').addEventListener('click', closeDrawer);
   el('drawerBg').addEventListener('click', closeDrawer);
   el('drawerBody').addEventListener('click', function(e){
