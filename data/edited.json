@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-05T16:02:48.257Z",
+ "updated": "2026-12-05T19:13:23.402Z",
  "items": {
   "393436": {
    "d": "393436",
@@ -759,6 +759,24 @@
    "x": "jewelry",
    "at": "2026-12-05T07:15:31.213Z",
    "n": "로에베 이어링"
+  },
+  "502983": {
+   "d": "502983",
+   "i": "21_119",
+   "x": "chanel",
+   "at": "2026-12-05T19:13:23.402Z",
+   "imgs": [
+    "https://xcimg.szwego.com/img/4072b1f8/20261203/i1796282842396_6620_0_1.jpg",
+    "https://xcimg.szwego.com/img/4072b1f8/20261203/i1796282822096_7535_0_7.jpg",
+    "https://xcimg.szwego.com/img/4072b1f8/20261203/i1796282843820_1809_0_3.jpg",
+    "https://xcimg.szwego.com/img/4072b1f8/20261203/i1796282842870_7560_0_4.jpg",
+    "https://xcimg.szwego.com/img/4072b1f8/20261203/i1796282843493_5346_0_5.jpg",
+    "https://xcimg.szwego.com/img/4072b1f8/20261203/i1796282843512_2474_0_6.jpg",
+    "https://xcimg.szwego.com/img/4072b1f8/20261203/i1796282843538_4043_0_7.jpg",
+    "https://xcimg.szwego.com/img/4072b1f8/20261203/i1796282842410_3048_0_8.jpg",
+    "https://xcimg.szwego.com/img/4072b1f8/20261203/i1796282843531_6295_0_9.jpg",
+    "https://xcimg.szwego.com/img/4072b1f8/20261203/i1796282844341_1321_0_10.jpg"
+   ]
   }
  }
 }
