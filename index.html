@@ -241,6 +241,10 @@ body.admin-on .card .new-badge{top:46px}
 .result-line{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:16px 20px 0;font-size:9.5px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
 .result-line b{color:#3d3d3d;font-weight:500;letter-spacing:.14em}
 .rl-r{display:flex;align-items:center;gap:12px;flex:none}
+/* 2026-12-05 개선 #3: 지금 보고 있는 카테고리·브랜드·정렬 화면을 그대로 보내는 링크 복사 */
+.rl-copy{flex:none;padding:3px 7px;border:1px solid var(--line);background:#fff;color:#7a7a7a;font-size:9px;letter-spacing:.02em;line-height:1.5;text-transform:none;white-space:nowrap;border-radius:2px;touch-action:manipulation}
+.rl-copy:active{background:#f4f2ee;color:#222}
+.rl-copy[hidden]{display:none}
 .sortbox{display:flex;align-items:center;gap:9px;flex:none}
 .sortb{font-size:9.5px;letter-spacing:.02em;color:#b4b4b4;padding:3px 0 2px;border-bottom:1px solid transparent;font-weight:300;transition:color .16s,border-color .16s}
 .sortb.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:500}
@@ -356,9 +360,20 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .d-gallery-head{display:flex;align-items:baseline;justify-content:space-between;padding:34px 20px 12px;border-top:1px solid var(--line);margin-top:30px}
 .d-gallery-head h3{font-size:9.5px;letter-spacing:.3em;margin:0;font-family:"Noto Sans KR",sans-serif;font-weight:500;color:#222;text-transform:uppercase}
 .d-gallery-head span{font-size:9.5px;color:#a2a2a2;letter-spacing:.06em}
+/* 2026-12-05 개선 #1: 사진이 로딩되기 전에도 자리를 잡아 스크롤이 튀지 않게 한다(CLS 0).
+   겉표지 사진의 실제 비율(--d-ar)을 DETAIL 모든 컷 상자에 먼저 적용하고 사진은 그 안에 맞춘다.
+   사진 수는 줄이지 않는다 — 상단 겉표지 1장 + 하단 DETAIL 전체 컷 규칙 그대로. */
 .d-stack{display:flex;flex-direction:column;gap:1px;background:#f2f2f2}
-.d-stack figure{position:relative;margin:0;line-height:0}
-.d-stack img{width:100%;height:auto;background:#f5f5f5;cursor:zoom-in}
+.d-stack figure{position:relative;margin:0;line-height:0;aspect-ratio:var(--d-ar,3/4);background:#f5f5f5;overflow:hidden}
+.d-stack img{width:100%;height:100%;object-fit:contain;background:#f5f5f5;cursor:zoom-in}
+.d-stack .ds-num{position:absolute;left:10px;bottom:10px;padding:3px 8px;border-radius:2px;background:rgba(17,17,17,.62);color:#fff;font:500 10px/1.5 system-ui,sans-serif;letter-spacing:.06em;font-variant-numeric:tabular-nums;pointer-events:none}
+/* 다컷(12컷 이상) DETAIL 빠른 이동 바 — 지금 보는 컷 번호와 처음·중간·끝 이동 */
+.d-jump{position:sticky;top:var(--hdr);z-index:4;display:flex;align-items:center;gap:8px;padding:8px 20px;background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line-soft)}
+.d-jump .dj-n{flex:1;min-width:0;font-size:10px;letter-spacing:.08em;color:#8a8a8a;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d-jump .dj-n b{color:#121212;font-size:12px;font-weight:600}
+.d-jump .dj-btns{display:flex;gap:5px;flex:none}
+.d-jump button{min-height:30px;padding:0 10px;border:1px solid var(--line);background:#fff;color:#333;font:500 10px/1 system-ui,sans-serif;letter-spacing:.02em;border-radius:2px;touch-action:manipulation}
+.d-jump button:active{background:#f2f0ec;border-color:#c9c9c9}
 .ds-save{position:absolute;right:10px;bottom:10px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.88);color:#121212;box-shadow:0 1px 6px rgba(0,0,0,.18);cursor:pointer}
 .ds-save svg{width:16px;height:16px;display:block}
 .ds-save:active{background:#fff}
@@ -381,6 +396,7 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
   .d-side{grid-column:2;grid-row:1;min-width:0;align-self:start}
   .d-note{margin-top:28px}
   .d-gallery-head{grid-column:1/-1;margin-top:44px;padding-left:0;padding-right:0}
+  .d-jump{grid-column:1/-1;padding-left:0;padding-right:0}
   .d-stack{grid-column:1/-1}
   .d-stack figure{max-width:900px;margin:0 auto;width:100%}
   .d-stack img{max-width:900px;margin:0 auto}
@@ -744,7 +760,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       <div class="brands sfilters hide" id="searchFilters" aria-label="검색 필터"></div>
       <button type="button" class="cat-hint hide" id="walletHint" aria-label="지갑 상품은 지갑·잡화 탭으로 이동"></button>
     </div>
-    <div class="result-line"><span id="resultText"></span><span class="rl-r"><span class="sortbox" id="sortBox" role="group" aria-label="정렬"><button type="button" class="sortb on" data-sort="new" aria-pressed="true">최신순</button><button type="button" class="sortb" data-sort="old" aria-pressed="false">오래된순</button></span><span id="countText"></span></span></div>
+    <div class="result-line"><span id="resultText"></span><span class="rl-r"><button type="button" class="rl-copy" id="linkCopyBtn" aria-label="지금 보고 있는 화면의 링크 복사">이 화면 링크 복사</button><span class="sortbox" id="sortBox" role="group" aria-label="정렬"><button type="button" class="sortb on" data-sort="new" aria-pressed="true">최신순</button><button type="button" class="sortb" data-sort="old" aria-pressed="false">오래된순</button></span><span id="countText"></span></span></div>
     <section class="recent" id="recentSec" hidden aria-label="최근 본 상품">
       <div class="recent-head">
         <h3>최근 본 상품</h3>
@@ -1338,7 +1354,9 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     /* 카톡 공유 링크(/p/{id}/)로 바로 들어왔으면 뒤쪽 전체 목록을 먼저 받지 않는다.
        상세가 먼저 뜨고, 목록은 상세를 닫을 때(또는 아래 타이머로) 채운다(2026-12-02 개선 #7). */
     var linkEntry = (location.hash || '').indexOf('#/p/') === 0;
-    if(!linkEntry) selectGroup('전체');
+    var viewEntry = linkEntry || (location.hash || '').indexOf('#/g/') === 0 ||
+                    (location.hash || '').indexOf('#/c/') === 0 || (location.hash || '').indexOf('#/b/') === 0;
+    if(!viewEntry) selectGroup('전체');
     openFromHash();
     hashBoot = true;
     if(linkEntry) setTimeout(loadRails, 2600); else loadRails();
@@ -1450,6 +1468,47 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     var h = '#/s/' + encodeURIComponent(q);
     if(location.hash === h) return;
     try{ history.pushState({s:q}, '', h); }catch(e){ location.hash = h; }
+  }
+  /* ---------------- 카테고리·브랜드·정렬 화면 주소 (2026-12-05 개선 #3) ----------------
+     #/g/{대분류} · #/c/{카테고리슬러그} · #/b/{브랜드}[/g/{대분류}] + ?sort=old
+     기존 #/p/{상품}·#/w/{찜 목록}·#/s/{검색} 과 겹치지 않는 형식이다.
+     뒤로가기·새로고침·카톡 링크에서 보던 화면 그대로 돌아온다. */
+  var hashRestoring = false;
+  function sortQuery(){ return state.sort === 'old' ? '?sort=old' : ''; }
+  function catHashURL(){
+    var h = '';
+    if(state.mode === 'brand' && state.brand){
+      h = '#/b/' + encodeURIComponent(state.brand);
+      if(state.group && state.group !== '전체') h += '/g/' + encodeURIComponent(state.group);
+    } else if(state.cat){
+      h = '#/c/' + encodeURIComponent(state.cat);
+    } else if(state.group && state.group !== '전체'){
+      h = '#/g/' + encodeURIComponent(state.group);
+    }
+    return h;
+  }
+  /* 주소를 만들 때 ?admin=1 같은 다른 값은 그대로 두고 sort 만 갈아 끼운다 */
+  function urlWithSortHash(hash){
+    var qs = (location.search || '').replace(/^\?/, '').split('&').filter(function(kv){ return kv && !/^sort=/.test(kv); });
+    if(state.sort === 'old') qs.push('sort=old');
+    var q = qs.length ? ('?' + qs.join('&')) : '';
+    return location.pathname + q + (hash || '');
+  }
+  function viewUrl(){
+    if(state.mode === 'search' && state.q) return location.href;
+    return location.origin + urlWithSortHash(catHashURL());
+  }
+  /* mode: 'push'(기본, 뒤로가기 기록) · 'replace'(현재 기록을 바꿈) */
+  function pushCatHash(mode){
+    if(!META || !hashBoot || hashRestoring) return;
+    if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared') return;
+    var url = urlWithSortHash(catHashURL());
+    var now = location.pathname + location.search + location.hash;
+    if(url === now) return;
+    try{
+      if(mode === 'replace') history.replaceState({v:'view'}, '', url);
+      else history.pushState({v:'view'}, '', url);
+    }catch(e){}
   }
   /* 부팅 중에는 주소의 #/s/를 지우지 않는다 — 첫 화면의 selectGroup('전체')가 먼저 돌면서
      공유·새로고침으로 들어온 검색 주소를 날려 버리면 openFromHash가 읽을 것이 없어진다(2026-12-01 수정) */
@@ -1957,10 +2016,62 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   // 공유된 상품 링크(#/p/<id>)로 들어온 경우 그 상품을 바로 연다
   // 게시번호로 된 링크(#/p/495741 — 중복 후보 보고서의 사진/카드 링크)도 같이 열어 준다
   var hashOpening = false;
+  /* #/g/{대분류} · #/c/{카테고리} · #/b/{브랜드}[/g/{대분류}] 화면을 그대로 복원 (2026-12-05 개선 #3) */
+  function applyCatHash(h){
+    var kind = h.charAt(2);
+    var segs = h.slice(3).split('/');
+    function dec(s){ try{ return decodeURIComponent(s || ''); }catch(e){ return s || ''; } }
+    var label = dec(segs[0]), group = '';
+    for(var i=1;i<segs.length;i++){
+      if(segs[i] === 'g' && segs[i+1] != null){ group = dec(segs[i+1]); break; }
+    }
+    /* 검색 중에 이 주소로 들어오면 검색을 벗어나 목록 화면으로 돌아간다 */
+    if(state.mode === 'search'){
+      clearSearchHash(); clearSearchInput();
+      state.mode = 'feed'; state.q = ''; state.sGroup = null; state.sBrand = null;
+    }
+    var changed = false;
+    hashRestoring = true;
+    try{
+      if(kind === 'c' && label && CATS[label]){
+        var gl = groupLabelOf(CATS[label].group) || '전체';
+        if(!(state.mode === 'cat' && state.cat === label)){ state.group = gl; selectGroup(gl, label); changed = true; }
+      } else if(kind === 'b' && label){
+        var gb = group ? (groupLabelOf(group) || group) : '전체';
+        if(!(state.mode === 'brand' && state.brand === label && state.group === gb)){ state.group = gb; selectBrand(label); renderTabs(); changed = true; }
+      } else if(kind === 'g' && label){
+        var known = (label === '전체');
+        (META.groups || []).forEach(function(x){ if(x.key === label || x.label === label) known = true; });
+        if(label === '전체'){
+          if(state.group !== '전체' || state.cat || state.brand || state.mode !== 'feed'){ selectGroup('전체'); changed = true; }
+        } else if(known){
+          if(state.group !== label || state.cat || state.brand || state.mode !== 'feed'){ selectGroup(label); changed = true; }
+        } else if(state.group !== '전체' || state.cat || state.brand){
+          selectGroup('전체'); changed = true;
+        }
+      } else if(state.group !== '전체' || state.cat || state.brand){
+        selectGroup('전체'); changed = true;
+      }
+      /* 화면이 실제로 바뀐 경우에만 목록으로 스크롤한다 —
+         상세를 닫고 돌아온 경우에는 원래 보던 목록 위치를 그대로 둔다 */
+      if(changed){
+        var c0 = document.getElementById('catalog');
+        if(c0) scrollCatalogIntoView(false);
+      }
+    } finally { hashRestoring = false; }
+  }
   function openFromHash(){
     var h = location.hash || '';
     /* 뒤로가기로 검색 주소를 벗어나면 검색 화면도 같이 정리한다(검색창에 검색어가 남지 않게) */
     if(state.mode === 'search' && (h === '' || h === '#')){ exitSearchToFeed(); return; }
+    /* 주소에 화면이 없으면(첫 화면) 카테고리·브랜드 화면에서 전체 목록으로 돌아간다 */
+    if(h === '' || h === '#'){
+      if(state.mode === 'cat' || state.mode === 'brand' || (state.mode === 'feed' && state.group !== '전체')){
+        hashRestoring = true;
+        try{ selectGroup('전체'); } finally { hashRestoring = false; }
+      }
+      return;
+    }
     /* #/s/검색어 — 링크로 바로 들어오거나 새로고침해도 검색 결과가 그대로 나온다 */
     if(h.indexOf('#/s/') === 0){
       /* #/s/{검색어}[/{대분류키}][/b/{브랜드}] — 복사·공유·새로고침·뒤로가기에 검색+필터가 살아난다 */
@@ -2000,6 +2111,11 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     /* #/w/{상품id,상품id,…} — 찜 목록 공유 링크(2026-12-02 개선 #3) */
     if(h.indexOf('#/w/') === 0){
       openSharedWish(h.slice(4).split(','));
+      return;
+    }
+    /* #/g/{대분류} · #/c/{카테고리} · #/b/{브랜드}[/g/{대분류}] — 카테고리·브랜드 화면 복원 */
+    if(h.indexOf('#/g/') === 0 || h.indexOf('#/c/') === 0 || h.indexOf('#/b/') === 0){
+      applyCatHash(h);
       return;
     }
     if(h.indexOf('#/p/') !== 0 || hashOpening) return;
@@ -2502,6 +2618,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     reset(); updateLine(); loadNext(); loadMoreFill();
     var cat = document.getElementById('catalog');
     if(cat && cat.getBoundingClientRect().top < 0) scrollCatalogIntoView();
+    pushCatHash();   /* 2026-12-05 개선 #3: 브랜드 화면을 주소에 남긴다(#/b/샤넬) */
   }
   function selectGroup(label, cat){
     if(!META) return;
@@ -2523,6 +2640,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     el('catName').textContent = cat && CATS[cat] ? CATS[cat].label : (label === '전체' ? 'ALL ITEMS' : label);
     el('catCount').textContent = ((cat && CATS[cat]) ? CATS[cat].count : groupOf(label).count).toLocaleString('en-US') + ' items';
     reset(); updateLine(); loadNext(); loadMoreFill();
+    pushCatHash();   /* 2026-12-05 개선 #3: 대분류 화면을 주소에 남긴다(#/g/가방) */
   }
   function selectCat(slug){
     clearSearchHash(); clearSearchInput();
@@ -2535,6 +2653,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     el('catName').textContent = slug && CATS[slug] ? CATS[slug].label : (state.group === '전체' ? 'ALL ITEMS' : state.group);
     el('catCount').textContent = ((slug && CATS[slug]) ? CATS[slug].count : groupOf(state.group).count).toLocaleString('en-US') + ' items';
     reset(); updateLine(); loadNext(); loadMoreFill();
+    pushCatHash();   /* 2026-12-05 개선 #3: 카테고리 화면을 주소에 남긴다(#/c/지갑) */
   }
   tabsEl.addEventListener('click', function(e){
     var t = e.target.closest('[data-group]'); if(!t) return;
@@ -2570,6 +2689,14 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     });
   }
   el('logoBtn').addEventListener('click', function(e){ e.preventDefault(); showHome(); });
+  /* 2026-12-05 개선 #3: 지금 보고 있는 카테고리·브랜드·정렬 화면 링크 복사 */
+  var linkCopyBtn = el('linkCopyBtn');
+  if(linkCopyBtn) linkCopyBtn.addEventListener('click', function(){
+    var url = viewUrl();
+    copyText(url, function(ok){
+      showToast(ok ? '이 화면 링크를 복사했어요 · 카톡에 붙이면 그대로 열립니다' : '링크를 복사하지 못했어요');
+    });
+  });
 
   function reset(){
     state.items = []; state.page = 0; state.busy = false; state.done = false;
@@ -2577,6 +2704,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   }
   function updateLine(){ updateLineRaw(); renderWishBar(); renderRecent(); syncDocTitle(); }
   function updateLineRaw(){
+    if(linkCopyBtn) linkCopyBtn.hidden = (state.mode === 'wish' || state.mode === 'shared');
     if(state.mode === 'search'){
       var ft = [];
       if(state.sGroup) ft.push(groupLabelOf(state.sGroup) || state.sGroup);
@@ -2619,6 +2747,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     if(s !== 'old' && s !== 'new') return;
     if(state.sort === s){ renderSort(); return; }
     state.sort = s; renderSort();
+    /* 2026-12-05 개선 #3: 정렬도 주소에 남긴다(?sort=old) — 새로고침·링크에서 그대로 */
+    pushCatHash('replace');
     if(state.mode === 'search'){ drawSearchResults(); return; }
     if(state.mode === 'wish'){ showWish(); return; }
     if(state.mode === 'shared'){
@@ -2635,6 +2765,23 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       setSort(b.getAttribute('data-sort'));
     });
   }
+  /* 2026-12-05 개선 #3: 주소의 ?sort=old 로 정렬 상태를 복원한다(새로고침·링크·뒤로가기) */
+  function sortFromURL(){
+    var m = /[?&]sort=(old|new)(?:&|$)/.exec(location.search || '');
+    var s = (m && m[1]) ? m[1] : 'new';
+    if(s === state.sort) return;
+    state.sort = s; renderSort();
+    if(!META) return;
+    if(state.mode === 'search'){ drawSearchResults(); return; }
+    if(state.mode === 'wish'){ showWish(); return; }
+    if(state.mode === 'shared'){
+      state.items = state.items.slice().reverse();
+      grid.innerHTML = state.items.map(function(p,i){ return cardHTML(p, i); }).join('');
+      updateLine(); return;
+    }
+    reset(); updateLine(); loadNext(); loadMoreFill();
+  }
+  (function(){ sortFromURL(); renderSort(); })();
 
   /* 정렬: 최신순(new)은 앞 페이지부터, 오래된순(old)은 끝 페이지부터 되짚으며 각 페이지 배열도 뒤집는다 */
   function chunkCount(){
@@ -2929,6 +3076,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     el('catName').textContent = 'ALL ITEMS';
     el('catCount').textContent = META.total.toLocaleString('en-US') + ' items';
     reset(); updateLine(); loadNext();
+    pushCatHash('replace');   /* 첫 화면 = 주소에서 카테고리 해시를 뺀다 */
     window.scrollTo({top:0, behavior:'smooth'});
   }
   el('heroCta').addEventListener('click', function(e){
@@ -3063,6 +3211,69 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     }
   }
 
+  /* ---------------- 2026-12-05 개선 #1: 다컷 상세 — 자리 확보 · 컷 번호 · 빠른 이동 ----------------
+     · dAR(): 겉표지 사진이 로드되면 그 실제 비율을 DETAIL 상자(--d-ar)에 적용한다. 사진마다
+       같은 비율인 경우가 거의 전부라, 수백 컷도 로딩 전에 높이가 잡혀 스크롤이 튀지 않는다.
+     · dJumpHTML(): 12컷 이상 상품에 처음·중간·끝 이동 버튼과 현재 컷 번호를 붙인다. */
+  window.dAR = function(img){
+    try{
+      if(!img || !img.naturalWidth || !img.naturalHeight) return;
+      var ar = img.naturalWidth / img.naturalHeight;
+      if(!(ar > 0.2 && ar < 5)) return;
+      /* 상단 겉표지에서만 DETAIL 비율을 정한다 — 스택 사진마다 바꾸면 그 자체가 레이아웃 시프트가 된다 */
+      if(img.closest && img.closest('.gal') && detail){
+        var st = detail.querySelector('.d-stack');
+        if(st) st.style.setProperty('--d-ar', String(Math.round(ar * 1000) / 1000));
+        dJumpPaint();
+      }
+    }catch(e){}
+  };
+  function dJumpHTML(n, bottom){
+    if(!(n >= 12)) return '';
+    var mid = Math.ceil(n / 2);
+    return '<div class="d-jump'+(bottom ? ' bot' : '')+'" data-jumpbar="'+(bottom ? 'bot' : 'top')+'">'+
+      '<span class="dj-n"><b class="dj-now">1</b> / '+n+'컷</span>'+
+      '<span class="dj-btns">'+
+        '<button type="button" data-jump="1">처음</button>'+
+        '<button type="button" data-jump="'+mid+'">중간</button>'+
+        '<button type="button" data-jump="'+n+'">끝</button>'+
+      '</span></div>';
+  }
+  function dJumpTo(n){
+    if(!detail || detail.hidden) return;
+    n = parseInt(n, 10) || 1;
+    var fig = detail.querySelector('.d-stack figure[data-cut="'+n+'"]');
+    if(!fig) return;
+    var top = detail.scrollTop + fig.getBoundingClientRect().top - detail.getBoundingClientRect().top - 58;
+    if(top < 0) top = 0;
+    try{ detail.scrollTo({top: top, behavior: 'auto'}); }catch(e){ detail.scrollTop = top; }
+    dJumpPaint();
+  }
+  var dJumpRaf = false;
+  function dJumpTick(){
+    if(dJumpRaf) return;
+    dJumpRaf = true;
+    requestAnimationFrame(function(){ dJumpRaf = false; dJumpPaint(); });
+  }
+  function dJumpPaint(){
+    if(!detail || detail.hidden) return;
+    var bars = detail.querySelectorAll('.d-jump');
+    if(!bars.length) return;
+    var stack = detail.querySelector('.d-stack');
+    if(!stack) return;
+    var n = stack.children.length;
+    if(!n) return;
+    var sr = stack.getBoundingClientRect(), dr = detail.getBoundingClientRect();
+    var h = (sr.height / n) || 1;
+    var at = Math.floor((dr.top + 120 - sr.top) / h);
+    if(at < 0) at = 0; if(at > n - 1) at = n - 1;
+    var now = String(at + 1);
+    for(var i=0;i<bars.length;i++){
+      var b = bars[i].querySelector('.dj-now');
+      if(b && b.textContent !== now) b.textContent = now;
+    }
+  }
+
   function detailHTML(p){
     var imgs = p.m || [];
     var specs = [];
@@ -3086,7 +3297,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     var stackImgs = imgs.slice(0);
 
     var gal = galImgs.map(function(u,i){
-      return '<figure><img src="'+esc(i===0?big(u):mid(u))+'" alt="'+esc(p.n)+' '+(i+1)+'" loading="'+(i===0?'eager':'lazy')+'" decoding="async" onerror="retryImg(this)"></figure>';
+      return '<figure><img src="'+esc(i===0?big(u):mid(u))+'" alt="'+esc(p.n)+' '+(i+1)+'" loading="'+(i===0?'eager':'lazy')+'" decoding="async" onload="dAR(this)" onerror="retryImg(this)"></figure>';
     }).join('');
     var w = isWished(p.i);
     return ''+
@@ -3142,12 +3353,15 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       '</div>'+
       (stackImgs.length ?
       '<div class="d-gallery-head"><h3>DETAIL</h3><span>전체 '+imgs.length+'컷</span></div>'+
+      dJumpHTML(imgs.length, false)+
       '<div class="d-stack">'+stackImgs.map(function(u,i){
-         return '<figure><img loading="lazy" decoding="async" alt="'+esc(p.n)+' 상세 '+(i+1)+'" src="'+esc(mid(u))+'" onerror="retryImg(this)">'+
+         return '<figure data-cut="'+(i+1)+'"><img loading="lazy" decoding="async" alt="'+esc(p.n)+' 상세 '+(i+1)+'" src="'+esc(mid(u))+'" onload="dAR(this)" onerror="retryImg(this)">'+
+           '<span class="ds-num">'+(i+1)+' / '+imgs.length+'</span>'+
            '<button type="button" class="ds-save" data-save="'+(i)+'" aria-label="이 사진 저장">'+
            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v11"/><path d="M8 11.5l4 4 4-4"/><path d="M5 19h14"/></svg></button>'+
            '</figure>';
-      }).join('')+'</div>' : '')+
+      }).join('')+'</div>'+
+      dJumpHTML(imgs.length, true) : '')+
       '<div class="d-rel" id="relWrap" hidden>'+
         '<div class="d-rel-head"><h3>같은 브랜드 · 카테고리</h3><span id="relNote"></span></div>'+
         '<div class="d-rel-grid" id="relGrid"></div>'+
@@ -3210,6 +3424,11 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       if(b.hasAttribute('disabled')) return;
       b.addEventListener('click', function(){ detailStep(b.getAttribute('data-dnav')); });
     });
+    /* 2026-12-05 개선 #1: 다컷 DETAIL 처음·중간·끝 빠른 이동 */
+    Array.prototype.forEach.call(detail.querySelectorAll('[data-jump]'), function(b){
+      b.addEventListener('click', function(e){ e.preventDefault(); dJumpTo(b.getAttribute('data-jump')); });
+    });
+    dJumpPaint();
     /* 상단 VIVID 로고 = 홈(전체 목록 첫 화면). 상세를 닫고 검색·필터를 초기화한 뒤 맨 위로 (2026-12-01 지은님) */
     var dlogo = el('dLogo');
     if(dlogo) dlogo.addEventListener('click', function(e){ e.preventDefault(); detailGoHome(); });
@@ -3437,7 +3656,11 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   window.addEventListener('popstate', function(){
     if(lbIsOpen()){ lbClose(false); return; }
     if(!detail.hidden){ pushedId = null; hideDetail(); }
+    /* ?sort= 는 해시가 아니라 hashchange 로 오지 않는다 — 뒤로가기에서 정렬도 맞춘다 */
+    sortFromURL();
   });
+  /* 2026-12-05 개선 #1: 상세 스크롤에 따라 다컷 이동 바의 현재 컷 번호를 갱신 */
+  if(detail) detail.addEventListener('scroll', function(){ dJumpTick(); }, {passive:true});
   document.addEventListener('keydown', function(e){
     if(e.key === 'Escape'){
       if(lbIsOpen()){ lbClose(true); return; }
@@ -3569,6 +3792,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   function lbPaint(){
     if(!lbEl) return;
     if(lbN) lbN.textContent = (lbIdx + 1) + ' / ' + (lbImgs.length || 1);
+    if(lbWinAt !== lbIdx){ lbWinAt = lbIdx; lbWindow(lbIdx); }
     if(lbTrack) lbTrack.classList.toggle('zoom', lbZ > 1.01);
     for(var i = 0; i < lbImgs.length; i++){
       var im = lbImgAt(i); if(!im) continue;
@@ -3616,14 +3840,35 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     lbPaint();
   }
 
+  /* 2026-12-05 개선 #1: 251컷 같은 상품에서도 라이트박스가 수백 장을 한꺼번에 받지 않는다.
+     칸(슬라이드)은 전부 만들되 사진(src)은 지금 보는 컷 앞뒤 LW_R 컷만 붙이고,
+     밖으로 나가면 src를 떼어 메모리·통신을 아킨다. 밀어서 넘기는 동작은 그대로. */
+  var LW_R = 3, lbWinAt = -1;
+  function lbWindow(center){
+    if(!lbTrack || !lbImgs.length) return;
+    var a = Math.max(0, center - LW_R), b = Math.min(lbImgs.length - 1, center + LW_R);
+    var slides = lbTrack.children;
+    for(var i = 0; i < slides.length; i++){
+      var img = slides[i].querySelector('img');
+      if(!img) continue;
+      if(i >= a && i <= b){
+        if(!img.getAttribute('src')) img.setAttribute('src', img.getAttribute('data-src'));
+      } else if(i !== center && img.getAttribute('src')){
+        img.removeAttribute('src');   /* 이미 받은 사진은 브라우저 캐시에서 바로 다시 쓴다 */
+      }
+    }
+  }
   function lbOpen(imgs, idx){
     if(!lbEl || !lbTrack || !imgs || !imgs.length) return;
     lbImgs = imgs.slice();
     lbIdx = Math.max(0, Math.min(imgs.length - 1, idx || 0));
     lbZ = 1; lbTx = 0; lbTy = 0; lbTapAt = 0; lbPanning = false;
+    lbWinAt = -1;
     lbTrack.innerHTML = lbImgs.map(function(u, i){
-      return '<div class="lb-slide"><img draggable="false" ' + (i <= 1 ? '' : 'loading="lazy" ') + 'decoding="async" alt="상품 사진 ' + (i + 1) + '" src="' + esc(big(u)) + '" onerror="retryImg(this)"></div>';
+      return '<div class="lb-slide"><img draggable="false" decoding="async" alt="상품 사진 ' + (i + 1) + '" data-src="' + esc(big(u)) + '" onerror="retryImg(this)"></div>';
     }).join('');
+    lbWindow(lbIdx);
+    lbWinAt = lbIdx;
     lbEl.hidden = false;
     requestAnimationFrame(function(){
       lbEl.classList.add('on');
@@ -3641,7 +3886,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     lbPushed = false;
     lbEl.classList.remove('on');
     lbEl.hidden = true;
-    lbImgs = []; lbIdx = 0; lbZ = 1; lbTx = 0; lbTy = 0;
+    lbImgs = []; lbIdx = 0; lbZ = 1; lbTx = 0; lbTy = 0; lbWinAt = -1;
     if(lbTrack){ lbTrack.innerHTML = ''; lbTrack.classList.remove('zoom'); }
   }
 
@@ -4155,9 +4400,9 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       '#admEdit .ax-scroll{overflow:auto;-webkit-overflow-scrolling:touch;padding:0 16px 14px;flex:1 1 auto;min-height:0}'+
       '#admEdit .ax-lb{display:block;font-size:10px;letter-spacing:.12em;color:#8a8a8a;margin:14px 0 5px;font-weight:600}'+
       '#admEdit .ax-hint{font-size:10px;color:#b0b0b0;letter-spacing:0;font-weight:400;margin-left:4px}'+
-      '#admEdit input[type=text],#admEdit textarea{width:100%;box-sizing:border-box;padding:10px 11px;border:1px solid #e2e2e2;border-radius:8px;background:#fafafa;color:#111;font:13px/1.45 system-ui,sans-serif}'+
+      '#admEdit input[type=text],#admEdit textarea,#admEdit select{width:100%;box-sizing:border-box;padding:10px 11px;border:1px solid #e2e2e2;border-radius:8px;background:#fafafa;color:#111;font:13px/1.45 system-ui,sans-serif}'+
       '#admEdit textarea{resize:vertical;min-height:62px}'+
-      '#admEdit input[type=text]:focus,#admEdit textarea:focus{outline:none;border-color:#1f8a5b;background:#fff}'+
+      '#admEdit input[type=text]:focus,#admEdit textarea:focus,#admEdit select:focus{outline:none;border-color:#1f8a5b;background:#fff}'+
       '#admEdit .ax-imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}'+
       '#admEdit .ax-ph{position:relative;aspect-ratio:1/1;border-radius:8px;overflow:hidden;background:#f2f2f2}'+
       '#admEdit .ax-ph img{width:100%;height:100%;object-fit:cover;display:block}'+
@@ -4207,6 +4452,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       '#admBulkBox .bk-ft{display:flex;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #eee;background:#fff}'+
       '#admBulkBox .bk-ft button{flex:1;min-height:46px;border:0;border-radius:8px;font-size:13px;font-weight:600}'+
       '#admBulkBox .bk-no{background:#f1f1f1;color:#333}'+
+      '#admBulkBox .bk-ft .bk-move{background:#f0c419;color:#151515;font-size:13px}'+
       '#admBulkBox .bk-ft .bk-yes{background:#c0392b;color:#fff;font-size:13px}'+
       '#admBulkBox .bk-ft .bk-yes[disabled]{opacity:.5}'+
       '#adminBar .ab-t{flex:1 1 auto;font-size:10px;letter-spacing:.12em;color:#f0c419}'+
@@ -4295,18 +4541,22 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     document.head.appendChild(st);
     /* ---------------- 선택 삭제(다중 선택) 스타일·하단 바 (2026-12-04 지은님 요청 #15727) ---------------- */
     var stSel = document.createElement('style');
-    stSel.textContent = 'body.admin-selmode .card .adm-del,body.admin-selmode .card .adm-move,body.admin-selmode .card .adm-edit,body.admin-selmode .card .heart,body.admin-selmode .srow .heart{display:none}body.admin-selmode .fab{display:none}body.admin-selmode .card .thumb::after{content:"";position:absolute;top:6px;right:6px;z-index:3;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.92);border:1.5px solid rgba(0,0,0,.22);box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.18)}body.admin-selmode .card.sel-on .thumb{box-shadow:inset 0 0 0 3px #c0392b}body.admin-selmode .card.sel-on .thumb::after{content:"✓";background:#c0392b;border-color:#c0392b;color:#fff;font:700 15px/23px system-ui,sans-serif;text-align:center}body.admin-selmode .card.sel-on .p-name{color:#c0392b}body.admin-selmode .srow::after{content:"";flex:none;width:22px;height:22px;margin-left:6px;border-radius:50%;background:#fff;border:1.5px solid #cfcfcf;box-sizing:border-box}body.admin-selmode .srow.sel-on{background:#fff4f1;box-shadow:inset 3px 0 0 #c0392b}body.admin-selmode .srow.sel-on::after{content:"✓";background:#c0392b;border-color:#c0392b;color:#fff;font:700 13px/19px system-ui,sans-serif;text-align:center}#adminBar button.on{background:#c0392b;color:#fff;font-weight:700}#admSelBar{position:fixed;left:50%;transform:translateX(-50%);width:calc(100% - 16px);max-width:560px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:9998;display:none;align-items:center;gap:8px;padding:9px 10px;background:rgba(21,21,21,.97);color:#fff;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45);font:12px/1.3 system-ui,sans-serif;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}body.admin-selmode #admSelBar{display:flex}#admSelBar .sb-n{flex:none;font-weight:700;white-space:nowrap;letter-spacing:.02em}#admSelBar .sb-n b{color:#ff8f7e;font-size:14px}#admSelBar button{border:0;border-radius:6px;padding:9px 11px;font-size:11.5px;font-weight:700;white-space:nowrap;touch-action:manipulation}#admSelBar .sb-clear{background:#3a3a3a;color:#eee;font-weight:500}#admSelBar .sb-go{background:#c0392b;color:#fff;margin-left:auto}#admSelBar .sb-go:active{background:#9c2a1e}#admSelBar .sb-go[disabled]{opacity:.42}';
+    stSel.textContent = 'body.admin-selmode .card .adm-del,body.admin-selmode .card .adm-move,body.admin-selmode .card .adm-edit,body.admin-selmode .card .heart,body.admin-selmode .srow .heart{display:none}body.admin-selmode .fab{display:none}body.admin-selmode .card .thumb::after{content:"";position:absolute;top:6px;right:6px;z-index:3;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.92);border:1.5px solid rgba(0,0,0,.22);box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.18)}body.admin-selmode .card.sel-on .thumb{box-shadow:inset 0 0 0 3px #c0392b}body.admin-selmode .card.sel-on .thumb::after{content:"✓";background:#c0392b;border-color:#c0392b;color:#fff;font:700 15px/23px system-ui,sans-serif;text-align:center}body.admin-selmode .card.sel-on .p-name{color:#c0392b}body.admin-selmode .srow::after{content:"";flex:none;width:22px;height:22px;margin-left:6px;border-radius:50%;background:#fff;border:1.5px solid #cfcfcf;box-sizing:border-box}body.admin-selmode .srow.sel-on{background:#fff4f1;box-shadow:inset 3px 0 0 #c0392b}body.admin-selmode .srow.sel-on::after{content:"✓";background:#c0392b;border-color:#c0392b;color:#fff;font:700 13px/19px system-ui,sans-serif;text-align:center}#adminBar button.on{background:#c0392b;color:#fff;font-weight:700}#admSelBar{position:fixed;left:50%;transform:translateX(-50%);width:calc(100% - 16px);max-width:560px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:9998;display:none;align-items:center;gap:5px;padding:7px 8px;background:rgba(21,21,21,.97);color:#fff;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45);font:12px/1.3 system-ui,sans-serif;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}body.admin-selmode #admSelBar{display:flex}#admSelBar .sb-n{flex:none;font-weight:700;white-space:nowrap;letter-spacing:.02em}#admSelBar .sb-n b{color:#ff8f7e;font-size:14px}#admSelBar button{border:0;border-radius:6px;padding:7px 8px;font-size:10.5px;font-weight:700;white-space:nowrap;touch-action:manipulation}#admSelBar .sb-clear{background:#3a3a3a;color:#eee;font-weight:500}#admSelBar .sb-move{background:#f0c419;color:#151515}#admSelBar .sb-move:active{background:#d8ae10}#admSelBar .sb-move[disabled]{opacity:.42}#admSelBar .sb-go{background:#c0392b;color:#fff;margin-left:auto}#admSelBar .sb-go:active{background:#9c2a1e}#admSelBar .sb-go[disabled]{opacity:.42}';
     document.head.appendChild(stSel);
     var selBar = document.createElement('div');
     selBar.id = 'admSelBar';
     selBar.setAttribute('role', 'region');
-    selBar.setAttribute('aria-label', '선택한 상품 일괄 삭제');
+    selBar.setAttribute('aria-label', '선택한 상품 일괄 삭제·이동');
     selBar.innerHTML = '<span class="sb-n"><b id="selCount">0</b>개 선택</span>' +
       '<button type="button" class="sb-clear" id="selClearBtn">전체 해제</button>' +
+      '<button type="button" class="sb-move" id="selMoveBtn" disabled>0개 일괄 이동</button>' +
       '<button type="button" class="sb-go" id="selDelBtn" disabled>0개 일괄 삭제</button>';
     document.body.appendChild(selBar);
     selBar.querySelector('#selClearBtn').addEventListener('click', function(e){
       e.preventDefault(); e.stopPropagation(); selClear();
+    });
+    selBar.querySelector('#selMoveBtn').addEventListener('click', function(e){
+      e.preventDefault(); e.stopPropagation(); selMove();
     });
     selBar.querySelector('#selDelBtn').addEventListener('click', function(e){
       e.preventDefault(); e.stopPropagation(); selDelete();
@@ -4334,7 +4584,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       '<div class="ab-row ab-bulk">'+
         '<textarea id="admBulk" rows="2" placeholder="상품번호 여러 개 (줄바꿈·쉼표) 예: 500767, 500766" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>'+
         '<div class="ab-bulk-btns">'+
-          '<button id="admBulkPrev" type="button" class="ghost">일괄 삭제 미리보기</button>'+
+          '<button id="admBulkPrev" type="button" class="ghost">일괄 삭제·이동 미리보기</button>'+
           '<button id="admSelToggle" type="button" class="ghost" aria-pressed="false">☑ 선택 삭제</button>'+
           '<button id="admDelList" type="button" class="ghost">삭제 목록 / 복구</button>'+
         '</div>'+
@@ -4415,7 +4665,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
         return r.json();
       });
   }
-  function hideCard(id, msg){
+  function hideCard(id, msg, silent){
     var esc2 = (window.CSS && CSS.escape) ? CSS.escape(id) : String(id).replace(/"/g, '');
     var nodes = document.querySelectorAll('.card[data-id="' + esc2 + '"], .srow[data-id="' + esc2 + '"]');
     for(var i=0;i<nodes.length;i++){ if(nodes[i].parentNode) nodes[i].parentNode.removeChild(nodes[i]); }
@@ -4424,7 +4674,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       state.items = state.items.filter(function(p){ return p.i !== id; });
       ct.textContent = state.items.length + ' items';
     }
-    showToast(msg || '게시글을 삭제했습니다');
+    if(!silent) showToast(msg || '게시글을 삭제했습니다');
   }
   /* 토큰이 없을 때: 빨간 버튼을 누르면 관리자 바 입력칸으로 포커스 + 안내 */
   function adminNeedToken(){
@@ -4808,6 +5058,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     if(c) c.textContent = n;
     var go = bar.querySelector('#selDelBtn');
     if(go){ go.disabled = !n; go.textContent = n + '개 일괄 삭제'; }
+    var mv = bar.querySelector('#selMoveBtn');
+    if(mv){ mv.disabled = !n; mv.textContent = n + '개 일괄 이동'; }
   }
   function selClear(){
     SEL = {}; SEL_ORDER = [];
@@ -4899,7 +5151,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       b.className = on ? 'on' : 'ghost';
     }
     if(on){
-      adminMsg('선택 삭제 모드 — 상품 사진을 눌러 여러 개를 고른 뒤 아래 [N개 일괄 삭제]를 누르세요.');
+      adminMsg('선택 모드 — 상품 사진을 눌러 여러 개를 고른 뒤 아래 [N개 일괄 이동]·[N개 일괄 삭제]를 누르세요.');
       showToast('선택 모드 · 상품을 눌러 고르세요');
     } else {
       selClear();
@@ -4962,14 +5214,16 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     }).join('');
     var dlg = document.createElement('div');
     dlg.id = 'admBulkBox';
-    dlg.innerHTML = '<div class="bk-bx" role="dialog" aria-modal="true" aria-label="일괄 삭제 미리보기">' +
-        '<div class="bk-hd"><div><div class="bk-t">일괄 삭제 미리보기</div>' +
+    dlg.innerHTML = '<div class="bk-bx" role="dialog" aria-modal="true" aria-label="일괄 삭제·이동 미리보기">' +
+        '<div class="bk-hd"><div><div class="bk-t">일괄 삭제·이동 미리보기</div>' +
           '<div class="bk-sub">찾은 상품 ' + found.length + '건' + (missing.length ? ' · 못 찾은 번호 ' + missing.length + '건' : '') + '</div></div>' +
           '<button type="button" class="bk-x" aria-label="닫기">×</button></div>' +
         '<div class="bk-scroll">' + (rows || '<div class="bk-empty">삭제할 상품을 찾지 못했습니다.</div>') +
           (missing.length ? '<div class="bk-miss">못 찾은 번호: ' + esc(missing.join(', ')) + '<br>이미 삭제됐거나 번호가 다를 수 있습니다.</div>' : '') +
         '</div>' +
         '<div class="bk-ft"><button type="button" class="bk-no">취소</button>' +
+          '<button type="button" class="bk-move"' + (found.length ? '' : ' disabled') + '>' +
+            (found.length ? ('찾은 ' + found.length + '건 이동') : '이동') + '</button>' +
           '<button type="button" class="bk-yes"' + (found.length ? '' : ' disabled') + '>' +
             (found.length ? ('찾은 ' + found.length + '건 삭제') : '삭제할 상품 없음') + '</button></div>' +
       '</div>';
@@ -4982,6 +5236,13 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     dlg.addEventListener('click', function(e){ if(e.target === dlg) close(); });
     dlg.querySelector('.bk-x').addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); close(); });
     dlg.querySelector('.bk-no').addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); close(); });
+    var mvBtn = dlg.querySelector('.bk-move');
+    if(mvBtn) mvBtn.addEventListener('click', function(e){
+      e.preventDefault(); e.stopPropagation();
+      if(!found.length) return;
+      close();
+      adminMovePicker(found.map(function(x){ return { p: x.p, d: x.d, slug: x.slug, k: x.k }; }), true);
+    });
     dlg.querySelector('.bk-yes').addEventListener('click', function(e){
       e.preventDefault(); e.stopPropagation();
       if(!found.length) return;
@@ -5092,12 +5353,41 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       showToast('목록을 불러오는 중입니다');
       return;
     }
-    adminMovePicker(p);
+    adminMovePicker([{ p: p, d: p.d, slug: p.x, k: null }], false);
   }
 
-  function adminMovePicker(p){
+  /* 2026-12-05 개선 #2: 선택한 여러 건을 한 게시판으로 차례로 옮긴다(진행률 표시). */
+  function selMove(){
+    dismissKeyboard();
+    var n = selCount();
+    if(!n){ showToast('선택된 상품이 없습니다'); return; }
+    if(!admToken()){ adminNeedToken(); return; }
+    if(!META || !META.categories || !META.categories.length){
+      adminMsg('카테고리 목록을 아직 불러오지 않았습니다. 잠시 후 다시 시도해 주세요.');
+      showToast('목록을 불러오는 중입니다');
+      return;
+    }
+    adminMsg('선택한 ' + n + '건 확인 중…');
+    showToast('선택한 상품을 확인하는 중…');
+    Promise.all(SEL_ORDER.map(function(k){ return SEL[k] ? selDeleteItem(SEL[k]) : null; })).then(function(list){
+      var found = list.filter(Boolean);
+      if(!found.length){
+        adminMsg('선택한 상품을 찾지 못했습니다. 새로고침 후 다시 시도해 주세요.');
+        showToast('상품을 찾지 못했습니다');
+        return;
+      }
+      adminMsg('선택 ' + found.length + '건 · 옮길 게시판을 고르세요');
+      adminMovePicker(found, true);
+    }).catch(function(e){ adminFail('선택 이동', e); });
+  }
+
+  function adminMovePicker(items, bulk){
     var prev = document.getElementById('admMove');
     if(prev && prev.parentNode) prev.parentNode.removeChild(prev);
+    items = (items || []).filter(function(x){ return x && (x.p || x.i); });
+    if(!items.length) return;
+    var first = items[0].p || items[0];
+    var bulk = !!bulk && items.length > 1;
     var cats = (META.categories || []).slice();
     var byGroup = {}, glab = {};
     cats.forEach(function(c){ var g = c.group || 'etc'; (byGroup[g] = byGroup[g] || []).push(c); });
@@ -5109,7 +5399,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     order.forEach(function(gk){
       body += '<div class="am-g">' + esc(glab[gk] || gk) + '</div>';
       byGroup[gk].slice().sort(function(a, b){ return (b.count || 0) - (a.count || 0); }).forEach(function(c){
-        var on = (c.slug === p.x);
+        var on = (!bulk && c.slug === first.x);
         body += '<button type="button" class="am-i' + (on ? ' on' : '') + '" data-slug="' + esc(c.slug) + '"' +
           (on ? ' disabled aria-current="true"' : '') + '>' +
           '<span class="am-lb">' + esc(c.label) + '</span>' +
@@ -5119,11 +5409,16 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
 
     var dlg = document.createElement('div');
     dlg.id = 'admMove';
+    var subLine = bulk
+      ? (esc(first.n || '') + (items.length > 1 ? ' 외 ' + (items.length - 1) + '건' : ''))
+      : (esc(first.n || '') + (first.d ? ' · ' + esc(first.d) : ''));
     dlg.innerHTML = '<div class="am-bx" role="dialog" aria-modal="true" aria-label="게시판 이동">' +
-        '<div class="am-hd"><div><div class="am-t">게시판 이동</div>' +
-          '<div class="am-s">' + esc(p.n || '') + (p.d ? ' · ' + esc(p.d) : '') + '</div></div>' +
+        '<div class="am-hd"><div><div class="am-t">' + (bulk ? ('게시판 일괄 이동 · ' + items.length + '건') : '게시판 이동') + '</div>' +
+          '<div class="am-s">' + subLine + '</div></div>' +
           '<button type="button" class="am-x" aria-label="닫기">×</button></div>' +
-        '<div class="am-cur">현재 게시판 · <b>' + esc(catLabel(p.x, p.c) || '미지정') + '</b></div>' +
+        '<div class="am-cur">' + (bulk
+          ? '선택한 <b>' + items.length + '건</b>을 옮길 게시판을 고르세요. 고른 뒤 확인창에서 한 번 더 확인합니다.'
+          : ('현재 게시판 · <b>' + esc(catLabel(first.x, first.c) || '미지정') + '</b>')) + '</div>' +
         '<div class="am-scroll">' + body + '</div>' +
         '<div class="am-ft"><button type="button" class="am-cancel">취소</button></div>';
     document.body.appendChild(dlg);
@@ -5142,7 +5437,9 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
         var slug = btn.getAttribute('data-slug'), cat = null;
         for(var i=0;i<cats.length;i++){ if(cats[i].slug === slug){ cat = cats[i]; break; } }
         close();
-        if(cat) adminMoveConfirm(p, cat);
+        if(!cat) return;
+        if(bulk) adminMoveBulkConfirm(items, cat);
+        else adminMoveConfirm(first, cat);
       });
     });
     var sc = dlg.querySelector('.am-scroll'), onBtn = dlg.querySelector('.am-i.on');
@@ -5160,13 +5457,102 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     });
   }
 
-  function adminMoveRun(p, cat){
-    /* 게시판 목록은 토큰 없이도 볼 수 있게 두고, 실제 이동 직전에 토큰을 확인한다. */
+  /* 2026-12-05 개선 #2: 선택·상품번호 목록에서 여러 건을 같은 게시판으로 옮길 때의 확인·실행 */
+  function adminMoveBulkConfirm(items, cat){
+    var first = (items[0] && (items[0].p || items[0])) || {};
+    var same = 0;
+    items.forEach(function(x){ var q = x.p || x; if(q && String(q.x || '') === String(cat.slug || '')) same++; });
+    var label = cat.label || cat.slug || '';
+    adminConfirmBox({
+      title: '선택한 ' + items.length + '건을 이 게시판으로 옮길까요?',
+      name: (first.n || '') + (items.length > 1 ? ' 외 ' + (items.length - 1) + '건' : ''),
+      detail: '→ ' + label + (same ? ' · 이미 그 게시판 ' + same + '건은 건너뜁니다' : ''),
+      warn: '한 건씩 차례로 옮기며 진행률을 위 관리자 바에 표시합니다. 중간에 실패한 건은 번호 목록으로 알려 드립니다.',
+      yes: items.length + '건 옮기기', cls: 'ac-go',
+      onOk: function(){ adminMoveBulkRun(items, cat); }
+    });
+  }
+  function adminMoveBulkRun(items, cat){
     if(!admToken()){ adminNeedToken(); return; }
+    var todo = [], skipped = 0;
+    items.forEach(function(x){
+      var q = x.p || x;
+      if(!q) return;
+      if(String(q.x || '') === String(cat.slug || '')){ skipped++; return; }
+      todo.push(x);
+    });
+    if(!todo.length){
+      adminMsg('선택한 ' + items.length + '건이 모두 그 게시판에 있습니다.');
+      showToast('이미 그 게시판입니다');
+      return;
+    }
+    var label = cat.label || cat.slug || '';
+    var okN = 0, fails = [];
+    adminMsg('일괄 이동 시작 · ' + todo.length + '건 → ' + label);
+    showToast('일괄 이동을 시작합니다 · ' + todo.length + '건');
+    var chain = Promise.resolve();
+    todo.forEach(function(x, i){
+      chain = chain.then(function(){
+        var q = x.p || x;
+        adminMsg('일괄 이동 중… ' + (i + 1) + ' / ' + todo.length + ' · ' + (q.n || x.d || ''));
+        return adminMoveRun(q, cat, { quiet: true }).then(function(r){
+          if(r && r.ok){ okN++; hideCard(q.i, '', true); }
+          else fails.push({ d: x.d || q.d || '', n: q.n || '', msg: (r && r.msg) || '' });
+        }).catch(function(e){
+          fails.push({ d: x.d || q.d || '', n: q.n || '', msg: (e && e.message) || String(e) });
+        });
+      });
+    });
+    chain.then(function(){
+      selClear();
+      var base = '일괄 이동 완료 · ' + okN + ' / ' + todo.length + '건 → ' + label;
+      if(skipped) base += ' · 이미 그 게시판 ' + skipped + '건';
+      if(fails.length) base += ' · 실패 ' + fails.length + '건';
+      adminMsg(base + ' (다른 기기·방문자는 새로고침하면 반영됩니다)');
+      showToast(fails.length ? ('이동 ' + okN + '건 · 실패 ' + fails.length + '건') : ('이동 완료 · ' + okN + '건 · ' + label));
+      if(fails.length) adminMoveFailList(fails, label);
+    });
+  }
+  /* 일괄 이동에서 실패한 상품 번호만 모아 보여 준다 — 다시 시도할 때 번호를 그대로 쓰도록 */
+  function adminMoveFailList(fails, label){
+    var prev = document.getElementById('admBulkBox');
+    if(prev && prev.parentNode) prev.parentNode.removeChild(prev);
+    var rows = fails.map(function(f){
+      return '<div class="bk-row"><div class="bk-i"><b>' + esc(f.n || '(이름 없음)') + '</b>' +
+        '<span class="bk-s">' + esc([f.d, f.msg].filter(Boolean).join(' · ')) + '</span></div></div>';
+    }).join('');
+    var dlg = document.createElement('div');
+    dlg.id = 'admBulkBox';
+    dlg.innerHTML = '<div class="bk-bx" role="dialog" aria-modal="true" aria-label="이동 실패 목록">' +
+        '<div class="bk-hd"><div><div class="bk-t">이동하지 못한 상품 ' + fails.length + '건</div>' +
+          '<div class="bk-sub">' + esc(label) + ' 게시판으로 옮기지 못했습니다. 아래 번호로 다시 시도해 주세요.</div></div>' +
+          '<button type="button" class="bk-x" aria-label="닫기">×</button></div>' +
+        '<div class="bk-scroll">' + (rows || '<div class="bk-empty">없음</div>') + '</div>' +
+        '<div class="bk-ft"><button type="button" class="bk-no">닫기</button></div>' +
+      '</div>';
+    document.body.appendChild(dlg);
+    requestAnimationFrame(function(){ dlg.classList.add('on'); });
+    function close(){
+      dlg.classList.remove('on');
+      setTimeout(function(){ if(dlg.parentNode) dlg.parentNode.removeChild(dlg); }, 180);
+    }
+    dlg.addEventListener('click', function(e){ if(e.target === dlg) close(); });
+    dlg.querySelector('.bk-x').addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); close(); });
+    dlg.querySelector('.bk-no').addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); close(); });
+  }
+
+  function adminMoveRun(p, cat, opts){
+    /* 게시판 목록은 토큰 없이도 볼 수 있게 두고, 실제 이동 직전에 토큰을 확인한다.
+       opts.quiet: 여러 건을 차례로 옮길 때 건마다 토스트·안내를 띄우지 않는다(진행률은 부르는 쪽이 표시).
+       돌려주는 값: Promise<{ok:true}> 또는 Promise<{ok:false, msg:'…'}> */
+    var quiet = !!(opts && opts.quiet);
+    function say(t){ if(!quiet) adminMsg(t); }
+    function tip(t){ if(!quiet) showToast(t); }
+    if(!admToken()){ adminNeedToken(); return Promise.resolve({ok:false, msg:'토큰 없음'}); }
     var d = String(p.d || '').trim();
     var srcSlug = String(p.x || ''), dstSlug = String(cat.slug || '');
-    if(!d){ adminMsg('상품번호가 없어 옮길 수 없습니다.'); showToast('상품번호가 없어 이동할 수 없습니다'); return; }
-    if(!dstSlug || dstSlug === srcSlug){ adminMsg('이미 그 게시판에 있습니다.'); return; }
+    if(!d){ say('상품번호가 없어 옮길 수 없습니다.'); tip('상품번호가 없어 이동할 수 없습니다'); return Promise.resolve({ok:false, msg:'상품번호 없음'}); }
+    if(!dstSlug || dstSlug === srcSlug){ say('이미 그 게시판에 있습니다.'); return Promise.resolve({ok:false, msg:'이미 그 게시판'}); }
 
     var srcKey = (p.s === 'jewelry') ? 'jewelry' : (p.s || 'shoes');
     var oldGroupKey = (p.s === 'jewelry') ? 'watch' : (p.s || '');
@@ -5183,10 +5569,10 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     }
 
     var srcChunk = 0, srcSha = null, srcArr = null;
-    adminMsg('이동 중… (1/6 옮길 자리 확인)');
-    showToast('게시판 이동 중…');
+    say('이동 중… (1/6 옮길 자리 확인)');
+    tip('게시판 이동 중…');
 
-    ghJsonGet('data/s-' + srcKey + '.json').then(function(sf){
+    return ghJsonGet('data/s-' + srcKey + '.json').then(function(sf){
       var rows = (sf && sf.data) || [];
       for(var i=0;i<rows.length;i++){
         var r = rows[i] || [];
@@ -5201,7 +5587,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       });
     }).then(function(){
       /* 2) 새 게시판 청크 0에 최신순 자리로 넣기 */
-      adminMsg('이동 중… (2/6 새 게시판에 넣기)');
+      say('이동 중… (2/6 새 게시판에 넣기)');
       var path = 'data/c/' + dstSlug + '-0.json';
       return ghJsonGet(path).then(function(tf){
         var arr = (tf && tf.data) ? tf.data.slice() : [];
@@ -5212,7 +5598,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       });
     }).then(function(){
       /* 3) 새 게시판 검색 목록에 추가 */
-      adminMsg('이동 중… (3/6 검색 목록에 추가)');
+      say('이동 중… (3/6 검색 목록에 추가)');
       return ghJsonGet('data/s-' + dstS + '.json').then(function(sf){
         var rows = (sf && sf.data) ? sf.data.slice() : [];
         var row = [moved.n || '', moved.b || '', moved.c || '', moved.d || '', moved.x || '', moved.i || '', 0, -1, -1,
@@ -5227,13 +5613,13 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       });
     }).then(function(){
       /* 4) 이전 게시판 청크에서 빼기 */
-      adminMsg('이동 중… (4/6 이전 게시판에서 빼기)');
+      say('이동 중… (4/6 이전 게시판에서 빼기)');
       var next = (srcArr || []).filter(function(q){ return q.i !== p.i && String(q.d || '').trim() !== d; });
       return ghJsonPut('data/c/' + srcSlug + '-' + srcChunk + '.json', next, srcSha,
         'Data: move post ' + d + ' out of ' + srcSlug + ' (admin)');
     }).then(function(){
       /* 5) 이전 게시판 검색 목록에서 빼기 */
-      adminMsg('이동 중… (5/6 검색 목록 정리)');
+      say('이동 중… (5/6 검색 목록 정리)');
       return ghJsonGet('data/s-' + srcKey + '.json').then(function(sf){
         if(!sf || !sf.data) return null;
         var rows = sf.data.filter(function(r){ r = r || []; return !(r[5] === p.i || String(r[3] || '') === d); });
@@ -5242,7 +5628,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       });
     }).then(function(){
       /* 6) meta 상품 수 갱신 + 이동 기록(moved.json) */
-      adminMsg('이동 중… (6/6 상품 수·이동 기록 갱신)');
+      say('이동 중… (6/6 상품 수·이동 기록 갱신)');
       return ghJsonGet('data/meta.json').then(function(mf){
         if(!mf || !mf.data) return null;
         var m = mf.data;
@@ -5283,14 +5669,16 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
           if(g.key === (cat.group || 'etc')) g.count = (g.count || 0) + 1;
         });
       }
-      hideCard(p.i, '게시판을 옮겼습니다 · ' + dstC);
-      adminMsg('이동 완료 · ' + dstC + ' (다른 기기·방문자는 새로고침하면 반영됩니다)');
-      showToast('이동 완료 · ' + dstC);
+      hideCard(p.i, '게시판을 옮겼습니다 · ' + dstC, quiet);
+      say('이동 완료 · ' + dstC + ' (다른 기기·방문자는 새로고침하면 반영됩니다)');
+      tip('이동 완료 · ' + dstC);
+      return { ok: true, to: dstC };
     }).catch(function(e){
       var m = (e && e.message ? e.message : String(e));
       if(/\b(401|403)\b/.test(m)) m += ' — 토큰 권한(Contents: Read and write)과 만료를 확인해 주세요.';
-      adminMsg('이동 실패: ' + m);
-      showToast('이동 실패 — 위 관리자 바를 확인해 주세요');
+      say('이동 실패: ' + m);
+      tip('이동 실패 — 위 관리자 바를 확인해 주세요');
+      return { ok: false, msg: m };
     });
   }
 
@@ -5301,12 +5689,62 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     adminEditModal(p);
   }
 
+  /* 2026-12-05 개선 #2: 수정 창의 브랜드 자동완성 · 품목(카테고리) 고르기 */
+  function brandDatalist(){
+    var out = [], seen = {};
+    function push(v){
+      v = String(v == null ? '' : v).trim();
+      if(!v) return;
+      var k = v.toLowerCase();
+      if(seen[k]) return;
+      seen[k] = 1; out.push(v);
+    }
+    ((META && META.groups) || []).forEach(function(g){
+      (g.brands || []).forEach(function(b){ push(b.label); (b.names || []).forEach(push); });
+      (g.cats || []).forEach(function(sl){ var c = CATS[sl]; if(c) push(c.label); });
+    });
+    ((META && META.categories) || []).forEach(function(c){ push(c.label); });
+    out.sort(function(a, b){ return a.localeCompare(b, 'ko'); });
+    return out;
+  }
+  function fillBrandList(dlg){
+    var dl = dlg.querySelector('#axBrandList');
+    if(!dl) return;
+    dl.innerHTML = brandDatalist().map(function(v){ return '<option value="' + esc(v) + '"></option>'; }).join('');
+  }
+  function fillCatSelect(dlg, p){
+    var sel = dlg.querySelector('#axCat');
+    if(!sel || !META) return;
+    var cats = META.categories || [], html = '', used = {};
+    /* 현재 품목이 목록에 없으면(예: 새 슬러그) 그 값을 그대로 보여 준다 — 저장만 해도 품목이 바뀌는 사고 방지 */
+    if(!cats.some(function(c){ return c.slug === p.x; })){
+      html += '<optgroup label="현재"><option value="' + esc(p.x || '') + '" selected>' +
+              esc(catLabel(p.x, p.c) || '미지정') + '</option></optgroup>';
+    }
+    (META.groups || []).forEach(function(g){
+      var opts = cats.filter(function(c){ return (c.group || 'etc') === g.key; });
+      if(!opts.length) return;
+      opts.forEach(function(c){ used[c.slug] = 1; });
+      html += '<optgroup label="' + esc(g.label) + '">' + opts.map(function(c){
+        return '<option value="' + esc(c.slug) + '"' + (c.slug === p.x ? ' selected' : '') + '>' + esc(c.label) + '</option>';
+      }).join('') + '</optgroup>';
+    });
+    var rest = cats.filter(function(c){ return !used[c.slug]; });
+    if(rest.length){
+      html += '<optgroup label="기타">' + rest.map(function(c){
+        return '<option value="' + esc(c.slug) + '"' + (c.slug === p.x ? ' selected' : '') + '>' + esc(c.label) + '</option>';
+      }).join('') + '</optgroup>';
+    }
+    if(!html) html = '<option value="' + esc(p.x || '') + '">' + esc(catLabel(p.x, p.c) || '') + '</option>';
+    sel.innerHTML = html;
+  }
   function adminEditModal(p){
     var prev = document.getElementById('admEdit');
     if(prev && prev.parentNode) prev.parentNode.removeChild(prev);
     var isShoes = (p.s === 'shoes');
     var imgs = (p.m || []).slice();
     var orig = { n: String(p.n || ''), title: String(p.title || ''),
+                 b: String(p.b || ''), z: String(p.z || ''), x: String(p.x || ''),
                  u: String(p.u || (isShoes ? SHOE_GUIDE : '')),
                  imgs: (p.m || []).slice() };
     var busy = false;
@@ -5322,6 +5760,13 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
           '<input id="axName" type="text" maxlength="120" value="'+esc(orig.n)+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">'+
           '<label class="ax-lb" for="axTitle">설명<span class="ax-hint">게시글 원문 텍스트</span></label>'+
           '<textarea id="axTitle" rows="4" spellcheck="false">'+esc(orig.title)+'</textarea>'+
+          '<label class="ax-lb" for="axBrand">브랜드<span class="ax-hint">목록에서 고르거나 직접 입력 · 브랜드 칲·검색·연관 상품에 바로 반영</span></label>'+
+          '<input id="axBrand" type="text" maxlength="60" value="'+esc(orig.b)+'" list="axBrandList" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">'+
+          '<datalist id="axBrandList"></datalist>'+
+          '<label class="ax-lb" for="axSize">사이즈<span class="ax-hint">예: 35 × 25 × 12 cm · 비워 두면 스펙에서 빠집니다</span></label>'+
+          '<input id="axSize" type="text" maxlength="60" value="'+esc(orig.z)+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">'+
+          '<label class="ax-lb" for="axCat">품목(카테고리)<span class="ax-hint">바꾸면 그 게시판으로 함께 옮깁니다</span></label>'+
+          '<select id="axCat"></select>'+
           (isShoes ? '<label class="ax-lb" for="axGuide">신발 안내 문구<span class="ax-hint">상세 화면에 그대로 보입니다</span></label>'+
                      '<textarea id="axGuide" rows="3" spellcheck="false">'+esc(orig.u)+'</textarea>' : '')+
           '<label class="ax-lb">사진 <span id="axImgN">'+imgs.length+'</span>컷<span class="ax-hint">번호를 고르면 그 순서로 이동 · 1번이 대표 · [맨앞] · × 빼기</span></label>'+
@@ -5352,6 +5797,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       }).join('');
     }
     renderImgs();
+    fillBrandList(dlg);
+    fillCatSelect(dlg, p);
     /* 사진 순서 번호(1~N) — 번호를 고르면 그 자리로 옮기고 나머지 번호가 1..N 으로 다시 매겨진다.
        1번이 곧 대표(겉표지)라서 바꾼 순서가 상세 화면·목록 썸네일·저장에 그대로 이어진다. */
     box.addEventListener('change', function(e){
@@ -5403,13 +5850,26 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       var tv = String(dlg.querySelector('#axTitle').value || '');
       var gEl = dlg.querySelector('#axGuide');
       var gv = gEl ? String(gEl.value || '') : null;
+      var bEl = dlg.querySelector('#axBrand'), sEl = dlg.querySelector('#axSize'), cEl = dlg.querySelector('#axCat');
+      var bv = bEl ? String(bEl.value || '').replace(/\s+/g, ' ').trim() : null;
+      var sv = sEl ? String(sEl.value || '').replace(/\s+/g, ' ').trim() : null;
+      var cv = cEl ? String(cEl.value || '').trim() : '';
       if(!nv){ msg('상품명을 입력해 주세요.'); try{ dlg.querySelector('#axName').focus(); }catch(e2){} return; }
       var ch = {};
       if(nv !== orig.n) ch.n = nv;
       if(tv !== orig.title) ch.title = tv;
       if(isShoes && gv != null && gv !== orig.u) ch.u = gv;
+      if(bv != null && bv !== orig.b) ch.b = bv;
+      if(sv != null && sv !== orig.z) ch.z = sv;
       if(imgs.length !== orig.imgs.length || imgs.join('\n') !== orig.imgs.join('\n')){ ch.imgs = imgs.slice(); ch.cv = ''; }
-      if(!Object.keys(ch).length){ msg(''); close(); showToast('바뀐 내용이 없습니다'); return; }
+      /* 품목이 바뀌면 게시글을 그 게시판으로 옮기는 이동 경로까지 함께 실행한다 */
+      var catChanged = !!(cv && cv !== orig.x);
+      var newCat = null;
+      if(catChanged){
+        (META.categories || []).forEach(function(c){ if(c.slug === cv) newCat = c; });
+        if(!newCat) catChanged = false;
+      }
+      if(!Object.keys(ch).length && !catChanged){ msg(''); close(); showToast('바뀐 내용이 없습니다'); return; }
       if(!admToken()){
         /* 토큰이 없으면 상단 관리자 바 입력칸으로 안내한다 */
         close();
@@ -5419,8 +5879,21 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       busy = true;
       dlg.querySelector('.ax-save').disabled = true;
       dlg.querySelector('.ax-cancel').disabled = true;
-      msg('저장 중…');
-      adminEditRun(p, ch, function(){ busy = false; close(); }, function(err){
+      msg(!Object.keys(ch).length ? '게시판 이동 중…' : '저장 중…');
+      function afterSave(){
+        busy = false;
+        if(catChanged && newCat){
+          close();
+          adminMsg('저장했습니다 · ' + (newCat.label || newCat.slug) + ' 게시판으로 이동 중…');
+          adminMoveRun(p, newCat);
+        } else close();
+      }
+      if(!Object.keys(ch).length && catChanged){
+        /* 바뀐 칸이 품목 하나뿐이면 게시글 수정 커밋 없이 바로 이동한다 */
+        afterSave();
+        return;
+      }
+      adminEditRun(p, ch, afterSave, function(err){
         busy = false;
         dlg.querySelector('.ax-save').disabled = false;
         dlg.querySelector('.ax-cancel').disabled = false;
@@ -5438,6 +5911,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     if(ch.n != null) changes.n = ch.n;
     if(ch.title != null) changes.title = ch.title;
     if(ch.u != null) changes.u = ch.u;
+    if(ch.b != null) changes.b = ch.b;
+    if(ch.z != null) changes.z = ch.z;
     if(ch.imgs) changes.m = ch.imgs;
     /* 사진 순서를 바꾸면 겉표지 전용 사진(cv)은 비운다 — 1번 사진이 다시 대표가 된다 */
     if(ch.cv != null) changes.cv = ch.cv;
@@ -5463,7 +5938,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
        바꿈) 1.1MB 짜리 검색 색인(data/s-bag.json)을 내려받지 않고, 경량 위치 색인 data/pi
        (상품id→[슬러그, 청크, 전체피드, 대분류피드])로 게시글 청크와 피드만 바로 찾는다.
        pi 에 피드 위치가 없는 예전 색인이거나 이름을 바꿀 때만 검색 색인을 받는다. */
-    var needS = (changes.n != null);
+    var needS = (changes.n != null || changes.b != null);
     return piLookup(d || pid).catch(function(){ return null; }).then(function(loc){
       var chunkNo = (loc && loc[1] != null) ? (parseInt(loc[1], 10) || 0) : null;
       var feedA = (loc && loc[2] != null && loc[2] !== '') ? parseInt(loc[2], 10) : -1;
@@ -5521,12 +5996,16 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
             files.push({ path: stubPath, content: html.split(oldCover).join(newCover) });
           }
         }
-        /* 검색 목록의 이름 */
-        if(changes.n != null && sf && sf.data){
+        /* 검색 목록의 이름·상표 — 검색 결과와 브랜드 검색에 바로 반영된다(2026-12-05 개선 #2) */
+        if((changes.n != null || changes.b != null) && sf && sf.data){
           var srows = sf.data, ok2 = false;
           for(var k=0;k<srows.length;k++){
             var r = srows[k] || [];
-            if((pid && String(r[5] || '') === pid) || (d && String(r[3] || '').trim() === d)){ r[0] = changes.n; srows[k] = r; ok2 = true; break; }
+            if((pid && String(r[5] || '') === pid) || (d && String(r[3] || '').trim() === d)){
+              if(changes.n != null) r[0] = changes.n;
+              if(changes.b != null) r[1] = changes.b;
+              srows[k] = r; ok2 = true; break;
+            }
           }
           if(ok2) files.push({ path: 'data/s-' + srcKey + '.json', content: JSON.stringify(srows) });
         }
@@ -5535,6 +6014,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
         if(ch.n != null) rec.n = ch.n;
         if(ch.title != null) rec.title = ch.title;
         if(ch.u != null) rec.u = ch.u;
+        if(ch.b != null) rec.b = ch.b;
+        if(ch.z != null) rec.z = ch.z;
         if(ch.imgs) rec.imgs = ch.imgs;
         var ef = got['edited.json'], eo = {};
         if(ef && ef.content){ try{ eo = JSON.parse(b64d(ef.content)) || {}; }catch(e){ eo = {}; } }
@@ -5588,6 +6069,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     if(changes.n != null) p.n = changes.n;
     if(changes.title != null) p.title = changes.title;
     if(changes.u != null) p.u = changes.u;
+    if(changes.b != null) p.b = changes.b;
+    if(changes.z != null) p.z = changes.z;
     if(changes.m) p.m = changes.m.slice();
     if(changes.cv !== undefined) p.cv = changes.cv;
     try{
@@ -5596,6 +6079,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       Array.prototype.forEach.call(nodes, function(c){
         var nm = c.querySelector('.p-name') || c.querySelector('.nm');
         if(nm) nm.textContent = p.n;
+        var bb = c.querySelector('.brand-badge');
+        if(bb && changes.b != null) bb.textContent = p.b || '';
         var im = c.querySelector('img');
         if(im && covOf(p)) im.src = thumb(covOf(p));
       });
