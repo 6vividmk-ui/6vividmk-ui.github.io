@@ -2019,7 +2019,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   /* #/g/{대분류} · #/c/{카테고리} · #/b/{브랜드}[/g/{대분류}] 화면을 그대로 복원 (2026-12-05 개선 #3) */
   function applyCatHash(h){
     var kind = h.charAt(2);
-    var segs = h.slice(3).split('/');
+    var segs = h.slice(4).split('/');   /* '#/g/가방' → ['가방'] (슬래시까지 4글자) */
     function dec(s){ try{ return decodeURIComponent(s || ''); }catch(e){ return s || ''; } }
     var label = dec(segs[0]), group = '';
     for(var i=1;i<segs.length;i++){
