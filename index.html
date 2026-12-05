@@ -3428,6 +3428,9 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     Array.prototype.forEach.call(detail.querySelectorAll('[data-jump]'), function(b){
       b.addEventListener('click', function(e){ e.preventDefault(); dJumpTo(b.getAttribute('data-jump')); });
     });
+    /* 캐시에서 바로 온 겉표지는 onload 가 안 올 수 있어, 이미 받아 둔 사진이면 비율을 직접 적용한다 */
+    var g0 = detail.querySelector('.gal img');
+    if(g0 && g0.complete && g0.naturalWidth) window.dAR(g0);
     dJumpPaint();
     /* 상단 VIVID 로고 = 홈(전체 목록 첫 화면). 상세를 닫고 검색·필터를 초기화한 뒤 맨 위로 (2026-12-01 지은님) */
     var dlogo = el('dLogo');
