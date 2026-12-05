@@ -3975,7 +3975,10 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
      - API 실패·지연이 손님 브라우징을 막지 않도록 모든 요청은 비동기이고 실패는 조용히 무시한다.
      - ?admin=1 로 보는 지은님 본인 화면은 세지 않는다(통계는 손님 기준).
      - 2026-12-03 지은님 "구글봇 막아둬": 검색·미리보기 크롤러와 자동화 브라우저는 통계 집계에서 제외한다.
-         1번 비비드는 검색 노출 자체를 noindex·robots.txt Disallow 로 이미 막아 두었고, 여기서는 '카운트'만 건너뛴다. */
+         1번 비비드는 검색 노출 자체를 noindex·robots.txt Disallow 로 이미 막아 두었고, 여기서는 '카운트'만 건너뛴다.
+     - 2026-12-05 지은님 "손님들이 몇시에 어떤 물건 봤는지 시간도 체크해줘": 상품을 볼 때마다(세션당 상품마다 1번)
+         오늘 namespace 의 path 'l' 에 {HHMMSS_랜덤4: 상품코드} 한 칸을 PATCH(부분 병합)로 남긴다. 기존 기록은 건드리지 않는다.
+         [📊 방문자 통계] 팝업의 '오늘 시간별 본 상품'에서 시각·상품명을 최신순으로 보고, 누르면 그 상품으로 이동한다. */
   var STAT_API = 'https://mantledb.sh/v2';
   var STAT_NS = '6vivid-stat-k91x';
   var STAT_DAYKEY = (function(){ try{ return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0,10).replace(/-/g,''); }catch(e){ return ''; } })();
@@ -4001,13 +4004,13 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       return !/^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/.test(location.hostname);
     }catch(e){ return false; }
   })();
-  var STAT_LAST = { day: {}, all: {}, at: 0 };
+  var STAT_LAST = { day: {}, all: {}, log: {}, at: 0 };
   var STAT_NAMES = null;          /* 상품코드 → 이름 (인기 순위 표시용, 필요할 때만 검색 색인에서 만든다) */
   var STAT_BOX = null;            /* 인기 상품 순위 팝업 (관리자만) */
 
-  function statPost(url, body){
+  function statPost(url, body, method){
     try{
-      return fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body || {}), cache:'no-store', keepalive:true });
+      return fetch(url, { method:method || 'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body || {}), cache:'no-store', keepalive:true });
     }catch(e){ return Promise.reject(e); }
   }
   /* 항목(path 's')의 필드를 +1. 그날 첫 기록이라 항목이 없으면(404) 빈 항목을 만든 뒤 한 번 더 센다.
@@ -4035,12 +4038,43 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     STAT_Q = STAT_Q.then(fire, fire);
     return STAT_Q;
   }
-  function statRead(ns){
+  function statRead(ns, path){
     try{
-      return fetch(STAT_API + '/' + encodeURIComponent(ns) + '/s', { cache:'no-store' })
+      return fetch(STAT_API + '/' + encodeURIComponent(ns) + '/' + encodeURIComponent(path || 's'), { cache:'no-store' })
         .then(function(r){ return (r && r.ok) ? r.json() : {}; })
         .catch(function(){ return {}; });
     }catch(e){ return Promise.resolve({}); }
+  }
+  /* 오늘 '시간별 본 상품' 기록 — path 'l' 에 {HHMMSS_랜덤4: 상품코드} 한 칸을 PATCH(부분 병합)로 더한다.
+     항목이 아직 없으면 PATCH 가 404 이므로 빈 항목을 POST 로 만든 뒤 다시 PATCH 한다.
+     POST({})는 항목을 통째로 새로 만들기 때문에, 그날 첫 기록은 STAT_LQ 로 한 번에 하나씩 보내
+     서로 덮이지 않게 한다(STAT_Q 와 같은 방식). 한 번 만들어 진 날짜 namespace 는 STAT_LREADY 로 표시한다. */
+  var STAT_LQ = Promise.resolve();
+  var STAT_LREADY = {};
+  function statStamp(code){
+    if(!STAT_LIVE || !code || !STAT_DAYKEY) return Promise.resolve();
+    var kst = new Date(Date.now() + 9 * 3600 * 1000);
+    function p2(n){ return (n < 10 ? '0' : '') + n; }
+    var tm = p2(kst.getUTCHours()) + p2(kst.getUTCMinutes()) + p2(kst.getUTCSeconds());
+    var rnd = ('0000' + Math.floor(Math.random() * 10000)).slice(-4);
+    var body = {};
+    body[tm + '_' + rnd] = String(code);
+    var url = STAT_API + '/' + encodeURIComponent(STAT_NS_DAY) + '/l';
+    function patch(){ return statPost(url, body, 'PATCH'); }
+    function fire(){
+      return patch().then(function(r){
+        if(r && r.status === 404){
+          return statPost(url, {}).then(function(){ return patch(); });
+        }
+        return r;
+      }).then(function(r){
+        if(r && r.ok) STAT_LREADY[STAT_NS_DAY] = true;
+        return r;
+      }).catch(function(){});
+    }
+    if(STAT_LREADY[STAT_NS_DAY]) return fire();
+    STAT_LQ = STAT_LQ.then(fire, fire);
+    return STAT_LQ;
   }
   /* ---------------- 유입 경로 (src_*) : 세션당 1번 판별 ---------------- */
   var STAT_SRC_ORDER = ['src_insta', 'src_kakao', 'src_naver', 'src_direct', 'src_etc'];
@@ -4190,6 +4224,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     var field = 'p' + code.replace(/[^0-9A-Za-z_-]/g, '');
     statInc(STAT_NS, field);
     statInc(STAT_NS_DAY, field);
+    statStamp(code);
   }
   function statRank(obj){
     var out = [], k, v;
@@ -4223,15 +4258,15 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     var t = adminBar.querySelector('#stToday'), a = adminBar.querySelector('#stTotal');
     if(t) t.textContent = '…';
     if(a) a.textContent = '…';
-    return Promise.all([statRead(STAT_NS_DAY), statRead(STAT_NS)]).then(function(r){
-      var day = r[0] || {}, all = r[1] || {};
-      STAT_LAST = { day: day, all: all, at: Date.now() };
+    return Promise.all([statRead(STAT_NS_DAY), statRead(STAT_NS), statRead(STAT_NS_DAY, 'l')]).then(function(r){
+      var day = r[0] || {}, all = r[1] || {}, log = r[2] || {};
+      STAT_LAST = { day: day, all: all, log: log, at: Date.now() };
       if(t) t.textContent = statNum(day.visitors);
       if(a) a.textContent = statNum(all.visitors);
       statPaintTop();
       if(STAT_BOX && !STAT_BOX.hidden) statPaintBox();
       if(typeof syncToastTop === 'function') syncToastTop();
-      if(statRank(day).length && !STAT_NAMES){
+      if((statRank(day).length || statLogList(log).length) && !STAT_NAMES){
         statLoadNames(function(){ statPaintTop(); if(STAT_BOX && !STAT_BOX.hidden) statPaintBox(); });
       }
     });
@@ -4288,6 +4323,33 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     }
     return h + '</ol>';
   }
+  /* 오늘 시간별 본 상품: 키 '{HHMMSS}_{랜덤4}' 의 앞 6자리를 시각으로 읽어 최신순으로 돌려준다. */
+  function statLogList(obj){
+    var out = [], k, code;
+    for(k in obj){
+      if(!Object.prototype.hasOwnProperty.call(obj, k)) continue;
+      if(!/^\d{6}_/.test(k)) continue;
+      code = String(obj[k] || '').trim();
+      if(!code) continue;
+      out.push({ t: k.slice(0,6), k: k, code: code });
+    }
+    out.sort(function(a,b){ return a.k < b.k ? 1 : (a.k > b.k ? -1 : 0); });
+    return out;
+  }
+  function statLogHTML(list){
+    if(!list.length) return '<div class="sb-empty">오늘은 아직 시간별 기록이 없습니다.</div>';
+    var h = '<div class="sb-log">', i, it, nm;
+    for(i=0;i<list.length;i++){
+      it = list[i];
+      nm = statName(it.code);
+      h += '<a href="#/p/' + encodeURIComponent(it.code) + '" data-stopen="' + esc(it.code) + '">'+
+             '<span class="sb-tm">' + esc(it.t.slice(0,2) + ':' + it.t.slice(2,4)) + '</span>'+
+             '<span class="sb-lnm">' + esc(nm || ('No.' + it.code)) + '</span>'+
+             (nm ? '<span class="sb-lcd">No.' + esc(it.code) + '</span>' : '')+
+           '</a>';
+    }
+    return h + '</div>';
+  }
   /* 유입 경로·접속 지역: 항목별 오늘/누적 수치를 막대로 보여 준다. */
   function statBarHTML(keys, labels, day, all){
     var rows = [], i, k, d, a, max = 0;
@@ -4323,10 +4385,12 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     if(body){
       var srcBars = statBarHTML(STAT_SRC_ORDER, STAT_SRC_LABELS, day, all);
       var locBars = statBarHTML(STAT_LOC_ORDER, STAT_LOC_LABELS, day, all);
+      var logList = statLogList(STAT_LAST.log || {});
       body.innerHTML =
           statSectionHTML('유입 경로', srcBars) +
           statSectionHTML('접속 지역 (시/도)', (locBars || '<div class="sb-empty">아직 기록이 없습니다.</div>') +
             '<div class="sb-note">' + esc(STAT_LOC_NOTE) + '</div>') +
+          statSectionHTML('오늘 시간별 본 상품' + (logList.length ? ' (' + statNum(logList.length) + '건)' : ''), statLogHTML(logList)) +
           statListHTML('오늘 많이 본 상품', statRank(day)) +
           statListHTML('누적 많이 본 상품', statRank(all));
     }
@@ -4537,6 +4601,12 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       '#stBox .sb-td{flex:none;width:40px;text-align:right;font-size:11.5px;color:#1f8a5b;font-weight:700}'+
       '#stBox .sb-ta{flex:none;width:44px;text-align:right;font-size:11px;color:#8c8c8c}'+
       '#stBox .sb-note{margin:9px 0 2px;font-size:10.5px;color:#a8a8a8;line-height:1.55}'+
+      '#stBox .sb-log{margin:0 2px;max-height:280px;overflow:auto;-webkit-overflow-scrolling:touch;border-top:1px solid #f6f6f6}'+
+      '#stBox .sb-log a{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 6px;border-bottom:1px solid #f6f6f6;color:#111;text-decoration:none}'+
+      '#stBox .sb-log a:last-child{border-bottom:0}'+
+      '#stBox .sb-tm{flex:none;width:42px;font-size:11.5px;font-weight:700;color:#c9a227;font-variant-numeric:tabular-nums}'+
+      '#stBox .sb-lnm{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+      '#stBox .sb-lcd{flex:none;font-size:10.5px;color:#9a9a9a}'+
       '#stBox .sb-ft{display:flex;gap:8px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #eee;background:#fff}'+
       '#stBox .sb-ft button{flex:1;min-height:46px;border:0;border-radius:8px;font-size:13px;font-weight:600}'+
       '#stBox .sb-rf{background:#f0c419;color:#151515}'+
