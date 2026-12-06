@@ -986,7 +986,36 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       ['카키','khaki'],
       ['민트','mint'],
       ['라벤더','lavender'],
-      ['모노그램','monogram']
+      ['모노그램','monogram'],
+      /* 2026-12-06 개선 #1: 의류·신발 검색 색인(s-*.json)에 품목 키워드를 넣으면서,
+         손님이 쓰는 다른 이름도 같은 품목으로 찾히게 동의어를 묶는다(자켓↔재킷, 운동화↔스니커즈 등). */
+      ['자켓','재킷','jacket'],
+      ['패딩','다운','롱패딩','다운재킷','푸퍼','puffer'],
+      ['코트','외투','overcoat'],
+      ['트렌치코트','트렌치','trench'],
+      ['니트','스웨터','sweater','knit','니트탑'],
+      ['가디건','cardigan'],
+      ['셔츠','블라우스','shirt','blouse'],
+      ['티셔츠','반팔','반팔티','tshirt'],
+      ['후드','후디','후드티','hoodie'],
+      ['맨투맨','스웨트셔츠','sweatshirt'],
+      ['원피스','드레스','dress'],
+      ['스커트','치마','skirt'],
+      ['팬츠','바지','pants','trousers'],
+      ['데님','청바지','jeans','denim'],
+      ['쇼츠','반바지','shorts'],
+      ['슬리브리스','나시','탱크탑','캐미솔'],
+      ['베스트','조끼','vest','gilet'],
+      ['스니커즈','운동화','sneakers'],
+      ['로퍼','loafer'],
+      ['부츠','롱부츠','boots'],
+      ['앵클부츠','앵클','ankleboots'],
+      ['하이힐','힐','펌프스','heels','pumps'],
+      ['샌들','sandals'],
+      ['뮬','mules'],
+      ['플랫','플랫슈즈','발레리나','flats'],
+      ['슬리퍼','slippers'],
+      ['메리제인','maryjane']
     ];
     var map = {};
     for(var i=0;i<groups.length;i++){
@@ -1768,7 +1797,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
         var settle = function(){ sizeRun--; pumpSize(); };
         chunkSizes(x, k).then(function(m){
           var z = m && m[id];
-          if(z && el) el.textContent = z;
+          if(z && el) el.textContent = fmtSize(z);
           settle();
         }, settle);
       })(node);
@@ -1790,13 +1819,28 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
      한 번에 전부 그리면 입력 중 화면이 멈추므로 200개씩 나눠 붙인다 — 나눠 그리는 것은 속도를
      위한 수단이고 개수 제한이 아니다(끝까지 모두 표시). */
   var searchRunSeq = 0, AC_BATCH = 200;
+  /* 2026-12-06 개선 #3: 사이즈 표기가 데이터마다 제각각(11×9×2cm, 35 × 37 × 7 CM, 19.5 × 32 ×10cm)이라
+     화면에서만 'W × H × D cm' 한 형식으로 맞춰 보여 준다(상품 데이터는 건드리지 않는다).
+     숫자·×·cm 만 있는 값만 손대고, 한 치수가 0인 경우(5 × 8 × 0 cm)는 0을 빼 '5 × 8 cm' 로 보여 준다. */
+  function fmtSize(z){
+    var s = String(z == null ? '' : z).trim();
+    if(!s) return '';
+    if(!/^[0-9.,\s×xX]+(cm|CM|Cm|cM)?$/.test(s)) return s;
+    var m = s.replace(/(\d),(\d)/g, '$1.$2').match(/\d+(?:\.\d+)?/g);
+    if(!m || m.length > 3) return s;
+    var v = m.slice();
+    while(v.length > 2 && parseFloat(v[v.length - 1]) === 0) v.pop();
+    var out = v.map(function(x){ var f = parseFloat(x); return (f === Math.floor(f)) ? String(Math.floor(f)) : String(f); });
+    return out.join(' × ') + ' cm';
+  }
+
   function srowHTML(e, noHeart){
     var i = esc(e.i), x = esc(e.x), k = esc(e.k), w = isWished(e.i);
     return '<button class="srow'+(SEL_MODE && SEL[selKey(e.i, e.d)] ? ' sel-on' : '')+'" data-slug="'+x+'" data-id="'+i+'" data-k="'+k+'">'+
       '<span class="st" data-ti="'+i+'" data-tx="'+x+'" data-tk="'+k+'"></span>'+
       '<span class="sbody"><span class="sn">'+esc(e.n)+'</span>'+
       '<span class="smeta"><span class="sc">'+esc(e.d||'')+'</span><span class="sb">'+esc(e.b)+'</span>'+
-      '<span class="sz" data-si="'+i+'" data-sx="'+x+'" data-sk="'+k+'">'+esc(e.z||'')+'</span></span></span>'+
+      '<span class="sz" data-si="'+i+'" data-sx="'+x+'" data-sk="'+k+'">'+esc(fmtSize(e.z||''))+'</span></span></span>'+
       (noHeart ? '' : '<span class="heart'+(w?' on':'')+'" data-wish="'+i+'" role="button" aria-label="찜하기">'+
         '<svg viewBox="0 0 24 24" fill="'+(w?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.6"><path d="M12 20s-7-4.4-7-9.3A4 4 0 0 1 12 7.6 4 4 0 0 1 19 10.7C19 15.6 12 20 12 20z"/></svg></span>')+
       '</button>';
@@ -2570,8 +2614,12 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       else catsOf(g, false);
     }
     order.sort(function(a,b){ return agg[b].count - agg[a].count; });
-    /* 2026-12-02 개선 #1: 전체 탭에서도 브랜드 칩을 자르지 않는다(RULES §0 임의 제한 금지). */
-    return order.map(function(l){ return agg[l]; });
+    /* 2026-12-02 개선 #1: 전체 탭에서도 브랜드 칩을 자르지 않는다(RULES §0 임의 제한 금지).
+       2026-12-06 개선 #2: 다만 0건 브랜드는 칩으로 그리지 않는다(예: 지갑·파우치의 MAISON MARGIELA 0).
+       1건 이상 브랜드는 하나도 숨기지 않고, 지금 선택된 브랜드가 0건이면 해제할 수 있게 남긴다. */
+    return order.map(function(l){ return agg[l]; }).filter(function(c){
+      return (c.count || 0) > 0 || c.label === state.brand;
+    });
   }
   /* 가방 탭을 보는 손님에게 '지갑은 지갑·잡화에 있어요' 한 줄 안내 — 누르면 그 탭의 지갑으로 이동 */
   function renderWalletHint(){
@@ -2962,7 +3010,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     var col = colorText(p);
     var bits = [];
     if(col) bits.push('<span>'+esc(col)+'</span>');
-    if(p.z) bits.push('<span>'+esc(p.z)+'</span>');
+    if(p.z) bits.push('<span>'+esc(fmtSize(p.z))+'</span>');
     if(p.d) bits.push('<span class="p-no">No.'+esc(p.d)+'</span>');
     meta = bits.join('<span class="dot"></span>');
     return '<button class="card'+(SEL_MODE && SEL[selKey(p.i, p.d)] ? ' sel-on' : '')+'" data-id="'+esc(p.i)+'" style="animation-delay:'+Math.min(i*12,180)+'ms">'+
@@ -3373,17 +3421,44 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     }
   }
 
+  /* 2026-12-06 개선 #3: 상세 스펙 '카테고리'가 브랜드명(CHANEL)을 그대로 보여 주던 것을
+     실제 대분류 › 품목으로 바꾼다. 예: 가방 › 샤넬, 지갑·파우치 › 카드지갑, 의류 › 패딩.
+     품목(p.it)이 있으면 품목을, 없으면 품목 표기(p.c)를, 그것도 대분류와 같으면 한글 브랜드명을 쓴다. */
+  function productGroupLabel(p){
+    var c = CATS[p.x];
+    if(c && c.gl) return c.gl;
+    if(p && p.g) return p.g;
+    return '전체';
+  }
+  function brandKoOf(b){
+    var alts = ALIAS[sNorm(b || '')];
+    if(alts){
+      for(var i=0;i<alts.length;i++){ if(/[가-힣]/.test(alts[i])) return alts[i]; }
+    }
+    return b || '';
+  }
+  function specCatText(p){
+    var g = productGroupLabel(p);
+    var sub = '';
+    var it = String((p && p.it) || '').trim();
+    var c = String((p && p.c) || '').trim();
+    if(it && it !== g) sub = it;
+    else if(c && c !== g && c !== '가방') sub = c;
+    if(!sub) sub = brandKoOf(p.b);
+    return (sub && sub !== g) ? (g + ' › ' + sub) : g;
+  }
+
   function detailHTML(p){
     var imgs = p.m || [];
     var specs = [];
     var colTxt = colorText(p);
-    var catTxt = (CATS[p.x] && CATS[p.x].label) || p.c || '-';
+    var catTxt = specCatText(p);
     /* 2026-12-02 개선 #4: 스펙의 브랜드·카테고리·컬러를 누르면 그 목록·검색으로 이동한다.
        가방도 같은 스펙(브랜드·카테고리·컬러)을 보여 준다(전에는 사이즈·상품번호만). */
     specs.push(['브랜드', p.b || '-', 'brand']);
     specs.push(['카테고리', catTxt, 'cat']);
     if(colTxt) specs.push(['컬러', colTxt, 'color']);
-    if(p.z) specs.push(['사이즈', p.z]);
+    if(p.z) specs.push(['사이즈', fmtSize(p.z)]);
     if(p.d) specs.push(['상품번호', p.d]);
     specs.push(['사진', imgs.length + '컷 (상품컷 + 모델컷)']);
 
@@ -3429,7 +3504,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       '<div class="d-info">'+
         '<div class="d-brand">'+esc(p.b||'')+(isNewProduct(p) ? '<span class="d-new">NEW</span>' : '')+'</div>'+
         '<h1 class="d-name">'+esc(p.n)+'</h1>'+
-        '<p class="d-sub">'+esc(p.c)+(p.z?' · '+esc(p.z):'')+'</p>'+
+        '<p class="d-sub">'+esc(p.c)+(p.z?' · '+esc(fmtSize(p.z)):'')+'</p>'+
         '<dl class="d-specs">'+specs.map(function(s){
           var dd;
           /* 2026-12-04 개선 #2: 상품번호 옆 [복사] — 번호만 클립보드에 담는다 */
@@ -3733,7 +3808,9 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   }
   function goSpecCat(p){
     if(!p.x) return;
-    leaveDetailFor(function(){ selectCat(p.x); });
+    /* 2026-12-06 개선 #3: 카테고리는 '대분류 › 품목'이므로 그 대분류 목록으로 이동한다(그 브랜드만). */
+    var g = productGroupLabel(p);
+    leaveDetailFor(function(){ selectGroup(g, p.x); });
   }
   function goSpecColor(p){
     var c = colorText(p);
