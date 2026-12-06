@@ -2785,7 +2785,9 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       renderTabs(); syncSearchHash(true); drawSearchResults();
     });
   }
-  el('logoBtn').addEventListener('click', function(e){ e.preventDefault(); showHome(); });
+  /* 2026-12-06 지은님: 상단 VIVID 로고를 누르면 새로고침 (화면 상태 초기화 후 사이트 다시 로드) */
+  function reloadSite(){ location.href = location.pathname + location.search; }
+  el('logoBtn').addEventListener('click', function(e){ e.preventDefault(); reloadSite(); });
   /* 2026-12-05 개선 #3: 지금 보고 있는 카테고리·브랜드·정렬 화면 링크 복사 */
   var linkCopyBtn = el('linkCopyBtn');
   if(linkCopyBtn) linkCopyBtn.addEventListener('click', function(){
@@ -3535,7 +3537,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     dJumpPaint();
     /* 상단 VIVID 로고 = 홈(전체 목록 첫 화면). 상세를 닫고 검색·필터를 초기화한 뒤 맨 위로 (2026-12-01 지은님) */
     var dlogo = el('dLogo');
-    if(dlogo) dlogo.addEventListener('click', function(e){ e.preventDefault(); detailGoHome(); });
+    if(dlogo) dlogo.addEventListener('click', function(e){ e.preventDefault(); location.href = location.pathname + location.search; });
     var dvm = el('dMove');
     if(dvm) dvm.addEventListener('click', function(){ adminMove(p); });
     var dee = el('dEdit');
