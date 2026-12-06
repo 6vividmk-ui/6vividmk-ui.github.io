@@ -2786,7 +2786,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     });
   }
   /* 2026-12-06 지은님: 상단 VIVID 로고를 누르면 새로고침 (화면 상태 초기화 후 사이트 다시 로드) */
-  function reloadSite(){ location.href = location.pathname + location.search; }
+  function reloadSite(){ location.href = location.pathname + '?v=' + Date.now(); }
   el('logoBtn').addEventListener('click', function(e){ e.preventDefault(); reloadSite(); });
   /* 2026-12-05 개선 #3: 지금 보고 있는 카테고리·브랜드·정렬 화면 링크 복사 */
   var linkCopyBtn = el('linkCopyBtn');
