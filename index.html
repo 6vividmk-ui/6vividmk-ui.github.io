@@ -3445,7 +3445,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     if(it && it !== g) sub = it;
     else if(c && c !== g && c !== '가방') sub = c;
     if(!sub) sub = brandKoOf(p.b);
-    return (sub && sub !== g) ? (g + ' › ' + sub) : g;
+    /* 스펙 줄 오른쪽에 이동 표시(›)가 따로 붙으므로 사이 구분자는 ' / ' 로 둔다(가방 / 샤넬 ›). */
+    return (sub && sub !== g) ? (g + ' / ' + sub) : g;
   }
 
   function detailHTML(p){
