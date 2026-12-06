@@ -129,6 +129,8 @@ a{color:inherit;text-decoration:none}
 .drawer .dl-subpanel.on{display:block}
 .drawer .dl-panel a.dl{padding:10px 20px 10px 32px;font-size:12.5px}
 .drawer .dl-subpanel a.dl{padding:9px 20px 9px 42px;font-size:12.5px}
+.tabs.subtabs{margin-top:6px;padding-top:6px;border-top:1px solid #f0f0ee}
+.tabs.subtabs.hide{display:none}
 .drawer .kakao-line{margin:26px 20px 0;display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;border-radius:0;
   background:var(--kakao-bg);color:var(--kakao);font-size:12px;font-weight:700;letter-spacing:.02em}
 .drawer .kakao-line svg{width:15px;height:15px}
@@ -773,6 +775,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     <div class="cat-head">
       <div class="cat-title"><h2 id="catName">ALL ITEMS</h2><span class="c" id="catCount"></span></div>
       <nav class="tabs" id="tabs" aria-label="대분류"></nav>
+      <nav class="tabs subtabs hide" id="subTabs" aria-label="세부 품목"></nav>
       <div class="brands hide" id="brands" aria-label="브랜드"></div>
       <div class="brands sfilters hide" id="searchFilters" aria-label="검색 필터"></div>
       <button type="button" class="cat-hint hide" id="walletHint" aria-label="지갑 상품은 지갑·잡화 탭으로 이동"></button>
@@ -2456,18 +2459,33 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   }
 
   /* ---------------- catalog ---------------- */
+  var TOP_GROUPS = ['전체', '가방', '의류', '신발', '악세사리 외'];
+  var ACC_SUBS = ['지갑·파우치', '목걸이·반지·팔찌·브로치·귀걸이', '모자·머플러·장갑', '시계', '벨트·선글라스·키링'];
+  function isAccGroup(label){ return label === '악세사리 외' || ACC_SUBS.indexOf(label) >= 0; }
   function renderTabs(){
     if(!META) return;
-    var names = ['전체'].concat(META.groups.map(function(g){ return g.label; }));
-    tabsEl.innerHTML = names.map(function(g){
-      return '<button class="tab'+(state.group===g?' active':'')+'" data-group="'+esc(g)+'">'+esc(g)+'</button>';
+    var curTop = isAccGroup(state.group) ? '악세사리 외' : state.group;
+    tabsEl.innerHTML = TOP_GROUPS.map(function(g){
+      return '<button class="tab'+(curTop===g?' active':'')+'" data-group="'+esc(g)+'">'+esc(g)+'</button>';
     }).join('');
+    var subEl = el('subTabs');
+    if(subEl){
+      if(isAccGroup(state.group)){
+        subEl.classList.remove('hide');
+        subEl.innerHTML = ACC_SUBS.map(function(s){
+          return '<button class="tab'+(state.group===s?' active':'')+'" data-group="'+esc(s)+'">'+esc(s)+'</button>';
+        }).join('');
+      } else {
+        subEl.classList.add('hide');
+        subEl.innerHTML = '';
+      }
+    }
   }
   function renderCatMenu(){
     var menu = el('catMenu'); if(!menu || !META) return;
-    var names = ['전체'].concat(META.groups.map(function(g){ return g.label; }));
-    menu.innerHTML = names.map(function(n){
-      var on = (!state.cat && state.group === n) ? ' class="on"' : '';
+    var curTop = isAccGroup(state.group) ? '악세사리 외' : state.group;
+    menu.innerHTML = TOP_GROUPS.map(function(n){
+      var on = (!state.cat && curTop === n) ? ' class="on"' : '';
       return '<a href="#catalog" data-group="'+esc(n)+'"'+on+'>'+esc(n)+'</a>';
     }).join('');
   }
@@ -2696,6 +2714,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   }
   function selectGroup(label, cat){
     if(!META) return;
+    if(label === '악세사리 외' && !cat){ label = ACC_SUBS[0]; }
     if(state.mode === 'search' && !cat){
       /* 검색 중 대분류 탭은 '필터' — 검색어를 그대로 두고 그 안에서 좁힌다(2026-12-01 개선 #3) */
       state.sGroup = groupKeyOf(label);
@@ -2730,6 +2749,10 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     pushCatHash();   /* 2026-12-05 개선 #3: 카테고리 화면을 주소에 남긴다(#/c/지갑) */
   }
   tabsEl.addEventListener('click', function(e){
+    var t = e.target.closest('[data-group]'); if(!t) return;
+    selectGroup(t.dataset.group);
+  });
+  if(el('subTabs')) el('subTabs').addEventListener('click', function(e){
     var t = e.target.closest('[data-group]'); if(!t) return;
     selectGroup(t.dataset.group);
   });
