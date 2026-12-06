@@ -129,7 +129,8 @@ a{color:inherit;text-decoration:none}
 .drawer .dl-subpanel.on{display:block}
 .drawer .dl-panel a.dl{padding:10px 20px 10px 32px;font-size:12.5px}
 .drawer .dl-subpanel a.dl{padding:9px 20px 9px 42px;font-size:12.5px}
-.tabs.subtabs{margin-top:6px;padding-top:6px;border-top:1px solid #f0f0ee}
+.tabs.subtabs{margin-top:6px;padding:6px 16px 0;border-top:1px solid #f0f0ee;flex-wrap:wrap;gap:2px 14px;overflow-x:visible}
+.tabs.subtabs .tab{padding:7px 0 9px;font-size:11px;letter-spacing:.02em}
 .tabs.subtabs.hide{display:none}
 .drawer .kakao-line{margin:26px 20px 0;display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;border-radius:0;
   background:var(--kakao-bg);color:var(--kakao);font-size:12px;font-weight:700;letter-spacing:.02em}
@@ -1481,8 +1482,9 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       }
     });
     if(accGroups.length){
-      html += '<button type="button" class="dl-acc" data-acc="acc-etc"><span>악세사리 외</span><span class="acc-r"><span>'+accTotal.toLocaleString('en-US')+'</span><span class="acc-chev">▾</span></span></button>';
+      html += '<button type="button" class="dl-acc" data-acc="acc-etc"><span>악세사리</span><span class="acc-r"><span>'+accTotal.toLocaleString('en-US')+'</span><span class="acc-chev">▾</span></span></button>';
       html += '<div class="dl-panel" data-acc-panel="acc-etc">';
+      html += '<a class="dl" href="#" data-group="악세사리"><span>악세사리 전체</span><span class="n">'+accTotal.toLocaleString('en-US')+'</span></a>';
       accGroups.forEach(function(g){
         html += '<button type="button" class="dl-sub" data-sub="'+esc(g.key)+'"><span>'+esc(g.label)+'</span><span class="acc-r"><span>'+g.count.toLocaleString('en-US')+'</span><span class="acc-chev">▾</span></span></button>';
         html += '<div class="dl-subpanel" data-sub-panel="'+esc(g.key)+'">';
@@ -1991,18 +1993,20 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   var searchAll = [];        /* 검색어만으로 맞은 전량 — 이 위에 대분류·브랜드 필터를 건다 */
   function groupKeyOf(label){
     if(!label || label === '전체') return null;
+    if(label === ACC_TAB || label === ACC_TAB_LEGACY) return 'acc';
     for(var i=0;i<META.groups.length;i++){ if(META.groups[i].label === label) return META.groups[i].key; }
     return null;
   }
   function groupLabelOf(key){
     if(!key) return '';
+    if(key === 'acc') return ACC_TAB;
     for(var i=0;i<META.groups.length;i++){ if(META.groups[i].key === key) return META.groups[i].label; }
     return '';
   }
   function searchFilterOK(e){
     if(state.sGroup){
       var c = CATS[e.x];
-      if(!c || c.group !== state.sGroup) return false;
+      if(!c || !groupKeyMatch(state.sGroup, c.group)) return false;
     }
     if(state.sBrand){
       var slugs = brandSlugsOf(state.sBrand);
@@ -2171,12 +2175,13 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
         var gb = group ? (groupLabelOf(group) || group) : '전체';
         if(!(state.mode === 'brand' && state.brand === label && state.group === gb)){ state.group = gb; selectBrand(label); renderTabs(); changed = true; }
       } else if(kind === 'g' && label){
-        var known = (label === '전체');
+        var known = (label === '전체' || label === ACC_TAB || label === ACC_TAB_LEGACY);
         (META.groups || []).forEach(function(x){ if(x.key === label || x.label === label) known = true; });
         if(label === '전체'){
           if(state.group !== '전체' || state.cat || state.brand || state.mode !== 'feed'){ selectGroup('전체'); changed = true; }
         } else if(known){
-          if(state.group !== label || state.cat || state.brand || state.mode !== 'feed'){ selectGroup(label); changed = true; }
+          var gl2 = (label === ACC_TAB_LEGACY) ? ACC_TAB : label;
+          if(state.group !== gl2 || state.cat || state.brand || state.mode !== 'feed'){ selectGroup(gl2); changed = true; }
         } else if(state.group !== '전체' || state.cat || state.brand){
           selectGroup('전체'); changed = true;
         }
@@ -2219,6 +2224,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
           if(segs[si+1] != null){ si++; try{ bLab = decodeURIComponent(segs[si]); }catch(e){ bLab = segs[si]; } }
           continue;
         }
+        if(seg === 'acc' || seg === ACC_TAB || seg === ACC_TAB_LEGACY){ gKey = 'acc'; continue; }
         var gk = null;
         for(var gi=0;gi<META.groups.length;gi++){
           if(META.groups[gi].key === seg || META.groups[gi].label === seg){ gk = META.groups[gi].key; break; }
@@ -2513,12 +2519,40 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   }
 
   /* ---------------- catalog ---------------- */
-  var TOP_GROUPS = ['전체', '가방', '의류', '신발', '악세사리 외'];
+  var TOP_GROUPS = ['전체', '가방', '의류', '신발', '악세사리'];
+  var ACC_TAB = '악세사리';                 /* 5번째 상단 탭 이름 (2026-12-06 개선 #2) */
+  var ACC_TAB_LEGACY = '악세사리 외';        /* 12/06 오전 개편 때 쓰던 이름 — 옛 링크·해시도 받아 준다 */
   var ACC_SUBS = ['지갑·파우치', '목걸이·반지·팔찌·브로치·귀걸이', '모자·머플러·장갑', '시계', '벨트·선글라스·키링'];
-  function isAccGroup(label){ return label === '악세사리 외' || ACC_SUBS.indexOf(label) >= 0; }
+  /* 폰 폭(384px)에서도 5개가 한눈에 보이도록 세부 품목 버튼에만 쓰는 줄인 이름.
+     누를 때 넘기는 값은 위의 실제 품목 이름 그대로라 META.groups 조회는 달라지지 않는다. */
+  var ACC_SUB_SHORT = {'지갑·파우치':'지갑·파우치', '목걸이·반지·팔찌·브로치·귀걸이':'주얼리',
+                       '모자·머플러·장갑':'모자·머플러', '시계':'시계', '벨트·선글라스·키링':'벨트·선글라스'};
+  function accSubShort(label){ return ACC_SUB_SHORT[label] || label; }
+  function isAccGroup(label){ return label === ACC_TAB || label === ACC_TAB_LEGACY || ACC_SUBS.indexOf(label) >= 0; }
+  function accSubKeys(){
+    var out = [];
+    ACC_SUBS.forEach(function(lab){ var k = groupKeyOf(lab); if(k && out.indexOf(k) < 0) out.push(k); });
+    return out;
+  }
+  /* 검색 필터의 대분류 키 — 'acc'는 악세사리 5개 품목 전체를 뜻한다 */
+  function groupKeyMatch(key, catGroupKey){
+    if(!key) return true;
+    if(key === 'acc') return accSubKeys().indexOf(catGroupKey) >= 0;
+    return key === catGroupKey;
+  }
+  function accTotalCount(){
+    var t = 0;
+    ACC_SUBS.forEach(function(lab){ t += (groupOf(lab).count || 0); });
+    return t;
+  }
+  /* 지금 화면(대분류)에 속하는 META 그룹인가 — 악세사리 탭은 5개 품목 그룹을 모두 포함한다 */
+  function groupInView(g){
+    if(state.group === '전체' || g.label === state.group) return true;
+    return (state.group === ACC_TAB || state.group === ACC_TAB_LEGACY) && ACC_SUBS.indexOf(g.label) >= 0;
+  }
   function renderTabs(){
     if(!META) return;
-    var curTop = isAccGroup(state.group) ? '악세사리 외' : state.group;
+    var curTop = isAccGroup(state.group) ? ACC_TAB : state.group;
     tabsEl.innerHTML = TOP_GROUPS.map(function(g){
       return '<button class="tab'+(curTop===g?' active':'')+'" data-group="'+esc(g)+'">'+esc(g)+'</button>';
     }).join('');
@@ -2526,9 +2560,11 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     if(subEl){
       if(isAccGroup(state.group)){
         subEl.classList.remove('hide');
-        subEl.innerHTML = ACC_SUBS.map(function(s){
-          return '<button class="tab'+(state.group===s?' active':'')+'" data-group="'+esc(s)+'">'+esc(s)+'</button>';
+        var html = '<button class="tab'+(state.group===ACC_TAB?' active':'')+'" data-group="'+esc(ACC_TAB)+'" title="악세사리 5개 품목 전체">전체</button>';
+        html += ACC_SUBS.map(function(s){
+          return '<button class="tab'+(state.group===s?' active':'')+'" data-group="'+esc(s)+'" title="'+esc(s)+'">'+esc(accSubShort(s))+'</button>';
         }).join('');
+        subEl.innerHTML = html;
       } else {
         subEl.classList.add('hide');
         subEl.innerHTML = '';
@@ -2537,7 +2573,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   }
   function renderCatMenu(){
     var menu = el('catMenu'); if(!menu || !META) return;
-    var curTop = isAccGroup(state.group) ? '악세사리 외' : state.group;
+    var curTop = isAccGroup(state.group) ? ACC_TAB : state.group;
     menu.innerHTML = TOP_GROUPS.map(function(n){
       var on = (!state.cat && curTop === n) ? ' class="on"' : '';
       return '<a href="#catalog" data-group="'+esc(n)+'"'+on+'>'+esc(n)+'</a>';
@@ -2545,6 +2581,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   }
   function groupOf(label){
     if(label === '전체') return {key:'all', label:'전체', count:META.total, chunks:(META.feed && META.feed.all) || 0};
+    if(label === ACC_TAB_LEGACY) label = ACC_TAB;
+    if(label === ACC_TAB) return {key:'acc', label:ACC_TAB, count:accTotalCount(), chunks:0, acc:true};
     for(var i=0;i<META.groups.length;i++){ if(META.groups[i].label === label) return META.groups[i]; }
     return {key:'all', label:'전체'};
   }
@@ -2571,7 +2609,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   function brandNamesOf(label){
     var out = [];
     META.groups.forEach(function(g){
-      if(state.group !== '전체' && g.label !== state.group) return;
+      if(!groupInView(g)) return;
       (groupBrandList(g) || []).forEach(function(b){
         if(b.label !== label) return;
         brandNames(b.names).forEach(function(n){ if(out.indexOf(n) < 0) out.push(n); });
@@ -2583,7 +2621,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   function itemCatSlugsFor(label){
     var out = [];
     META.groups.forEach(function(g){
-      if(state.group !== '전체' && g.label !== state.group) return;
+      if(!groupInView(g)) return;
       var has = false;
       (groupBrandList(g) || []).forEach(function(b){ if(b.label === label) has = true; });
       if(!has) return;
@@ -2617,6 +2655,14 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
           if(!agg[b.label]) push(b.label, b.count || 0, brandNames(b.names));
         });
       });
+    } else if(state.group === ACC_TAB || state.group === ACC_TAB_LEGACY){
+      /* 악세사리 탭: 5개 품목의 브랜드 칩을 한 줄에 모아 보여 준다(같은 브랜드는 수를 합친다) */
+      ACC_SUBS.forEach(function(lab){
+        var ga = groupOf(lab);
+        var bla = groupBrandList(ga);
+        if(bla) bla.forEach(function(b){ push(b.label, b.count || 0, brandNames(b.names)); });
+        else catsOf(ga, false);
+      });
     } else {
       var g = groupOf(state.group);
       var bl = groupBrandList(g);
@@ -2637,17 +2683,15 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     var w = CATS['wallet'];
     var show = !!(w && state.group === '가방' && state.mode === 'feed' && !state.cat && !state.brand);
     if(!show){ h.classList.add('hide'); h.innerHTML = ''; return; }
-    var gl = '지갑·잡화';
-    (META.groups || []).forEach(function(g){ if(g.key === 'etc') gl = g.label || gl; });
-    h.innerHTML = '지갑 <b>' + (w.count || 0).toLocaleString('en-US') + '개</b>는 <b>' + esc(gl) + '</b> 탭에 있어요<span class="ar">→</span>';
+    var gl = groupOf('지갑·파우치').label || '지갑·파우치';
+    h.innerHTML = '지갑 <b>' + (w.count || 0).toLocaleString('en-US') + '개</b>는 <b>' + esc(ACC_TAB) + ' · ' + esc(accSubShort(gl)) + '</b>에 있어요<span class="ar">→</span>';
     h.classList.remove('hide');
   }
   var walletHintEl = el('walletHint');
   if(walletHintEl){
     walletHintEl.addEventListener('click', function(){
-      var gl = '지갑·잡화';
-      (META.groups || []).forEach(function(g){ if(g.key === 'etc') gl = g.label || gl; });
-      selectGroup(gl, CATS['wallet'] ? 'wallet' : null);
+      var gl = groupOf('지갑·파우치').label || '지갑·파우치';
+      selectGroup(gl);
       var c = document.getElementById('catalog');
       if(c) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -2674,7 +2718,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     var agg = {}, order = [];
     for(var i=0;i<searchAll.length;i++){
       var e = searchAll[i], c2 = CATS[e.x];
-      if(state.sGroup && (!c2 || c2.group !== state.sGroup)) continue;
+      if(state.sGroup && (!c2 || !groupKeyMatch(state.sGroup, c2.group))) continue;
       if(!c2 || ITEMTYPE[e.x]) continue;
       if(!agg[c2.label]){ agg[c2.label] = {label:c2.label, count:0}; order.push(c2.label); }
       agg[c2.label].count++;
@@ -2693,7 +2737,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   function brandSlugsOf(label){
     var out = [];
     META.groups.forEach(function(g){
-      if(state.group !== '전체' && g.label !== state.group) return;
+      if(!groupInView(g)) return;
       (g.cats || []).forEach(function(slug){
         var c = CATS[slug];
         if(c && c.label === label && out.indexOf(slug) < 0) out.push(slug);
@@ -2772,7 +2816,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   }
   function selectGroup(label, cat){
     if(!META) return;
-    if(label === '악세사리 외' && !cat){ label = ACC_SUBS[0]; }
+    if(label === ACC_TAB_LEGACY) label = ACC_TAB;   /* 옛 이름 링크(#/g/악세사리 외)도 같은 탭으로 */
     if(state.mode === 'search' && !cat){
       /* 검색 중 대분류 탭은 '필터' — 검색어를 그대로 두고 그 안에서 좁힌다(2026-12-01 개선 #3) */
       state.sGroup = groupKeyOf(label);
@@ -2786,9 +2830,12 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     state.group = label; state.cat = cat || null; state.q = '';
     state.brand = (cat && CATS[cat]) ? CATS[cat].label : null;
     state.queue = null;
-    state.mode = cat ? 'cat' : 'feed';
+    state.mode = cat ? 'cat' : (label === ACC_TAB ? 'acc' : 'feed');
     renderTabs(); renderBrands(); renderCatMenu();
-    el('catName').textContent = cat && CATS[cat] ? CATS[cat].label : (label === '전체' ? 'ALL ITEMS' : label);
+    var headLabel = (label === '전체') ? 'ALL ITEMS'
+                  : (label === ACC_TAB) ? '악세사리'
+                  : (isAccGroup(label) ? '악세사리 · ' + accSubShort(label) : label);
+    el('catName').textContent = cat && CATS[cat] ? CATS[cat].label : headLabel;
     el('catCount').textContent = ((cat && CATS[cat]) ? CATS[cat].count : groupOf(label).count).toLocaleString('en-US') + ' items';
     reset(); updateLine(); loadNext(); loadMoreFill();
     pushCatHash();   /* 2026-12-05 개선 #3: 대분류 화면을 주소에 남긴다(#/g/가방) */
@@ -2858,6 +2905,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   function reset(){
     state.items = []; state.page = 0; state.busy = false; state.done = false;
     grid.innerHTML = ''; sentinel.style.display = 'flex';
+    if(state.mode === 'acc') accReset();
   }
   function updateLine(){ updateLineRaw(); renderWishBar(); renderRecent(); syncDocTitle(); }
   function updateHomeSections(){
@@ -2969,9 +3017,110 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     }
     return (state.mode === 'cat' ? 'data/c/' + state.cat + '-' : 'data/n/' + groupOf(state.group).key + '-') + idx + '.json';
   }
+  /* ---------------- 악세사리 탭 전체 피드 (2026-12-06 개선 #2) ----------------
+     data/n/<품목>-<n>.json 은 품목 안에서 최신순으로 이어져 있다. 5개 품목의 다음 청크에서
+     가장 최신 상품부터 하나씩 꺼내면 5개 품목을 섞은 전체 최신순이 그대로 만들어진다(k-way merge).
+     데이터 파일은 건드리지 않고 지금 있는 청크만 읽는다. '오래된순'은 각 청크를 뒤집어 반대로 훑는다. */
+  var accFeed = null;
+  function accGroupList(){
+    var out = [];
+    ACC_SUBS.forEach(function(lab){
+      var g = groupOf(lab);
+      if(g && g.key && g.chunks) out.push({key:g.key, chunks:g.chunks});
+    });
+    return out;
+  }
+  function accReset(){
+    var old = (state.sort === 'old');
+    accFeed = {srcs: accGroupList().map(function(g){
+      return {key:g.key, chunks:g.chunks, next:(old ? g.chunks - 1 : 0), dir:(old ? -1 : 1), buf:[], pos:0};
+    })};
+  }
+  function accSourceAlive(s){ return s.pos < s.buf.length || (s.next >= 0 && s.next < s.chunks); }
+  function accFill(done){
+    if(!accFeed) accReset();
+    var jobs = [];
+    accFeed.srcs.forEach(function(s){
+      if(s.pos < s.buf.length) return;
+      if(s.next < 0 || s.next >= s.chunks) return;
+      var idx = s.next;
+      s.next += s.dir;
+      jobs.push(fetchJSON('data/n/' + s.key + '-' + idx + '.json').then(function(list){
+        var arr = (list || []).slice();
+        if(state.sort === 'old') arr.reverse();
+        s.buf = arr; s.pos = 0; s.fails = 0;
+      }).catch(function(){
+        /* 한 번 실패로 그 품목 300건이 통째로 빠지지 않게 두 번 더 시도하고, 그래도 안 되면 건너뛴다 */
+        s.buf = []; s.pos = 0;
+        s.fails = (s.fails || 0) + 1;
+        if(s.fails <= 2) s.next -= s.dir;
+      }));
+    });
+    if(!jobs.length){ done(); return; }
+    Promise.all(jobs).then(done, done);
+  }
+  function accTake(n){
+    var out = [];
+    while(out.length < n){
+      /* 꺼내는 도중 품목 하나가 바닥나면 거기서 멈춘다 — 그 품목의 다음 청크를 받아야
+         더 새 상품이 다른 품목 뒤로 밀리지 않는다(accTakeMore 가 이어서 채운다) */
+      if(accDry()) break;
+      var pick = null, pickSrc = null;
+      for(var i=0;i<accFeed.srcs.length;i++){
+        var s = accFeed.srcs[i];
+        if(s.pos >= s.buf.length) continue;
+        var t = s.buf[s.pos].t || 0;
+        if(!pickSrc || (state.sort === 'old' ? t < pick : t > pick)){ pick = t; pickSrc = s; }
+      }
+      if(!pickSrc) break;
+      out.push(pickSrc.buf[pickSrc.pos++]);
+    }
+    return out;
+  }
+  /* 한 조각(60개)을 채울 때 품목 하나가 중간에 바닥나면, 그 품목의 다음 청크를 그 자리에서
+     받아 이어 붙인다(2026-12-06). 한 조각을 다 채운 뒤에야 다음 청크를 받으면 그 사이
+     다른 품목의 조금 오래된 상품이 먼저 나가 순서가 한 조각만큼 뒤집혔다. */
+  function accDry(){
+    for(var i=0;i<accFeed.srcs.length;i++){
+      var s = accFeed.srcs[i];
+      if(s.pos >= s.buf.length && s.next >= 0 && s.next < s.chunks) return true;
+    }
+    return false;
+  }
+  function accTakeMore(n, acc, done){
+    /* 꺼내기 전에 바닥난 품목을 먼저 채운다 — 나중에 채우면 그 품목의 더 새 상품이 뒤로 밀린다 */
+    if(acc.length < n && accDry()){ accFill(function(){ accTakeMore(n, acc, done); }); return; }
+    acc = acc.concat(accTake(n - acc.length));
+    if(acc.length >= n){ done(acc); return; }
+    var alive = false;
+    for(var i=0;i<accFeed.srcs.length;i++){ if(accSourceAlive(accFeed.srcs[i])){ alive = true; break; } }
+    if(!alive){ done(acc); return; }
+    accTakeMore(n, acc, done);
+  }
+  function loadNextAcc(){
+    if(!accFeed) accReset();
+    if(state.busy || state.done) return;
+    state.busy = true;
+    var reqMode = state.mode;
+    accTakeMore(60, [], function(batch){
+      if(state.mode !== reqMode){ state.busy = false; return; }
+      var alive = false;
+      for(var i=0;i<accFeed.srcs.length;i++){ if(accSourceAlive(accFeed.srcs[i])){ alive = true; break; } }
+      if(!batch.length && !alive){
+        state.busy = false; state.done = true; sentinel.style.display = 'none';
+        if(!state.items.length) feedFail();
+        return;
+      }
+      state.page++;
+      appendCards(batch);
+      state.busy = false;
+      if(!state.done && sentinel.getBoundingClientRect().top < window.innerHeight + 700) loadNextAcc();
+    });
+  }
   function loadNext(){
     if(!META || state.busy || state.done) return;
     if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared') return;
+    if(state.mode === 'acc'){ loadNextAcc(); return; }
     var total = chunkCount();
     var idx = state.sort === 'old' ? (total - 1 - state.page) : state.page;
     if(!total || idx < 0 || idx >= total){ state.done = true; state.busy = false; sentinel.style.display='none'; return; }
