@@ -379,6 +379,14 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .d-gallery-head{display:flex;align-items:baseline;justify-content:space-between;padding:34px 20px 12px;border-top:1px solid var(--line);margin-top:30px}
 .d-gallery-head h3{font-size:9.5px;letter-spacing:.3em;margin:0;font-family:"Noto Sans KR",sans-serif;font-weight:500;color:#222;text-transform:uppercase}
 .d-gallery-head span{font-size:9.5px;color:#a2a2a2;letter-spacing:.06em}
+.d-grid-btn{padding:4px 9px;border:1px solid var(--line);background:#fff;color:#444;font-size:9.5px;letter-spacing:.04em;border-radius:2px;cursor:pointer;touch-action:manipulation}
+.d-grid-btn.on{background:#121212;color:#fff;border-color:#121212}
+.d-stack.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:#fff}
+.d-stack.grid3 figure{aspect-ratio:1/1;max-width:none;margin:0}
+.d-stack.grid3 .ds-save{display:none}
+.d-stack.grid3 .ds-num{font-size:8.5px;padding:2px 5px;left:4px;bottom:4px}
+.d-brand-btn{display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:none;font:inherit;letter-spacing:inherit;color:inherit;text-transform:inherit;cursor:pointer}
+.d-brand-btn .ar{font-size:10px;opacity:.6}
 /* 2026-12-05 개선 #1: 사진이 로딩되기 전에도 자리를 잡아 스크롤이 튀지 않게 한다(CLS 0).
    겉표지 사진의 실제 비율(--d-ar)을 DETAIL 모든 컷 상자에 먼저 적용하고 사진은 그 안에 맞춘다.
    사진 수는 줄이지 않는다 — 상단 겉표지 1장 + 하단 DETAIL 전체 컷 규칙 그대로. */
@@ -1527,6 +1535,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     var a = e.target.closest('a.dl'); if(!a) return;
     e.preventDefault();
     closeDrawer();
+    try{ closeSearch(); }catch(err){}
+    try{ if(detail && !detail.hidden){ pushedId = null; savedScroll = null; hideDetail(); } }catch(err){}
     if(a.dataset.wish){ showWish(); return; }
     if(a.dataset.wishShare){ copyWishShare(); return; }
     if(a.dataset.cat){ selectGroup(a.dataset.group || '가방', a.dataset.cat); }
@@ -2850,7 +2860,17 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     grid.innerHTML = ''; sentinel.style.display = 'flex';
   }
   function updateLine(){ updateLineRaw(); renderWishBar(); renderRecent(); syncDocTitle(); }
+  function updateHomeSections(){
+    var showHome = (state.mode === 'feed' && state.group === '전체' && !state.cat && !state.brand);
+    var hero = document.querySelector('.hero');
+    var notice = document.querySelector('.notice');
+    var today = el('todaySec');
+    if(hero) hero.hidden = !showHome;
+    if(notice) notice.hidden = !showHome;
+    if(today) today.hidden = !showHome;
+  }
   function updateLineRaw(){
+    updateHomeSections();
     if(linkCopyBtn) linkCopyBtn.hidden = (state.mode === 'wish' || state.mode === 'shared');
     if(state.mode === 'search'){
       var ft = [];
@@ -3503,7 +3523,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       '</div>'+
       '<div class="d-side">'+
       '<div class="d-info">'+
-        '<div class="d-brand">'+esc(p.b||'')+(isNewProduct(p) ? '<span class="d-new">NEW</span>' : '')+'</div>'+
+        '<div class="d-brand"><button type="button" class="d-brand-btn" id="dBrandBtn">'+esc(p.b||'')+'<span class="ar">›</span></button>'+(isNewProduct(p) ? '<span class="d-new">NEW</span>' : '')+'</div>'+
         '<h1 class="d-name">'+esc(p.n)+'</h1>'+
         '<p class="d-sub">'+esc(p.c)+(p.z?' · '+esc(fmtSize(p.z)):'')+'</p>'+
         '<dl class="d-specs">'+specs.map(function(s){
@@ -3528,7 +3548,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       '</div>'+
       '</div>'+
       (stackImgs.length ?
-      '<div class="d-gallery-head"><h3>DETAIL</h3><span>전체 '+imgs.length+'컷</span></div>'+
+      '<div class="d-gallery-head"><h3>DETAIL · 전체 '+imgs.length+'컷</h3><button type="button" class="d-grid-btn" id="dGridBtn">3열 모아보기</button></div>'+
       dJumpHTML(imgs.length, false)+
       '<div class="d-stack">'+stackImgs.map(function(u,i){
          return '<figure data-cut="'+(i+1)+'"><img loading="lazy" decoding="async" alt="'+esc(p.n)+' 상세 '+(i+1)+'" src="'+esc(mid(u))+'" onload="dAR(this)" onerror="retryImg(this)">'+
@@ -3612,6 +3632,15 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     if(g0 && g0.complete && g0.naturalWidth) window.dAR(g0);
     dJumpPaint();
     /* 상단 VIVID 로고 = 홈(전체 목록 첫 화면). 상세를 닫고 검색·필터를 초기화한 뒤 맨 위로 (2026-12-01 지은님) */
+    var dBrandBtn = el('dBrandBtn');
+    if(dBrandBtn) dBrandBtn.addEventListener('click', function(){ goSpecBrand(p); });
+    var dGridBtn = el('dGridBtn');
+    if(dGridBtn) dGridBtn.addEventListener('click', function(){
+      var st = detail.querySelector('.d-stack'); if(!st) return;
+      var on = st.classList.toggle('grid3');
+      dGridBtn.classList.toggle('on', on);
+      dGridBtn.textContent = on ? '1열 크게 보기' : '3열 모아보기';
+    });
     var dlogo = el('dLogo');
     if(dlogo) dlogo.addEventListener('click', function(e){ e.preventDefault(); location.href = location.pathname + location.search; });
     var dvm = el('dMove');
@@ -4705,7 +4734,10 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       '#admBulkBox .bk-ft .bk-yes[disabled]{opacity:.5}'+
       '#adminBar .ab-t{flex:1 1 auto;font-size:10px;letter-spacing:.12em;color:#f0c419}'+
       /* 접힌 상태: 바 본체를 완전히 숨기고 오른쪽 위 작은 알약 버튼만 남긴다(지은님 2026-12-03 "관리자창 아예 접고 펼수있게") */
-      '#adminBar.ab-min{left:auto;right:10px;top:calc(8px + env(safe-area-inset-top));width:auto;max-width:calc(100% - 20px);padding:0;gap:0;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}'+
+      '#adminBar.ab-min{left:auto;right:10px;top:calc(8px + env(safe-area-inset-top));width:auto;max-width:calc(100% - 20px);padding:0;gap:6px;flex-direction:row;align-items:center;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}'+
+      '#adminBar .ab-selquick{display:none}'+
+      '#adminBar.ab-min .ab-selquick{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 12px;border:0;border-radius:17px;background:rgba(21,21,21,.92);color:#fff;font:600 10.5px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 3px 12px rgba(0,0,0,.32);touch-action:manipulation;white-space:nowrap}'+
+      '#adminBar.ab-min .ab-selquick.on{background:#c0392b;color:#fff}'+
       '#adminBar.ab-min .ab-head,#adminBar.ab-min .ab-row,#adminBar.ab-min .ab-msg{display:none}'+
       '#adminBar .ab-open{display:none}'+
       '#adminBar.ab-min .ab-open{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 13px;border:0;border-radius:17px;background:rgba(21,21,21,.92);color:#f0c419;font:600 10.5px/1 system-ui,sans-serif;letter-spacing:.1em;box-shadow:0 3px 12px rgba(0,0,0,.32);touch-action:manipulation;-webkit-tap-highlight-color:transparent}'+
@@ -4802,10 +4834,14 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     selBar.setAttribute('role', 'region');
     selBar.setAttribute('aria-label', '선택한 상품 일괄 삭제·이동');
     selBar.innerHTML = '<span class="sb-n"><b id="selCount">0</b>개 선택</span>' +
+      '<button type="button" class="sb-clear" id="selAllBtn">화면 전체</button>' +
       '<button type="button" class="sb-clear" id="selClearBtn">전체 해제</button>' +
       '<button type="button" class="sb-move" id="selMoveBtn" disabled>0개 일괄 이동</button>' +
       '<button type="button" class="sb-go" id="selDelBtn" disabled>0개 일괄 삭제</button>';
     document.body.appendChild(selBar);
+    selBar.querySelector('#selAllBtn').addEventListener('click', function(e){
+      e.preventDefault(); e.stopPropagation(); selSelectVisible();
+    });
     selBar.querySelector('#selClearBtn').addEventListener('click', function(e){
       e.preventDefault(); e.stopPropagation(); selClear();
     });
@@ -4819,7 +4855,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     adminBar.id = 'adminBar';
     adminBar.setAttribute('role','region');
     adminBar.setAttribute('aria-label','관리자 삭제·이동·수정 모드');
-    adminBar.innerHTML = '<button id="admOpen" type="button" class="ab-open" aria-label="관리자 도구 펼치기" aria-expanded="false">관리자 ▾</button>'+
+    adminBar.innerHTML = '<button id="admOpenSel" type="button" class="ab-selquick" aria-pressed="false">☑ 선택</button><button id="admOpen" type="button" class="ab-open" aria-label="관리자 도구 펼치기" aria-expanded="false">관리자 ▾</button>'+
       '<div class="ab-head"><span class="ab-t">ADMIN 삭제·이동·수정 모드</span>'+
         '<button id="admFold" type="button" class="ghost ab-fold" aria-expanded="true" aria-controls="admToken">접기</button></div>'+
       '<div class="ab-row ab-stats">'+
@@ -4883,6 +4919,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     if(bulkPrev) bulkPrev.addEventListener('click', adminBulkPreview);
     var selT = adminBar.querySelector('#admSelToggle');
     if(selT) selT.addEventListener('click', selToggleMode);
+    var selQ = adminBar.querySelector('#admOpenSel');
+    if(selQ) selQ.addEventListener('click', selToggleMode);
     var delList = adminBar.querySelector('#admDelList');
     if(delList) delList.addEventListener('click', function(){ dismissKeyboard(); adminDeletedList(); });
     adminMsg('상품의 빨간 [삭제] · 노란 [이동] · 초록 [수정] 버튼과 상품번호 일괄 삭제·삭제 목록/복구를 쓸 수 있습니다. 토큰은 이 브라우저(localStorage)에만 저장됩니다.');
@@ -5395,6 +5433,17 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       });
     }).catch(function(e){ adminFail('선택 삭제', e); });
   }
+  function selSelectVisible(){
+    var nodes = document.querySelectorAll('#grid .card:not(.is-hidden), #grid .srow:not(.is-hidden)');
+    if(!nodes.length){ showToast('현재 화면에 상품이 없습니다'); return; }
+    var allOn = true;
+    for(var i=0;i<nodes.length;i++){ if(!nodes[i].classList.contains('sel-on')){ allOn = false; break; } }
+    for(var j=0;j<nodes.length;j++){
+      var nd = nodes[j], isOn = nd.classList.contains('sel-on');
+      if(allOn && isOn) selToggleNode(nd);
+      else if(!allOn && !isOn) selToggleNode(nd);
+    }
+  }
   function selMode(on){
     SEL_MODE = !!on;
     document.body.classList[on ? 'add' : 'remove']('admin-selmode');
@@ -5403,6 +5452,12 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       b.textContent = on ? '☑ 선택 모드 끄기' : '☑ 선택 이동·삭제';
       b.className = on ? 'on' : 'ghost';
+    }
+    var q = adminBar ? adminBar.querySelector('#admOpenSel') : null;
+    if(q){
+      q.setAttribute('aria-pressed', on ? 'true' : 'false');
+      q.textContent = on ? '☑ 선택 끄기' : '☑ 선택';
+      q.classList.toggle('on', on);
     }
     if(on){
       adminMsg('선택 모드 — 상품 사진을 눌러 여러 개를 고른 뒤 아래 [N개 일괄 이동]·[N개 일괄 삭제]를 누르세요.');
@@ -5796,9 +5851,6 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   }
 
   function adminMoveRun(p, cat, opts){
-    /* 게시판 목록은 토큰 없이도 볼 수 있게 두고, 실제 이동 직전에 토큰을 확인한다.
-       opts.quiet: 여러 건을 차례로 옮길 때 건마다 토스트·안내를 띄우지 않는다(진행률은 부르는 쪽이 표시).
-       돌려주는 값: Promise<{ok:true}> 또는 Promise<{ok:false, msg:'…'}> */
     var quiet = !!(opts && opts.quiet);
     function say(t){ if(!quiet) adminMsg(t); }
     function tip(t){ if(!quiet) showToast(t); }
@@ -5822,92 +5874,89 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       if(typeof tt === 'string' && tt && tt.indexOf('굽 높이') < 0) moved.title = tt + ' ' + SHOE_GUIDE.replace(/\n/g, ' ');
     }
 
-    var srcChunk = 0, srcSha = null, srcArr = null;
-    say('이동 중… (1/6 옮길 자리 확인)');
+    say('이동 준비 중… (1커밋 일괄 처리)');
     tip('게시판 이동 중…');
 
-    return ghJsonGet('data/s-' + srcKey + '.json').then(function(sf){
-      var rows = (sf && sf.data) || [];
-      for(var i=0;i<rows.length;i++){
-        var r = rows[i] || [];
+    var sameSearch = (srcKey === dstS);
+    return Promise.all([
+      ghJsonGet('data/s-' + srcKey + '.json'),
+      sameSearch ? Promise.resolve(null) : ghJsonGet('data/s-' + dstS + '.json'),
+      ghJsonGet('data/c/' + dstSlug + '-0.json'),
+      ghJsonGet('data/meta.json'),
+      ghJsonGet('moved.json')
+    ]).then(function(res){
+      var sfSrc = res[0], sfDst = res[1], tfDst = res[2], mf = res[3], mv = res[4];
+      var srcRows = (sfSrc && sfSrc.data) ? sfSrc.data.slice() : [];
+      var srcChunk = 0;
+      for(var i=0;i<srcRows.length;i++){
+        var r = srcRows[i] || [];
         if(r[5] === p.i || String(r[3] || '') === d){ srcChunk = parseInt(r[6], 10) || 0; break; }
       }
-      var path = 'data/c/' + srcSlug + '-' + srcChunk + '.json';
-      return ghJsonGet(path).then(function(cf){
-        if(!cf || !cf.data) throw new Error('이전 게시판 청크를 찾지 못했습니다 (' + path + ')');
-        srcSha = cf.sha; srcArr = cf.data;
-        var ok = cf.data.some(function(q){ return q.i === p.i || String(q.d || '').trim() === d; });
+      var srcPath = 'data/c/' + srcSlug + '-' + srcChunk + '.json';
+      return ghJsonGet(srcPath).then(function(cfSrc){
+        if(!cfSrc || !cfSrc.data) throw new Error('이전 게시판 청크를 찾지 못했습니다 (' + srcPath + ')');
+        var ok = cfSrc.data.some(function(q){ return q.i === p.i || String(q.d || '').trim() === d; });
         if(!ok) throw new Error('이전 게시판에서 상품을 찾지 못했습니다');
-      });
-    }).then(function(){
-      /* 2) 새 게시판 청크 0에 최신순 자리로 넣기 */
-      say('이동 중… (2/6 새 게시판에 넣기)');
-      var path = 'data/c/' + dstSlug + '-0.json';
-      return ghJsonGet(path).then(function(tf){
-        var arr = (tf && tf.data) ? tf.data.slice() : [];
-        var t = moved.t || 0, idx = arr.length;
-        for(var i=0;i<arr.length;i++){ if((arr[i].t || 0) < t){ idx = i; break; } }
-        arr.splice(idx, 0, moved);
-        return ghJsonPut(path, arr, tf && tf.sha, 'Data: move post ' + d + ' into ' + dstSlug + ' (admin)');
-      });
-    }).then(function(){
-      /* 3) 새 게시판 검색 목록에 추가 */
-      say('이동 중… (3/6 검색 목록에 추가)');
-      return ghJsonGet('data/s-' + dstS + '.json').then(function(sf){
-        var rows = (sf && sf.data) ? sf.data.slice() : [];
-        var row = [moved.n || '', moved.b || '', moved.c || '', moved.d || '', moved.x || '', moved.i || '', 0, -1, -1,
-                   (moved.k && moved.k.length ? moved.k.join(' ') : '')];
-        var num = parseInt(String(moved.d || '').replace(/\D/g, ''), 10) || 0, at = rows.length;
-        for(var i=0;i<rows.length;i++){
-          var v = parseInt(String((rows[i] && rows[i][3]) || '').replace(/\D/g, ''), 10) || 0;
-          if(v && v <= num){ at = i; break; }
+
+        var files = [];
+        var nextSrc = cfSrc.data.filter(function(q){ return q.i !== p.i && String(q.d || '').trim() !== d; });
+        files.push({ path: srcPath, content: JSON.stringify(nextSrc) });
+
+        var dstArr = (tfDst && tfDst.data) ? tfDst.data.slice() : [];
+        var t = moved.t || 0, idx = dstArr.length;
+        for(var j=0;j<dstArr.length;j++){ if((dstArr[j].t || 0) < t){ idx = j; break; } }
+        dstArr.splice(idx, 0, moved);
+        files.push({ path: 'data/c/' + dstSlug + '-0.json', content: JSON.stringify(dstArr) });
+
+        var newRow = [moved.n || '', moved.b || '', moved.c || '', moved.d || '', moved.x || '', moved.i || '', 0, -1, -1,
+                      (moved.k && moved.k.length ? moved.k.join(' ') : '')];
+        var num = parseInt(String(moved.d || '').replace(/\D/g, ''), 10) || 0;
+        if(sameSearch){
+          var rows = srcRows.filter(function(r){ r = r || []; return !(r[5] === p.i || String(r[3] || '') === d); });
+          var at = rows.length;
+          for(var a=0;a<rows.length;a++){
+            var v = parseInt(String((rows[a] && rows[a][3]) || '').replace(/\D/g, ''), 10) || 0;
+            if(v && v <= num){ at = a; break; }
+          }
+          rows.splice(at, 0, newRow);
+          files.push({ path: 'data/s-' + srcKey + '.json', content: JSON.stringify(rows) });
+        } else {
+          var rows1 = srcRows.filter(function(r){ r = r || []; return !(r[5] === p.i || String(r[3] || '') === d); });
+          if(rows1.length !== srcRows.length) files.push({ path: 'data/s-' + srcKey + '.json', content: JSON.stringify(rows1) });
+          var rows2 = (sfDst && sfDst.data) ? sfDst.data.slice() : [];
+          var at2 = rows2.length;
+          for(var b=0;b<rows2.length;b++){
+            var v2 = parseInt(String((rows2[b] && rows2[b][3]) || '').replace(/\D/g, ''), 10) || 0;
+            if(v2 && v2 <= num){ at2 = b; break; }
+          }
+          rows2.splice(at2, 0, newRow);
+          files.push({ path: 'data/s-' + dstS + '.json', content: JSON.stringify(rows2) });
         }
-        rows.splice(at, 0, row);
-        return ghJsonPut('data/s-' + dstS + '.json', rows, sf && sf.sha, 'Data: move post ' + d + ' into search ' + dstS + ' (admin)');
-      });
-    }).then(function(){
-      /* 4) 이전 게시판 청크에서 빼기 */
-      say('이동 중… (4/6 이전 게시판에서 빼기)');
-      var next = (srcArr || []).filter(function(q){ return q.i !== p.i && String(q.d || '').trim() !== d; });
-      return ghJsonPut('data/c/' + srcSlug + '-' + srcChunk + '.json', next, srcSha,
-        'Data: move post ' + d + ' out of ' + srcSlug + ' (admin)');
-    }).then(function(){
-      /* 5) 이전 게시판 검색 목록에서 빼기 */
-      say('이동 중… (5/6 검색 목록 정리)');
-      return ghJsonGet('data/s-' + srcKey + '.json').then(function(sf){
-        if(!sf || !sf.data) return null;
-        var rows = sf.data.filter(function(r){ r = r || []; return !(r[5] === p.i || String(r[3] || '') === d); });
-        if(rows.length === sf.data.length) return null;
-        return ghJsonPut('data/s-' + srcKey + '.json', rows, sf.sha, 'Data: move post ' + d + ' out of search ' + srcKey + ' (admin)');
-      });
-    }).then(function(){
-      /* 6) meta 상품 수 갱신 + 이동 기록(moved.json) */
-      say('이동 중… (6/6 상품 수·이동 기록 갱신)');
-      return ghJsonGet('data/meta.json').then(function(mf){
-        if(!mf || !mf.data) return null;
-        var m = mf.data;
-        var oldG = (p.s === 'jewelry') ? 'watch' : (p.s || ''), newG = cat.group || 'etc';
-        (m.categories || []).forEach(function(c){
-          if(c.slug === srcSlug) c.count = Math.max(0, (c.count || 1) - 1);
-          if(c.slug === dstSlug) c.count = (c.count || 0) + 1;
-        });
-        (m.groups || []).forEach(function(g){
-          if(g.key === oldG) g.count = Math.max(0, (g.count || 1) - 1);
-          if(g.key === newG) g.count = (g.count || 0) + 1;
-        });
-        return ghJsonPut('data/meta.json', m, mf.sha, 'Data: counts after move ' + d + ' (admin)');
-      });
-    }).then(function(){
-      return ghJsonGet('moved.json').then(function(mv){
+
+        if(mf && mf.data){
+          var m = mf.data;
+          var oldG = (p.s === 'jewelry') ? 'watch' : (p.s || ''), newG = cat.group || 'etc';
+          (m.categories || []).forEach(function(c){
+            if(c.slug === srcSlug) c.count = Math.max(0, (c.count || 1) - 1);
+            if(c.slug === dstSlug) c.count = (c.count || 0) + 1;
+          });
+          (m.groups || []).forEach(function(g){
+            if(g.key === oldG) g.count = Math.max(0, (g.count || 1) - 1);
+            if(g.key === newG) g.count = (g.count || 0) + 1;
+          });
+          files.push({ path: 'data/meta.json', content: JSON.stringify(m) });
+        }
+
         var obj = (mv && mv.data && mv.data.items) ? mv.data : { items: [] };
         var items = (obj.items || []).filter(function(x){ x = x || {}; return String(x.d || '') !== d && String(x.i || '') !== String(p.i || ''); });
         items.unshift({ i: p.i, d: d, from: srcSlug, to: dstSlug, toLabel: dstC, toGroup: dstS, toGl: dstG, at: new Date().toISOString() });
         var out = { updated: new Date().toISOString(), items: items };
-        return ghJsonPut('moved.json', out, mv && mv.sha, 'Data: move post ' + d + ' to ' + dstSlug + ' (admin)').then(function(){
-          return ghJsonGet('data/moved.json').then(function(df){
-            return ghJsonPut('data/moved.json', out, df && df.sha, 'Data: move list copy ' + d + ' (admin)');
-          }).catch(function(){ return null; });
-        });
+        var outStr = JSON.stringify(out);
+        files.push({ path: 'moved.json', content: outStr });
+        files.push({ path: 'data/moved.json', content: outStr });
+
+        say('이동 저장 중… (1커밋 반영)');
+        return ghCommit(files, 'Data: move post ' + d + ' to ' + dstSlug + ' (admin)');
       });
     }).then(function(){
       p.x = moved.x; p.c = moved.c; p.s = moved.s; p.g = moved.g;
