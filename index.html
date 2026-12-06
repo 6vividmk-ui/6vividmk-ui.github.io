@@ -1173,7 +1173,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
      cv 가 없으면 예전처럼 1번 사진(m[0])을 쓴다. DETAIL 은 m 전체를 원 사이트 순서 그대로 그린다. */
   function covOf(p){
     if(!p) return '';
-    if(p.cv && (!p.m || p.m.indexOf(p.cv) >= 0)) return p.cv;
+    if(p.cv) return p.cv;   /* 2026-12-06: 착샷 겉표지(cv)는 상세 갤러리(m)에 없어도 그대로 쓴다 */
     return (p.m && p.m[0]) || '';
   }
   function big(u){ return imgQ(u, 1200, 'webp', 82); }
