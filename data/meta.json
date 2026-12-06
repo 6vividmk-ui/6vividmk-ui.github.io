@@ -1,5 +1,5 @@
 {
-"updated": "2026-12-06T02:39:47Z",
+"updated": "2026-12-06T02:40:47Z",
 "total": 32784,
 "latest": 1796447141,
 "categories": [
@@ -1044,7 +1044,7 @@
 {
 "key": "clothes",
 "label": "의류",
-"count": 4397,
+"count": 4399,
 "chunks": 15,
 "latest": 1796447141,
 "cats": [
@@ -1063,7 +1063,8 @@
 "c-loro-piana",
 "c-valentino",
 "c-bv",
-"c-fendi"
+"c-fendi",
+"c-louis-vuitton"
 ]
 },
 {
@@ -1154,7 +1155,7 @@
 {
 "key": "jewelry",
 "label": "목걸이·반지·팔찌·브로치·귀걸이",
-"count": 898,
+"count": 900,
 "chunks": 3,
 "latest": 1796444637,
 "cats": [
@@ -1168,7 +1169,8 @@
 "j-loewe",
 "j-bv",
 "j-hermes",
-"j-ysl"
+"j-ysl",
+"jewelry"
 ]
 },
 {
@@ -1193,7 +1195,7 @@
 {
 "key": "belt",
 "label": "벨트·선글라스·키링",
-"count": 166,
+"count": 169,
 "chunks": 1,
 "latest": 1796316052,
 "cats": [
@@ -1210,7 +1212,8 @@
 "b-balenciaga",
 "b-hermes",
 "b-loewe",
-"b-the-row"
+"b-the-row",
+"scarf"
 ]
 }
 ],
