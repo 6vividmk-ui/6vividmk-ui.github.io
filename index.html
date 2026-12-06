@@ -4759,7 +4759,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
         '<textarea id="admBulk" rows="2" placeholder="상품번호 여러 개 (줄바꿈·쉼표) 예: 500767, 500766" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>'+
         '<div class="ab-bulk-btns">'+
           '<button id="admBulkPrev" type="button" class="ghost">일괄 삭제·이동 미리보기</button>'+
-          '<button id="admSelToggle" type="button" class="ghost" aria-pressed="false">☑ 선택 삭제</button>'+
+          '<button id="admSelToggle" type="button" class="ghost" aria-pressed="false">☑ 선택 이동·삭제</button>'+
           '<button id="admDelList" type="button" class="ghost">삭제 목록 / 복구</button>'+
         '</div>'+
       '</div>'+
@@ -5321,7 +5321,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     var b = adminBar ? adminBar.querySelector('#admSelToggle') : null;
     if(b){
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.textContent = on ? '☑ 선택 삭제 끄기' : '☑ 선택 삭제';
+      b.textContent = on ? '☑ 선택 모드 끄기' : '☑ 선택 이동·삭제';
       b.className = on ? 'on' : 'ghost';
     }
     if(on){
@@ -5481,7 +5481,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   }
 
   /* ---------------- 관리자 게시판(카테고리) 이동 (?admin=1) ---------------- */
-  var MOVE_GROUP_ORDER = ['bag', 'clothes', 'shoes', 'watch', 'etc'];
+  var MOVE_GROUP_ORDER = ['bag', 'clothes', 'shoes', 'wallet', 'jewelry', 'hat', 'watch', 'belt', 'etc'];
 
   /* GitHub Contents API 는 1MB 를 넘는 파일의 content 를 비워서 준다(data/s-bag.json 1.1MB).
      그대로 두면 검색 색인을 빈 배열로 읽어 청크를 0번으로 착각하거나, 복구·이동 때 색인을
