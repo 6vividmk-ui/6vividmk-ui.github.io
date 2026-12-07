@@ -10,7 +10,11 @@ s-bag.json 의 검색 전용 칸 r[9] 에만 가방 품목어(토트백·숄더�
 import argparse
 import json
 import os
+import re
 import sys
+
+# 가방 칸으로 옮겨졌지만 실제로는 가방이 아닌 상품(지갑·파우치 등)에는 품목어를 붙이지 않는다
+NOT_BAG = re.compile(r'지갑|파우치|월렛|WOC|카드지갑|머플러|벨트|모자|스카프', re.I)
 
 
 def load_edited(repo):
@@ -49,6 +53,11 @@ def main():
         i = str(r[5] or '')
         if d in edited or i in edited:
             skipped += 1
+            continue
+        if NOT_BAG.search(str(r[0] or '')):
+            cur = str(r[9] or '').strip()
+            if cur:
+                r[9] = ''
             continue
         lab = labels.get(d)
         if not lab:
