@@ -10,7 +10,7 @@
   1) 모든 그룹 data/n/<key>-<n>.json 의 상품이 사진 배열(m)을 가지고 있는가 (100%)
   2) 청크에 실제로 든 상품 수 == meta.json groups[].count, 파일 수 == groups[].chunks
   3) data/n/all-*.json 상품 수 == meta.total
-  4) data/n 상품(번호 있는 것) == 검색 색인 data/s-*.json 행/번호 (2026-12-07 추가)
+  4) data/c 상품(삭제분 제외) == 검색 색인 data/s-*.json 행/번호 (2026-12-07 추가)
   5) meta.updated 가 있고, data/ 내용을 마지막으로 고친 커밋보다 뒤(=캐시 무효화)인가 (git 저장소일 때)
 
 사용
@@ -93,38 +93,44 @@ def check_all_feed(meta, chunk_dir, get_list):
     return problems
 
 
-def check_search_index(data_dir, chunk_dir, get_list):
-    """피드(data/n) 총계 ↔ 검색 색인(data/s-*.json) 총계 대조 (2026-12-07 개선 #1).
+def check_search_index(data_dir, get_list):
+    """상품 원본(data/c) ↔ 검색 색인(data/s-*.json) 총계 대조 (2026-12-07 개선 #1).
 
-    2026-12-07 색인이 피드보다 73건 뒤져 최신 상품이 상품번호 검색으로 안 나왔다.
-    상품명을 누가 고치거나 청크가 다시 만들어질 때 색인이 비는 일이 반복되므로,
-    피드에 있는 (번호 있는) 상품이 모두 색인에도 있는지 행 수까지 맞춰 본다.
+    2026-12-07, 관리자 '이동'이 data/c 는 옮겼는데 검색 색인은 그대로 두어 상품 10건이
+    검색에서 사라져 있었다(상품번호로도, 이름으로도 안 나옴). 삭제분(data/deleted-ids.json)은
+    색인에 없는 것이 정상이므로 양쪽에서 뺀다.
     """
     problems = []
-    feed = []
-    for p in sort_chunks(glob.glob(os.path.join(chunk_dir, "all-*.json"))):
-        feed.extend(get_list(p))
+    try:
+        deleted = set(str(x) for x in json.load(open(os.path.join(data_dir, "deleted-ids.json"), encoding="utf-8"))["ids"])
+    except Exception:
+        deleted = set()
+    prods = []
+    for p in glob.glob(os.path.join(data_dir, "c", "*.json")):
+        for it in get_list(p):
+            d = str(it.get("d") or "").strip()
+            if not d or d not in deleted:
+                prods.append(it)
     rows = []
     for p in sorted(glob.glob(os.path.join(data_dir, "s-*.json"))):
         rows.extend(get_list(p))
-    fids = [str(it.get("d") or "").strip() for it in feed]
-    fset = set(x for x in fids if x)
+    pids = set(str(it.get("d") or "").strip() for it in prods) - {""}
     ids = set()
     for r in rows:
         d = str(r[3]).strip() if isinstance(r, list) and len(r) > 3 else ""
         if d:
             ids.add(d)
-    missing = fset - ids
-    extra = ids - fset
-    stats = "피드 %d건(번호없음 %d) · 검색 색인 %d행" % (len(feed), len(fids) - len(fset), len(rows))
+    missing = pids - ids
+    extra = ids - pids
+    stats = "상품 %d건(삭제 %d건 제외) · 검색 색인 %d행" % (len(prods), len(deleted), len(rows))
     if missing:
-        problems.append("검색 색인 누락 %d건 — 번호 검색으로 안 나온다(예: %s). tools/fix_search_index.py 로 복구"
+        problems.append("검색 색인 누락 %d건 — 검색으로 안 나온다(예: %s). tools/fix_search_index.py 로 복구"
                         % (len(missing), ", ".join(sorted(missing)[:5])))
     if extra:
-        problems.append("피드에 없는 상품이 검색 색인에 %d건 남아 있다(예: %s)"
+        problems.append("상품 원본에 없는 번호가 검색 색인에 %d건 남아 있다(예: %s)"
                         % (len(extra), ", ".join(sorted(extra)[:5])))
-    if feed and len(rows) != len(feed):
-        problems.append("검색 색인 %d행 != 피드 %d건" % (len(rows), len(feed)))
+    if len(rows) != len(prods):
+        problems.append("검색 색인 %d행 != 상품 %d건" % (len(rows), len(prods)))
     return problems, stats
 
 
@@ -192,7 +198,7 @@ def main():
         meta = load_json(os.path.join(data_dir, "meta.json"))
         problems, stats = check_meta_groups(meta, os.path.join(data_dir, "n"), load_json, data_dir)
         problems += check_all_feed(meta, os.path.join(data_dir, "n"), load_json)
-        idx_problems, idx_stats = check_search_index(data_dir, os.path.join(data_dir, "n"), load_json)
+        idx_problems, idx_stats = check_search_index(data_dir, load_json)
         problems += idx_problems
         print("검색 색인: %s" % idx_stats)
         problems += check_updated_fresh(repo_root, meta.get("updated"))
