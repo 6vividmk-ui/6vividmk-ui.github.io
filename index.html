@@ -223,6 +223,16 @@ a{color:inherit;text-decoration:none}
 .brands{display:flex;gap:7px;overflow-x:auto;padding:0 20px 12px;scrollbar-width:none}
 .brands::-webkit-scrollbar{display:none}
 .brands.hide{display:none}
+/* 2026-12-07 개선 #2: 브랜드 칩이 옆으로 더 있다는 것을 한눈에 알리는 좌우 페이드.
+   스크롤 위치에 따라 왼쪽/오른쪽만 흐려지고, 더 밀 내용이 없으면 칩을 가리지 않는다.
+   mask 는 그려지는 면에만 걸리므로 칩 클릭·스크롤 동작을 막지 않는다(pointer-events 손댈 필요 없음). */
+.brands{--bfade:28px}
+.brands.fade-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - var(--bfade)),transparent 100%);
+  mask-image:linear-gradient(to right,#000 calc(100% - var(--bfade)),transparent 100%)}
+.brands.fade-l{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--bfade));
+  mask-image:linear-gradient(to right,transparent 0,#000 var(--bfade))}
+.brands.fade-l.fade-r{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--bfade),#000 calc(100% - var(--bfade)),transparent 100%);
+  mask-image:linear-gradient(to right,transparent 0,#000 var(--bfade),#000 calc(100% - var(--bfade)),transparent 100%)}
 .chip{flex:none;padding:6px 12px;border-radius:0;border:1px solid var(--line);background:#fff;color:#6e6e6e;font-size:10px;letter-spacing:.05em;white-space:nowrap;font-weight:300}
 .chip .n{color:#b8b8b8;font-size:9px;margin-left:5px;letter-spacing:.02em}
 .chip.active{background:#fff;border-color:var(--ink);color:var(--ink);font-weight:500}
@@ -360,6 +370,17 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .dnav-b[disabled]{color:#d8d8d8;cursor:default}
 .dnav-b:not([disabled]):active{color:#000}
 .dnav-n{font-size:9px;letter-spacing:.14em;color:#a8a8a8;font-variant-numeric:tabular-nums}
+/* 2026-12-07 개선 #1: 상세 사진 위 좌우 화살표 — 목록으로 나가지 않고 앞·뒤 상품으로 이동.
+   첫 상품에서는 왼쪽, 마지막 상품에서는 오른쪽 화살표가 아예 나오지 않는다(경계 처리). */
+.dgal-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:40px;height:40px;display:grid;place-items:center;
+  border-radius:50%;border:0;background:rgba(255,255,255,.9);color:#1a1a1a;box-shadow:0 1px 8px rgba(0,0,0,.18);cursor:pointer;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .16s,box-shadow .16s}
+.dgal-nav svg{width:16px;height:16px;stroke-width:1.6;display:block}
+.dgal-nav:active{background:#fff;box-shadow:0 1px 12px rgba(0,0,0,.28)}
+.dgal-nav[hidden]{display:none}
+.dgal-prev{left:10px}
+.dgal-next{right:10px}
+@media(min-width:900px){ .dgal-nav{width:46px;height:46px} .dgal-nav svg{width:18px;height:18px} .dgal-prev{left:14px} .dgal-next{right:14px} }
 .d-specs{border-top:1px solid var(--line);margin:24px 0 0}
 .d-spec{display:flex;gap:16px;padding:12px 0;border-bottom:1px solid var(--line-soft);font-size:11.5px;font-weight:300}
 .d-spec dt{flex:0 0 76px;color:#9a9a9a;font-size:9.5px;margin:0;letter-spacing:.14em;text-transform:uppercase;padding-top:2px}
@@ -509,6 +530,18 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .toast{position:fixed;left:50%;top:var(--toast-top,calc(64px + env(safe-area-inset-top)));bottom:auto;transform:translate(-50%,-14px);z-index:200;background:rgba(12,12,12,.92);color:#fff;
   font-size:11px;letter-spacing:.04em;padding:12px 18px;border-radius:0;opacity:0;pointer-events:none;transition:.26s;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+/* 2026-12-07 개선 #3: 카톡 문의 — '상품명·링크 복사 완료'를 크게 알리는 토스트.
+   화면 위쪽 가운데(손이 가리지 않고, 갤럭시 소프트 키보드에도 가리지 않는 자리)에서 3초 남짓 떠 있다. */
+.toast-big{position:fixed;left:50%;top:var(--toast-top,calc(72px + env(safe-area-inset-top)));z-index:330;display:flex;align-items:center;gap:11px;
+  padding:13px 17px 13px 13px;width:max-content;min-width:min(82vw,290px);max-width:min(92vw,380px);
+  background:rgba(14,14,14,.95);color:#fff;box-shadow:0 10px 28px rgba(0,0,0,.3);
+  transform:translate(-50%,-12px) scale(.97);opacity:0;pointer-events:none;transition:opacity .22s,transform .22s}
+.toast-big.on{opacity:1;transform:translate(-50%,0) scale(1)}
+.toast-big .tb-ic{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:var(--kakao-bg);color:var(--kakao)}
+.toast-big .tb-ic svg{width:16px;height:16px;display:block}
+.toast-big .tb-t{min-width:0}
+.toast-big .tb-t b{display:block;font-size:12.5px;font-weight:700;letter-spacing:.01em;line-height:1.45}
+.toast-big .tb-t span{display:block;margin-top:3px;font-size:10.5px;color:#d8d8d8;line-height:1.55;letter-spacing:.02em;font-weight:300}
 
 /* ---------------- mondayoff 톤: 상단 공지 띠 / 카테고리 메뉴 / TODAY UPDATE / 플로팅 카톡 ---------------- */
 .topnote{display:flex;align-items:center;justify-content:center;gap:9px;height:var(--tn);padding:0 14px;background:#121212;color:#fff;
@@ -856,6 +889,11 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
      그래서 .detail 밖(문서 직속)에 두어 항상 화면 아래에 고정되게 한다. -->
 <div class="d-cta" id="dCta" hidden></div>
 <div class="toast" id="toast"></div>
+<!-- 2026-12-07 개선 #3: 카톡 문의 버튼을 눌렀을 때 크게 뜨는 안내 토스트 -->
+<div class="toast-big" id="toastBig" role="status" aria-live="polite">
+  <span class="tb-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.2l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.4.1.9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.5S17.1 3 12 3z"/></svg></span>
+  <span class="tb-t"><b id="toastBigT">상품명·링크 복사 완료!</b><span id="toastBigS">카톡 대화창에 붙여넣어 주세요</span></span>
+</div>
 
 <div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="사진 크게 보기">
   <div class="lb-bar">
@@ -2698,6 +2736,32 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       if(c) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   }
+  /* 2026-12-07 개선 #2: 브랜드 칩 줄 좌우 페이드.
+     칩이 화면 밖으로 더 있을 때만 그쪽 가장자리를 부드럽게 풀어, 손님이 "옆으로 밀면 더 있구나"를
+     바로 알아채게 한다. scrollbar 가 없어도 마우스 휠·드래그·터치로 그대로 스크롤된다. */
+  function paintFadeStrip(node){
+    if(!node) return;
+    var max = node.scrollWidth - node.clientWidth;
+    if(max <= 2){ node.classList.remove('fade-l', 'fade-r'); return; }
+    node.classList.toggle('fade-l', node.scrollLeft > 2);
+    node.classList.toggle('fade-r', node.scrollLeft < max - 2);
+  }
+  function initFadeStrip(node){
+    if(!node || node.__fadeInit) return;
+    node.__fadeInit = 1;
+    node.addEventListener('scroll', function(){ paintFadeStrip(node); }, {passive:true});
+    if(window.ResizeObserver){
+      new ResizeObserver(function(){ paintFadeStrip(node); }).observe(node);
+    }
+    if(window.MutationObserver){
+      new MutationObserver(function(){ requestAnimationFrame(function(){ paintFadeStrip(node); }); })
+        .observe(node, {childList:true});
+    }
+    window.addEventListener('resize', function(){ paintFadeStrip(node); });
+    requestAnimationFrame(function(){ paintFadeStrip(node); });
+  }
+  initFadeStrip(brandsEl);
+  initFadeStrip(document.getElementById('searchFilters'));
   function renderBrands(){
     if(!META) return;
     renderFilterBar();
@@ -2714,6 +2778,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       return '<button class="chip'+(state.brand === c.label ? ' active' : '')+'" data-brand="'+esc(c.label)+'">'+esc(c.label)+'<span class="n">'+c.count.toLocaleString('en-US')+'</span></button>';
     }).join('');
     brandsEl.innerHTML = html;
+    paintFadeStrip(brandsEl);
   }
   /* 검색 결과 안의 브랜드 칩 — 지금 맞은 상품에 있는 브랜드만, 많은 순서로(상한 없음) */
   function renderSearchBrands(){
@@ -2734,6 +2799,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       return '<button class="chip'+(state.sBrand === l ? ' active' : '')+'" data-brand="'+esc(l)+'">'+esc(l)+'<span class="n">'+agg[l].count.toLocaleString('en-US')+'</span></button>';
     }).join('');
     brandsEl.innerHTML = html;
+    paintFadeStrip(brandsEl);
   }
   /* 현재 대분류 안에서 브랜드 이름(한글)에 해당하는 상품 묶음(카테고리) 슬러그들 */
   function brandSlugsOf(label){
@@ -3414,6 +3480,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
 
   /* ---------------- 상세 페이지 ---------------- */
   var detail = el('detail'), cur = null, galIdx = 0;
+  var galSwipeAt = 0;            /* 2026-12-07 개선 #1: 사진 스와이프 직후의 탭(라이트박스 열림)을 막는 시각 */
   var dCta = el('dCta');        // 상세 하단 바(.detail 밖 — 항상 화면 아래 고정)
   var pushedId = null;
 
@@ -3469,6 +3536,18 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     setTimeout(apply, 90);
     setTimeout(apply, 260);
   }
+  /* 2026-12-07 개선 #1: 사진 위 좌우 화살표 — 상·하단 '이전 / 다음' 글자 버튼과 같은 detailStep 을 쓴다.
+     첫 상품에서는 왼쪽, 마지막 상품에서는 오른쪽 화살표를 아예 그리지 않아 경계에서 헷갈리지 않는다. */
+  function sideNavHTML(){
+    var nav = detailNav;
+    if(!nav || !nav.list || nav.list.length < 2) return '';
+    var i = nav.idx, n = nav.list.length;
+    return '<button type="button" class="dgal-nav dgal-prev" data-dnav="prev" aria-label="이전 상품"'+(i <= 0 ? ' hidden' : '')+'>'+
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M15 5l-7 7 7 7"/></svg></button>'+
+      '<button type="button" class="dgal-nav dgal-next" data-dnav="next" aria-label="다음 상품"'+(i >= n - 1 ? ' hidden' : '')+'>'+
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 5l7 7-7 7"/></svg></button>';
+  }
+
   function navHTML(bottom){
     var nav = detailNav;
     if(!nav || !nav.list || nav.list.length < 2) return '';
@@ -3665,6 +3744,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       navHTML(false)+
       '<div class="gal">'+
         '<div class="gal-track" id="galTrack">'+gal+'</div>'+
+        sideNavHTML()+
         (galImgs.length > 1 ? '<span class="gal-count" id="galCount">1 / '+galImgs.length+'</span>' : '')+
         '<div class="gal-tools">'+
           '<button id="galSave" aria-label="사진 저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4v11"/><path d="M8 11.5l4 4 4-4"/><path d="M5 19h14"/></svg></button>'+
@@ -3817,8 +3897,39 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     var coverIdx = imgs.indexOf(covOf(p));
     if(coverIdx < 0) coverIdx = 0;
     Array.prototype.forEach.call(detail.querySelectorAll('.gal img'), function(img, i){
-      img.addEventListener('click', function(){ lbOpen(imgs, coverIdx); });
+      img.addEventListener('click', function(){
+        /* 2026-12-07 개선 #1: 사진을 옆으로 밀어 상품을 넘긴 직후에는 라이트박스를 열지 않는다 */
+        if(Date.now() - galSwipeAt < 420) return;
+        lbOpen(imgs, coverIdx);
+      });
     });
+    /* 2026-12-07 개선 #1: 모바일에서 사진을 좌우로 밀어 이전/다음 상품으로 (상품이 1건뿐이면 동작 없음).
+       세로 스크롤과 헷갈리지 않게 가로 이동이 세로보다 확실히 클 때만 넘긴다. */
+    var galWrap = detail.querySelector('.gal');
+    if(galWrap && detailNav && detailNav.list && detailNav.list.length > 1){
+      var gsx = 0, gsy = 0, gsw = false;
+      galWrap.addEventListener('touchstart', function(e){
+        if(e.touches.length !== 1) return;
+        gsx = e.touches[0].clientX; gsy = e.touches[0].clientY; gsw = false;
+      }, {passive:true});
+      galWrap.addEventListener('touchmove', function(e){
+        if(e.touches.length !== 1) return;
+        var dx = e.touches[0].clientX - gsx, dy = e.touches[0].clientY - gsy;
+        if(!gsw && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.4) gsw = true;
+      }, {passive:true});
+      galWrap.addEventListener('touchend', function(e){
+        if(!gsw) return;
+        var t = e.changedTouches && e.changedTouches[0]; if(!t) return;
+        var dx = t.clientX - gsx, dy = t.clientY - gsy;
+        if(Math.abs(dx) < 46 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+        galSwipeAt = Date.now();
+        var dir = dx < 0 ? 'next' : 'prev';
+        var nav = detailNav, j = (nav.idx || 0) + (dir === 'prev' ? -1 : 1);
+        if(j < 0){ showToast('첫 상품이에요'); return; }
+        if(j >= nav.list.length){ showToast('마지막 상품이에요'); return; }
+        detailStep(dir);
+      }, {passive:true});
+    }
     Array.prototype.forEach.call(detail.querySelectorAll('.d-stack img'), function(img, i){
       img.addEventListener('click', function(){ lbOpen(imgs, i); });
     });
@@ -3854,7 +3965,13 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     el('askBtn').addEventListener('click', function(){
       var text = p.n + '\n' + productUrl(p);
       copyText(text, function(ok){
-        showToast(ok ? '상품명과 링크가 복사되었습니다 · 카톡에 붙여넣어 주세요' : '카카오톡으로 문의해 주세요');
+        if(ok){
+          /* 2026-12-07 개선 #3: 짧은 한 줄 토스트 대신 화면 위쪽에 크게 두 줄로 — 카톡으로 넘어가기 전에 눈에 들어오게 */
+          showToastBig('상품명·링크 복사 완료!', '카톡 대화창에 붙여넣어 주세요');
+        } else {
+          showToastBig('카카오톡으로 문의해 주세요', '상품명과 링크를 함께 보내주시면 빠르게 안내해 드립니다');
+        }
+        if(IS_MOBILE && ok) kakaoReturnAt = Date.now();
         openKakao();
       });
     });
@@ -4031,6 +4148,14 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       if(!detail.hidden) closeDetail();
       return;
     }
+    /* 2026-12-07 개선 #1: PC 에서는 키보드 좌우 화살표로도 상세의 앞·뒤 상품으로 이동 */
+    if(!lbIsOpen() && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && detail && !detail.hidden){
+      var tg = e.target;
+      if(tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.isContentEditable)) return;
+      e.preventDefault();
+      detailStep(e.key === 'ArrowRight' ? 'next' : 'prev');
+      return;
+    }
     if(!lbIsOpen()) return;
     if(e.key === 'ArrowRight') lbGo(lbIdx + 1);
     else if(e.key === 'ArrowLeft') lbGo(lbIdx - 1);
@@ -4122,6 +4247,28 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function(){ toast.classList.remove('on'); }, 2400);
   }
+  /* 2026-12-07 개선 #3: 카톡 문의 흐름에서만 쓰는 큰 토스트 — 두 줄(제목·안내)로 또렷하게.
+     복사 실패 시에도 같은 자리에서 무엇을 해야 하는지 알려 준다. */
+  var toastBig = document.getElementById('toastBig');
+  var toastBigT = document.getElementById('toastBigT');
+  var toastBigS = document.getElementById('toastBigS');
+  var toastBigTimer = null;
+  function showToastBig(title, sub, ms){
+    if(!toastBig){ showToast(title + (sub ? ' · ' + sub : '')); return; }
+    if(toastBigT) toastBigT.textContent = title || '';
+    if(toastBigS){ toastBigS.textContent = sub || ''; toastBigS.style.display = sub ? '' : 'none'; }
+    toastBig.classList.add('on');
+    clearTimeout(toastBigTimer);
+    toastBigTimer = setTimeout(function(){ toastBig.classList.remove('on'); }, ms || 3200);
+  }
+  /* 모바일에서 카톡 앱으로 넘어갔다가 돌아오면, 붙여넣기 전에 한 번 더 알려 준다 */
+  var kakaoReturnAt = 0;
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState !== 'visible' || !kakaoReturnAt) return;
+    if(Date.now() - kakaoReturnAt > 120000){ kakaoReturnAt = 0; return; }
+    kakaoReturnAt = 0;
+    showToastBig('카톡 대화창에 붙여넣어 주세요', '복사된 상품명·링크를 그대로 붙이면 됩니다', 4200);
+  });
   function copyText(text, cb){
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(text).then(function(){ cb(true); }, function(){ cb(legacyCopy(text)); });
