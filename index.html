@@ -91,7 +91,8 @@ a{color:inherit;text-decoration:none}
   background:rgba(255,255,255,.94);backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);
   border-bottom:1px solid var(--line)}
 .hdr.plain{background:#fff}
-.ic{width:40px;height:40px;display:grid;place-items:center;color:#2b2b2b;position:relative}
+/* 2026-12-07 개선 #3: 헤더 검색·찜·메뉴 아이콘 터치 영역 40 → 44px (아이콘 크기는 그대로) */
+.ic{width:44px;height:44px;display:grid;place-items:center;color:#2b2b2b;position:relative}
 .ic svg{width:19px;height:19px;stroke-width:1.42}
 .logo{margin:0 auto;font-family:"Cormorant Garamond",Georgia,serif;font-size:21px;letter-spacing:.46em;padding-left:.46em;line-height:1;font-weight:500}
 .hdr-right{display:flex;align-items:center}
@@ -215,10 +216,13 @@ a{color:inherit;text-decoration:none}
 .cat-title{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0 20px 14px}
 .cat-title h2{font-family:"Cormorant Garamond",Georgia,serif;font-size:16px;letter-spacing:.28em;margin:0;font-weight:500;text-transform:uppercase}
 .cat-title .c{font-size:9px;color:var(--muted);letter-spacing:.16em;text-transform:uppercase}
-.tabs{display:flex;gap:24px;overflow-x:auto;padding:0 20px;scrollbar-width:none}
+/* 2026-12-07 개선 #3: 상단 대분류 탭 — 폰 384px 에서 5개가 44px 이상 터치 영역을 갖도록 간격을 줄인다 */
+.tabs{display:flex;gap:12px;overflow-x:auto;padding:0 12px;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-.tab{flex:none;padding:9px 0 12px;border-radius:0;border:0;border-bottom:1px solid transparent;background:none;color:#9a9a9a;
-  font-size:11.5px;letter-spacing:.04em;white-space:nowrap;font-weight:300;transition:color .18s,border-color .18s}
+.tab{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 10px;
+  border-radius:0;border:0;border-bottom:1px solid transparent;background:none;color:#9a9a9a;
+  font-size:11.5px;letter-spacing:.04em;white-space:nowrap;font-weight:300;transition:color .18s,border-color .18s;-webkit-tap-highlight-color:transparent}
+@media(min-width:620px){.tabs{gap:22px;padding:0 20px}}
 .tab.active{color:var(--ink);border-bottom-color:var(--ink);font-weight:500}
 .brands{display:flex;gap:7px;overflow-x:auto;padding:0 20px 12px;scrollbar-width:none}
 .brands::-webkit-scrollbar{display:none}
@@ -233,7 +237,8 @@ a{color:inherit;text-decoration:none}
   mask-image:linear-gradient(to right,transparent 0,#000 var(--bfade))}
 .brands.fade-l.fade-r{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 var(--bfade),#000 calc(100% - var(--bfade)),transparent 100%);
   mask-image:linear-gradient(to right,transparent 0,#000 var(--bfade),#000 calc(100% - var(--bfade)),transparent 100%)}
-.chip{flex:none;padding:6px 12px;border-radius:0;border:1px solid var(--line);background:#fff;color:#6e6e6e;font-size:10px;letter-spacing:.05em;white-space:nowrap;font-weight:300}
+/* 2026-12-07 개선 #3: 브랜드 칩 높이 28 → 44px (한 줄 가로 스크롤은 그대로) */
+.chip{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:0;border:1px solid var(--line);background:#fff;color:#6e6e6e;font-size:10px;letter-spacing:.05em;white-space:nowrap;font-weight:300;-webkit-tap-highlight-color:transparent}
 .chip .n{color:#b8b8b8;font-size:9px;margin-left:5px;letter-spacing:.02em}
 .chip.active{background:#fff;border-color:var(--ink);color:var(--ink);font-weight:500}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 10px;padding:20px 12px 28px;margin:0;list-style:none}
@@ -351,7 +356,8 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .gal-track img{width:100%;height:100%;object-fit:contain}
 .gal-count{position:absolute;top:12px;left:12px;padding:4px 9px;border-radius:0;background:rgba(255,255,255,.9);color:#2b2b2b;font-size:9.5px;letter-spacing:.12em}
 .gal-tools{position:absolute;top:12px;right:12px;display:flex;gap:7px}
-.gal-tools button{width:34px;height:34px;border-radius:0;background:rgba(255,255,255,.94);color:#2b2b2b;display:grid;place-items:center}
+/* 2026-12-07 개선 #3: 상세 사진 위 저장·공유 버튼 34 → 44px */
+.gal-tools button{width:44px;height:44px;border-radius:0;background:rgba(255,255,255,.94);color:#2b2b2b;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
 .gal-tools svg{width:15px;height:15px;stroke-width:1.4}
 .gal-tools .on{color:#b4574e}
 .gdots{position:absolute;left:0;right:0;bottom:12px;display:flex;gap:5px;justify-content:center;flex-wrap:wrap;padding:0 12px}
@@ -365,7 +371,8 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 /* 2026-12-03 개선 #3: 상세 상·하단 이전/다음 상품 이동 */
 .d-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 20px;border-bottom:1px solid var(--line-soft);background:#fff}
 .d-nav.bot{border-bottom:0;border-top:1px solid var(--line);margin-top:30px;padding-top:12px;padding-bottom:4px}
-.dnav-b{display:inline-flex;align-items:center;gap:5px;font-size:10px;letter-spacing:.1em;color:#3d3d3d;font-weight:300;padding:8px 4px}
+/* 2026-12-07 개선 #3: 상세 이전·다음 높이 30 → 44px */
+.dnav-b{display:inline-flex;align-items:center;gap:5px;min-height:44px;font-size:10px;letter-spacing:.1em;color:#3d3d3d;font-weight:300;padding:0 6px;-webkit-tap-highlight-color:transparent}
 .dnav-b svg{width:11px;height:11px;stroke-width:1.7;flex:none}
 .dnav-b[disabled]{color:#d8d8d8;cursor:default}
 .dnav-b:not([disabled]):active{color:#000}
@@ -423,9 +430,9 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .d-jump .dj-n{flex:1;min-width:0;font-size:10px;letter-spacing:.08em;color:#8a8a8a;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .d-jump .dj-n b{color:#121212;font-size:12px;font-weight:600}
 .d-jump .dj-btns{display:flex;gap:5px;flex:none}
-.d-jump button{min-height:30px;padding:0 10px;border:1px solid var(--line);background:#fff;color:#333;font:500 10px/1 system-ui,sans-serif;letter-spacing:.02em;border-radius:2px;touch-action:manipulation}
+.d-jump button{min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--line);background:#fff;color:#333;font:500 10px/1 system-ui,sans-serif;letter-spacing:.02em;border-radius:2px;touch-action:manipulation}
 .d-jump button:active{background:#f2f0ec;border-color:#c9c9c9}
-.ds-save{position:absolute;right:10px;bottom:10px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.88);color:#121212;box-shadow:0 1px 6px rgba(0,0,0,.18);cursor:pointer}
+.ds-save{position:absolute;right:8px;bottom:8px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.88);color:#121212;box-shadow:0 1px 6px rgba(0,0,0,.18);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .ds-save svg{width:16px;height:16px;display:block}
 .ds-save:active{background:#fff}
 .gal img{cursor:zoom-in}
@@ -950,7 +957,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   var GAL_MAX = 3;
   var META = null, CATS = {}, GRP = {};
   var state = {group:'전체', cat:null, brand:null, queue:null, q:'', mode:'feed', page:0, items:[], busy:false, done:false, sort:'new',
-               sGroup:null, sBrand:null};   /* sGroup·sBrand: 검색 결과 안에서 좁힌 대분류·브랜드 */
+               sGroup:null, sBrand:null, gen:0};   /* sGroup·sBrand: 검색 결과 안에서 좁힌 대분류·브랜드 */
   /* 지갑·모자·스카프·벨트·시계·주얼리는 브랜드가 아니라 품목이므로 '전체' 브랜드 칩 집계에서 뺀다 */
   var ITEMTYPE = {wallet:1, hat:1, scarf:1, belt:1, jewelry:1, watch:1};
 
@@ -2498,8 +2505,19 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
 
   /* ---------------- rails ---------------- */
   var todayItems = [], todayBound = false;
+  /* 2026-12-07 개선 #1: TODAY UPDATE 줄과 ALL ITEMS 첫 조각이 같은 data/n/all-0.json 을 쓴다.
+     한 번만 받아 두고(같은 파일을 두 번 받지 않는다), 목록 쪽에서는 이 파일의 앞 12개를
+     건너뛰는 데 쓴다 — 홈에서 같은 상품 12개가 두 번 보이지 않게. */
+  var firstChunkP = null;
+  function firstChunk(){
+    if(!firstChunkP){
+      /* 실패하면 비워 둔어 [다시 시도]·새로고침에서 다시 받을 수 있게 한다 */
+      firstChunkP = fetchJSON('data/n/all-0.json').catch(function(e){ firstChunkP = null; throw e; });
+    }
+    return firstChunkP;
+  }
   function loadRails(){
-    fetchJSON('data/n/all-0.json').then(function(list){
+    return firstChunk().then(function(list){
       var news = keepLive(list).slice(0, 12);
       todayItems = news;
       el('todayGrid').innerHTML = news.map(function(p,i){ return cardHTML(p,i); }).join('');
@@ -2972,6 +2990,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
 
   function reset(){
     state.items = []; state.page = 0; state.busy = false; state.done = false;
+    state.gen = (state.gen || 0) + 1;   /* 늦게 온 목록이 다른 화면에 붙지 않게 하는 세대 번호 */
     grid.innerHTML = ''; sentinel.style.display = 'flex';
     if(state.mode === 'acc') accReset();
   }
@@ -3196,13 +3215,27 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     if(!url){ state.done = true; state.busy = false; sentinel.style.display='none'; return; }
     state.busy = true;
     var reqMode = state.mode;
-    fetchJSON(url).then(function(list){
-      /* 그사이 검색·찜·공유 목록으로 넘어갔으면 늦게 온 목록을 화면에 붙이지 않는다 */
-      if(state.mode !== reqMode){ state.busy = false; return; }
+    var reqGen = state.gen || 0;
+    /* 2026-12-07 개선 #1: 홈 '전체' 첫 목록은 TODAY UPDATE 에 이미 올린 12개를 건너뛰고
+       13번째 상품부터 그린다. (정렬이 오래된순이면 겹치지 않으므로 그대로 둔다.)
+       개수를 줄이는 게 아니라 순서만 이어지게 하는 변경이라 총 개수·무한 스크롤은 그대로다. */
+    var homeFirst = (state.page === 0 && reqMode === 'feed' && state.group === '전체' &&
+                     !state.cat && !state.brand && state.sort !== 'old');
+    var req = (homeFirst && idx === 0) ? firstChunk() : fetchJSON(url);
+    if(homeFirst) req = Promise.all([req, loadRails()]).then(function(r){ return r[0]; });
+    req.then(function(list){
+      /* 그사이 검색·찜·공유 목록이나 다른 대분류로 넘어갔으면 늦게 온 목록을 화면에 붙이지 않는다 */
+      if(state.mode !== reqMode || (state.gen || 0) !== reqGen){ state.busy = false; return; }
       /* 브랜드 칩(시계·주얼리 / 지갑·잡화)은 품목 청크를 읽어 그 브랜드만 남긴다 */
       var ent = (reqMode === 'brand' && state.queue) ? state.queue[idx] : null;
       if(ent && ent.f && ent.f.length){
         list = (list || []).filter(function(p){ return matchesBrand(p, ent.f); });
+      }
+      if(homeFirst && todayItems.length){
+        /* TODAY 줄에 이미 보여 준 상품번호는 목록에서 빼고 그 다음 상품부터 잇는다 */
+        var skip = {};
+        for(var ti=0; ti<todayItems.length; ti++) skip[String(todayItems[ti].i)] = 1;
+        list = (list || []).filter(function(p){ return !skip[String(p.i)]; });
       }
       state.page++;
       if(state.sort === 'old') list = list.slice().reverse();
@@ -5056,6 +5089,9 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       '#admConfirm .ac-no{background:#f1f1f1;color:#333}'+
       '#admConfirm .ac-yes{background:#c0392b;color:#fff}'+
       '#admConfirm .ac-go{background:#f0c419;color:#151515}'+
+      /* 2026-12-07 개선 #2: 처리 중에는 확인창 전체가 눌리지 않는다 */
+      '#admConfirm.busy{pointer-events:none}'+
+      '#admConfirm button[disabled]{opacity:.55}'+
       '#admMove{position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);opacity:0;transition:opacity .18s;padding:16px;box-sizing:border-box}'+
       '#admMove.on{opacity:1}'+
       '#admMove .am-bx{width:100%;max-width:440px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:#fff;color:#111;border-radius:12px;font:13px/1.5 system-ui,sans-serif;transform:translateY(10px) scale(.98);transition:transform .18s;box-shadow:0 18px 48px rgba(0,0,0,.32);overflow:hidden}'+
@@ -5287,6 +5323,23 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   }
   /* 인앱 브라우저에서는 window.confirm()이 막히거나 바로 false로 끝나는 경우가 있어
      화면 안 확인창(2단계 확인)으로 바꿔다. */
+  /* 2026-12-07 개선 #2: 상품번호 + 작업별 진행 중 잠금.
+     확인창이 닫힌 뒤에도 같은 상품의 같은 작업이 또 시작되면 커밋이 두 번 생긴다(12/06 23시대 4쌍).
+     실행 함수 입구에서 잠그고 끝나면 풀어, 두 번째 요청은 토스트만 보이고 끝난다. */
+  var admInFlight = {};
+  function admLock(code, what, silent){
+    var c = String(code || '').trim();
+    if(!c) return false;
+    var k = c + '|' + (what || '');
+    if(admInFlight[k]){
+      if(!silent){ adminMsg('이미 처리 중입니다 · ' + c); showToast('이미 처리 중입니다'); }
+      return true;
+    }
+    admInFlight[k] = 1;
+    return false;
+  }
+  function admUnlock(code, what){ delete admInFlight[String(code || '').trim() + '|' + (what || '')]; }
+
   /* 확인창 공통(삭제·이동 둘 다 사용). o = {title,name,detail,warn,yes,cls,onOk} */
   function adminConfirmBox(o){
     o = o || {};
@@ -5308,7 +5361,21 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     dlg.querySelector('.ac-no').addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); dismissKeyboard(); close(); });
     dlg.addEventListener('click', function(e){ if(e.target === dlg) close(); });
     var yesBtn = dlg.querySelector('.' + (o.cls||'ac-yes'));
-    if(yesBtn) yesBtn.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); dismissKeyboard(); close(); if(o.onOk) o.onOk(); });
+    var noBtn = dlg.querySelector('.ac-no');
+    var done = false;
+    if(yesBtn) yesBtn.addEventListener('click', function(e){
+      e.preventDefault(); e.stopPropagation();
+      /* 2026-12-07 개선 #2: 확인을 누른 즉시 버튼을 잠가, 두 번째 탭이 같은 작업을 한 번 더 커밋하지 않게 한다 */
+      if(done) return;
+      done = true;
+      dismissKeyboard();
+      dlg.classList.add('busy');
+      yesBtn.disabled = true; yesBtn.setAttribute('aria-disabled', 'true');
+      if(noBtn) noBtn.disabled = true;
+      yesBtn.textContent = '처리 중…';
+      close();
+      if(o.onOk){ try{ o.onOk(); }catch(err){ try{ console.error(err); }catch(e2){} } }
+    });
     return dlg;
   }
   function adminConfirm(p, onOk){
@@ -5330,11 +5397,12 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   }
   /* 상세·카드의 [삭제]: 상품이 든 청크를 확인한 뒤 아래 일괄 삭제와 같은 경로로 한 커밋에 처리한다 */
   function adminDeleteRun(p, d, onDone){
+    if(admLock(d, 'del')) return;
     adminMsg('삭제 중… (게시글 위치 확인)');
     showToast('삭제 중…');
-    piLookup(d).then(function(loc){
+    return piLookup(d).then(function(loc){
       return adminDeleteMany([{ p: p, d: String(d), slug: p.x || (loc ? loc[0] : ''), k: loc ? loc[1] : null }], onDone);
-    }).catch(function(e){ adminFail('삭제', e); });
+    }).catch(function(e){ adminFail('삭제', e); }).then(function(r){ admUnlock(d, 'del'); return r; });
   }
   function adminFail(what, e){
     var m = (e && e.message ? e.message : String(e));
@@ -5385,6 +5453,27 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       }
       return batch().then(function(){ entries = list; return list; });
     }
+    /* 2026-12-07 개선 #2: 409/422 로 다시 커밋하기 전에, 최신 head 에 이미 이 내용이 들어 있는지 본다.
+       (응답만 유실되고 실제로는 반영된 경우 또 커밋하면 같은 작업이 두 줄로 남는다.)
+       blob 은 내용이 같으면 sha 가 같으므로 커밋의 tree(recursive)와 경로별 sha 만 비교하면 된다. */
+    function alreadyApplied(){
+      var head = null, t = Date.now() + 'chk';
+      return api('/git/ref/heads/' + GH_BRANCH + '?t=' + t, { headers: ghHeaders() }).then(function(ref){
+        head = ref.object.sha;
+        return api('/git/trees/' + head + '?recursive=1&t=' + t, { headers: ghHeaders() });
+      }).then(function(tr){
+        return buildEntries().then(function(ents){
+          var map = {};
+          (tr.tree || []).forEach(function(x){ if(x.type === 'blob') map[x.path] = x.sha; });
+          for(var i=0;i<ents.length;i++){
+            var en = ents[i];
+            if(en.sha == null){ if(map[en.path]) return null; }        /* 지우려는 파일이 아직 있으면 아직 반영 전 */
+            else if(map[en.path] !== en.sha) return null;              /* 내용이 다르면 아직 반영 전 */
+          }
+          return head;
+        });
+      }).catch(function(){ return null; });
+    }
     function attempt(n){
       var head = null, baseTree = null, t = Date.now() + '' + n;
       return api('/git/ref/heads/' + GH_BRANCH + '?t=' + t, { headers: ghHeaders() }).then(function(ref){
@@ -5411,7 +5500,10 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       }).catch(function(e){
         var m = (e && e.message) || '';
         if(n < 2 && /\b(409|422)\b/.test(m)){
-          return new Promise(function(r){ setTimeout(r, 500 + n * 700); }).then(function(){ return attempt(n + 1); });
+          return new Promise(function(r){ setTimeout(r, 500 + n * 700); }).then(function(){
+            /* 2026-12-07 개선 #2: 이미 반영된 내용이면 커밋을 새로 만들지 않고 그 head 를 돌려준다 */
+            return alreadyApplied().then(function(applied){ return applied || attempt(n + 1); });
+          });
         }
         throw e;
       });
@@ -6081,10 +6173,14 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   }
   function adminMoveBulkRun(items, cat){
     if(!admToken()){ adminNeedToken(); return; }
-    var todo = [], skipped = 0;
+    var todo = [], skipped = 0, seen = {};
     items.forEach(function(x){
       var q = x.p || x;
       if(!q) return;
+      /* 2026-12-07 개선 #2: 같은 상품번호가 목록에 두 번 들어 있으면 한 번만 옮긴다 */
+      var code = String(q.d || x.d || '').trim();
+      if(code && seen[code]) return;
+      if(code) seen[code] = 1;
       if(String(q.x || '') === String(cat.slug || '')){ skipped++; return; }
       todo.push(x);
     });
@@ -6157,6 +6253,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     var srcSlug = String(p.x || ''), dstSlug = String(cat.slug || '');
     if(!d){ say('상품번호가 없어 옮길 수 없습니다.'); tip('상품번호가 없어 이동할 수 없습니다'); return Promise.resolve({ok:false, msg:'상품번호 없음'}); }
     if(!dstSlug || dstSlug === srcSlug){ say('이미 그 게시판에 있습니다.'); return Promise.resolve({ok:false, msg:'이미 그 게시판'}); }
+    /* 2026-12-07 개선 #2: 같은 상품이 이미 이동 중이면 또 커밋하지 않는다 */
+    if(admLock(d, 'move', quiet)) return Promise.resolve({ ok: false, msg: '이미 처리 중' });
 
     var srcKey = (p.s === 'jewelry') ? 'jewelry' : (p.s || 'shoes');
     var oldGroupKey = (p.s === 'jewelry') ? 'watch' : (p.s || '');
@@ -6257,6 +6355,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
         return ghCommit(files, 'Data: move post ' + d + ' to ' + dstSlug + ' (admin)');
       });
     }).then(function(){
+      admUnlock(d, 'move');
       p.x = moved.x; p.c = moved.c; p.s = moved.s; p.g = moved.g;
       if(moved.u) p.u = moved.u;
       if(moved.title) p.title = moved.title;
@@ -6275,6 +6374,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       tip('이동 완료 · ' + dstC);
       return { ok: true, to: dstC };
     }).catch(function(e){
+      admUnlock(d, 'move');
       var m = (e && e.message ? e.message : String(e));
       if(/\b(401|403)\b/.test(m)) m += ' — 토큰 권한(Contents: Read and write)과 만료를 확인해 주세요.';
       say('이동 실패: ' + m);
@@ -6644,9 +6744,15 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
         }
         if(!files.length) throw new Error('바꿀 파일을 찾지 못했습니다(' + (d || pid) + ')');
         return ghCommit(files, 'Data: edit post ' + (d || pid) + ' in ' + p.x + ' (admin)').catch(function(e){
-          /* 다른 기기가 먼저 올린 경우(409/422) 최신 트리로 한 번 더 */
+          /* 다른 기기가 먼저 올린 경우(409/422) 최신 트리로 한 번 더 —
+             2026-12-07 개선 #2: 다만 이미 이 수정이 반영돼 있으면(응답만 유실) 또 커밋하지 않는다 */
           var m = (e && e.message) || '';
-          if(/\b(409|422)\b/.test(m)) return ghCommit(files, 'Data: edit post retry ' + (d || pid) + ' in ' + p.x + ' (admin)');
+          if(/\b(409|422)\b/.test(m)) return ghJsonGet('edited.json').catch(function(){ return null; }).then(function(ef){
+            var eo = (ef && ef.data) ? ef.data : {};
+            var cur = (eo && eo.items) ? eo.items[d || pid] : null;
+            if(cur && cur.at === rec.at) return null;
+            return ghCommit(files, 'Data: edit post retry ' + (d || pid) + ' in ' + p.x + ' (admin)');
+          });
           throw e;
         });
       });
