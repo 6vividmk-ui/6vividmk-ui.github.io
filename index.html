@@ -2953,7 +2953,11 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
      검색 색인 r[9] 품목 태그와 아래 ALIAS(토트↔토트백 등)가 함께 걸린다. */
   function bagSubSearch(label){
     if(!META) return;
-    if(!label){ selectGroup(BAG_GROUP); return; }
+    if(!label){
+      /* 검색 중에 눌렀으면 검색을 끝내고 가방 전체 목록으로 (검색 탭은 필터라 그냥 두면 검색이 남는다) */
+      state.mode = 'feed'; state.q = '';
+      selectGroup(BAG_GROUP); return;
+    }
     if(isInput){ isInput.value = label; isSync(); }
     runSearchInline(label, true);
     state.sGroup = 'bag';
