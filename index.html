@@ -12,8 +12,8 @@
 <meta name="description" content="비비드 셀렉티드 쇼룸 — 샤넬·루이비통·에르메스 등 럭셔리 가방, 의류, 신발, 주얼리 큐레이션. 상품 사진은 카카오톡으로 문의하세요.">
 <!-- ===== VIVID SEO block : index.html <head> 안, <meta name="description"> 바로 다음에 붙입니다 ===== -->
 <link rel="canonical" href="https://6vividmk-ui.github.io/">
-<meta name="robots" content="noindex, nofollow">
-<meta name="googlebot" content="noindex, nofollow">
+<meta name="robots" content="index, follow">
+<meta name="googlebot" content="index, follow">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:site_name" content="VIVID 비비드">
@@ -4558,7 +4558,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
      - API 실패·지연이 손님 브라우징을 막지 않도록 모든 요청은 비동기이고 실패는 조용히 무시한다.
      - ?admin=1 로 보는 지은님 본인 화면은 세지 않는다(통계는 손님 기준).
      - 2026-12-03 지은님 "구글봇 막아둬": 검색·미리보기 크롤러와 자동화 브라우저는 통계 집계에서 제외한다.
-         1번 비비드는 검색 노출 자체를 noindex·robots.txt Disallow 로 이미 막아 두었고, 여기서는 '카운트'만 건너뛴다.
+         1번 비비드는 2026-12-07부터 구글 검색을 허용했지만(index, follow), 통계는 손님 기준이므로 여기서는 '카운트'만 건너뛴다.
      - 2026-12-05 지은님 "손님들이 몇시에 어떤 물건 봤는지 시간도 체크해줘": 상품을 볼 때마다(세션당 상품마다 1번)
          오늘 namespace 의 path 'l' 에 {HHMMSS_랜덤4: 상품코드} 한 칸을 PATCH(부분 병합)로 남긴다. 기존 기록은 건드리지 않는다.
          [📊 방문자 통계] 팝업의 '오늘 시간별 본 상품'에서 시각·상품명을 최신순으로 보고, 누르면 그 상품으로 이동한다. */
