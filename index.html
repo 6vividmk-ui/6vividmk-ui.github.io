@@ -1071,7 +1071,14 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       ['뮬','mules'],
       ['플랫','플랫슈즈','발레리나','flats'],
       ['슬리퍼','slippers'],
-      ['메리제인','maryjane']
+      ['메리제인','maryjane'],
+      /* 2026-12-07 개선 #2: 가방 품목 태그(토트백·숄더백·크로스백…)를 손님이 쓰는 다른 이름으로도 */
+      ['토트백','토트','tote'],
+      ['숄더백','숄더','shoulder'],
+      ['크로스백','크로스','crossbody'],
+      ['버킷백','버킷','bucket'],
+      ['백팩','배낭','backpack'],
+      ['호보백','호보','hobo']
     ];
     var map = {};
     for(var i=0;i<groups.length;i++){
@@ -2304,8 +2311,12 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     }
     if(h.indexOf('#/p/') !== 0 || hashOpening) return;
     hashOpening = true;
-    var raw = decodeURIComponent(h.slice(4));
-    var id = String(raw || '').trim();
+    /* 2026-12-07 개선 #3: #/p/502974?a=1 · #/p/502974?fresh=2 처럼 해시 뒤에 파라미터(?…)나
+       슬래시가 붙어도 상품번호만 읽는다. 예전에는 뒤 숫자까지 이어 붙여 '5029741' 로 찾다가
+       NOT FOUND 가 떴다. */
+    var raw = String(h.slice(4) || '').split('?')[0].split('#')[0].split('&')[0];
+    try{ raw = decodeURIComponent(raw); }catch(e){}
+    var id = String(raw || '').replace(/\/+$/, '').trim();
     var code = id.replace(/[^0-9]/g, '');
     /* 개선 #7: 카톡 공유 링크 첫 진입 — 검색 색인(data/s-*.json, 합계 2.4MB)을 다 받기 전에
        위치 색인(data/pi/*.json) 한 조각(≈20KB)으로 그 상품이 든 청크 하나만 받아 연다.
@@ -2581,6 +2592,9 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   var ACC_TAB = '악세사리';                 /* 5번째 상단 탭 이름 (2026-12-06 개선 #2) */
   var ACC_TAB_LEGACY = '악세사리 외';        /* 12/06 오전 개편 때 쓰던 이름 — 옛 링크·해시도 받아 준다 */
   var ACC_SUBS = ['지갑·파우치', '목걸이·반지·팔찌·브로치·귀걸이', '모자·머플러·장갑', '시계', '벨트·선글라스·키링'];
+  /* 가방 탭 세부 품목(2026-12-07 개선 #2) — 검색 색인의 가방 품목 태그로 바로 걸러 보여 준다 */
+  var BAG_GROUP = '가방';
+  var BAG_SUBS = ['토트백', '숄더백', '크로스백', '백팩', '버킷백', '클러치', '호보백'];
   /* 폰 폭(384px)에서도 5개가 한눈에 보이도록 세부 품목 버튼에만 쓰는 줄인 이름.
      누를 때 넘기는 값은 위의 실제 품목 이름 그대로라 META.groups 조회는 달라지지 않는다. */
   var ACC_SUB_SHORT = {'지갑·파우치':'지갑·파우치', '목걸이·반지·팔찌·브로치·귀걸이':'주얼리',
@@ -2623,6 +2637,15 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
           return '<button class="tab'+(state.group===s?' active':'')+'" data-group="'+esc(s)+'" title="'+esc(s)+'">'+esc(accSubShort(s))+'</button>';
         }).join('');
         subEl.innerHTML = html;
+      } else if(state.group === BAG_GROUP){
+        /* 2026-12-07 개선 #2: 가방도 세부 품목 줄을 보여 준다 — 누르면 그 품목만 검색 결과로 */
+        subEl.classList.remove('hide');
+        var bagOn = (state.mode === 'search' && state.sGroup === 'bag') ? state.q : '';
+        var bhtml = '<button class="tab'+(bagOn ? '' : ' active')+'" data-bag="" title="가방 전체">전체</button>';
+        bhtml += BAG_SUBS.map(function(s){
+          return '<button class="tab'+(bagOn===s?' active':'')+'" data-bag="'+esc(s)+'" title="'+esc(s)+'">'+esc(s)+'</button>';
+        }).join('');
+        subEl.innerHTML = bhtml;
       } else {
         subEl.classList.add('hide');
         subEl.innerHTML = '';
@@ -2926,6 +2949,19 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     reset(); updateLine(); loadNext(); loadMoreFill();
     pushCatHash();   /* 2026-12-05 개선 #3: 대분류 화면을 주소에 남긴다(#/g/가방) */
   }
+  /* 2026-12-07 개선 #2: 가방 탭 세부 품목(토트백·크로스백…) — 그 품목만 검색 결과로 보여 준다.
+     검색 색인 r[9] 품목 태그와 아래 ALIAS(토트↔토트백 등)가 함께 걸린다. */
+  function bagSubSearch(label){
+    if(!META) return;
+    if(!label){ selectGroup(BAG_GROUP); return; }
+    if(isInput){ isInput.value = label; isSync(); }
+    runSearchInline(label, true);
+    state.sGroup = 'bag';
+    state.sBrand = null; state.brand = null; state.cat = null;
+    state.group = BAG_GROUP;
+    renderTabs(); renderCatMenu(); renderBrands();
+    syncSearchHash(true);
+  }
   function selectCat(slug){
     clearSearchHash(); clearSearchInput();
     state.sGroup = null; state.sBrand = null;
@@ -2944,6 +2980,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     selectGroup(t.dataset.group);
   });
   if(el('subTabs')) el('subTabs').addEventListener('click', function(e){
+    var b = e.target.closest('[data-bag]');
+    if(b){ bagSubSearch(b.getAttribute('data-bag') || ''); return; }
     var t = e.target.closest('[data-group]'); if(!t) return;
     selectGroup(t.dataset.group);
   });

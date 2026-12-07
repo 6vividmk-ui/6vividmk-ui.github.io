@@ -10,7 +10,8 @@
   1) 모든 그룹 data/n/<key>-<n>.json 의 상품이 사진 배열(m)을 가지고 있는가 (100%)
   2) 청크에 실제로 든 상품 수 == meta.json groups[].count, 파일 수 == groups[].chunks
   3) data/n/all-*.json 상품 수 == meta.total
-  4) meta.updated 가 있고, data/ 를 마지막으로 고친 커밋보다 뒤(=캐시 무효화)인가 (git 저장소일 때)
+  4) data/n 상품(번호 있는 것) == 검색 색인 data/s-*.json 행/번호 (2026-12-07 추가)
+  5) meta.updated 가 있고, data/ 내용을 마지막으로 고친 커밋보다 뒤(=캐시 무효화)인가 (git 저장소일 때)
 
 사용
   python3 tools/verify_feed.py                 # 이 저장소의 data/ 확인
@@ -92,24 +93,65 @@ def check_all_feed(meta, chunk_dir, get_list):
     return problems
 
 
+def check_search_index(data_dir, chunk_dir, get_list):
+    """피드(data/n) 총계 ↔ 검색 색인(data/s-*.json) 총계 대조 (2026-12-07 개선 #1).
+
+    2026-12-07 색인이 피드보다 73건 뒤져 최신 상품이 상품번호 검색으로 안 나왔다.
+    상품명을 누가 고치거나 청크가 다시 만들어질 때 색인이 비는 일이 반복되므로,
+    피드에 있는 (번호 있는) 상품이 모두 색인에도 있는지 행 수까지 맞춰 본다.
+    """
+    problems = []
+    feed = []
+    for p in sort_chunks(glob.glob(os.path.join(chunk_dir, "all-*.json"))):
+        feed.extend(get_list(p))
+    rows = []
+    for p in sorted(glob.glob(os.path.join(data_dir, "s-*.json"))):
+        rows.extend(get_list(p))
+    fids = [str(it.get("d") or "").strip() for it in feed]
+    fset = set(x for x in fids if x)
+    ids = set()
+    for r in rows:
+        d = str(r[3]).strip() if isinstance(r, list) and len(r) > 3 else ""
+        if d:
+            ids.add(d)
+    missing = fset - ids
+    extra = ids - fset
+    stats = "피드 %d건(번호없음 %d) · 검색 색인 %d행" % (len(feed), len(fids) - len(fset), len(rows))
+    if missing:
+        problems.append("검색 색인 누락 %d건 — 번호 검색으로 안 나온다(예: %s). tools/fix_search_index.py 로 복구"
+                        % (len(missing), ", ".join(sorted(missing)[:5])))
+    if extra:
+        problems.append("피드에 없는 상품이 검색 색인에 %d건 남아 있다(예: %s)"
+                        % (len(extra), ", ".join(sorted(extra)[:5])))
+    if feed and len(rows) != len(feed):
+        problems.append("검색 색인 %d행 != 피드 %d건" % (len(rows), len(feed)))
+    return problems, stats
+
+
 def check_updated_fresh(repo_root, updated):
-    """data/ 를 마지막으로 고친 커밋 시각과 meta.updated 를 비교한다(캐시 안전장치)."""
+    """data/ 내용을 마지막으로 고친 커밋 시각과 meta.updated 를 비교한다(캐시 안전장치).
+
+    meta.json 자체만 바뀐 커밋은 빼고(그게 meta.updated 를 올리는 커밋이다) 본다.
+    커밋 시각은 +09:00 으로 오고 meta.updated 는 UTC(Z)라, 문자열이 아니라 시각으로 비교한다.
+    """
     if not repo_root or not os.path.isdir(os.path.join(repo_root, ".git")):
         return []
     try:
         out = subprocess.run(
-            ["git", "-C", repo_root, "log", "-1", "--format=%cI", "--", "data/"],
+            ["git", "-C", repo_root, "log", "-1", "--format=%cI", "--", "data/", ":(exclude)data/meta.json"],
             capture_output=True, text=True, timeout=30)
     except Exception:
         return []
     commit_time = (out.stdout or "").strip()
     if not commit_time or not updated:
         return []
-    # meta.updated(UTC Z) → 같은 형식으로 맞춰 문자열 비교(둘 다 ISO-8601 UTC)
-    norm = updated.replace("+00:00", "Z")
-    if not norm.endswith("Z"):
-        norm += "Z"
-    if commit_time[:19] > norm[:19]:
+    try:
+        from datetime import datetime
+        c = datetime.fromisoformat(commit_time)
+        u = datetime.fromisoformat(updated.replace("Z", "+00:00"))
+    except Exception:
+        return []
+    if c > u:
         return ["data/ 마지막 커밋(%s)이 meta.updated(%s)보다 뒤다 — 캐시 무효화를 확인하세요"
                 % (commit_time, updated)]
     return []
@@ -150,6 +192,9 @@ def main():
         meta = load_json(os.path.join(data_dir, "meta.json"))
         problems, stats = check_meta_groups(meta, os.path.join(data_dir, "n"), load_json, data_dir)
         problems += check_all_feed(meta, os.path.join(data_dir, "n"), load_json)
+        idx_problems, idx_stats = check_search_index(data_dir, os.path.join(data_dir, "n"), load_json)
+        problems += idx_problems
+        print("검색 색인: %s" % idx_stats)
         problems += check_updated_fresh(repo_root, meta.get("updated"))
         meta_path_label = data_dir
 
