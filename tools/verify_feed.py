@@ -134,6 +134,38 @@ def check_search_index(data_dir, get_list):
     return problems, stats
 
 
+def check_meta_categories(meta):
+    """meta 안에서 총계 = 그룹 합 = 카테고리 합 이 맞는지 (2026-12-08 개선 #1).
+
+    2026-12-08, 지갑 브랜드 줄에 `PRADA 16` 이 떠 있는데 눌러 보면 0건이었다.
+    삭제된 상품 수가 카테고리 칩에 남아 있었고, 그룹이 참조하는 0건 게시판 5개는
+    categories 에 아예 없어서 세 숫자가 서로 달랐다. 다시 어긋나면 배포 전에 잡는다.
+    """
+    problems = []
+    groups = meta.get("groups") or []
+    cats = meta.get("categories") or []
+    total = meta.get("total") or 0
+    gsum = sum(g.get("count") or 0 for g in groups)
+    csum = sum(c.get("count") or 0 for c in cats)
+    if total and gsum != total:
+        problems.append("그룹 합 %d != 총계 %d" % (gsum, total))
+    if total and csum != total:
+        problems.append("카테고리 합 %d != 총계 %d" % (csum, total))
+    by_slug = {c.get("slug"): c for c in cats}
+    for g in groups:
+        keys = g.get("cats") or []
+        missing = [k for k in keys if k not in by_slug]
+        if missing:
+            problems.append("%s 그룹이 참조하는 카테고리 %d개가 categories 에 없다: %s"
+                            % (g.get("label", g.get("key")), len(missing), ", ".join(missing[:5])))
+        elif keys:
+            s = sum((by_slug[k].get("count") or 0) for k in keys)
+            if g.get("count") is not None and s != g.get("count"):
+                problems.append("%s 그룹: 카테고리 합 %d != 그룹 %d"
+                                % (g.get("label", g.get("key")), s, g.get("count")))
+    return problems
+
+
 def check_updated_fresh(repo_root, updated):
     """data/ 내용을 마지막으로 고친 커밋 시각과 meta.updated 를 비교한다(캐시 안전장치).
 
@@ -200,6 +232,7 @@ def main():
         problems += check_all_feed(meta, os.path.join(data_dir, "n"), load_json)
         idx_problems, idx_stats = check_search_index(data_dir, load_json)
         problems += idx_problems
+        problems += check_meta_categories(meta)
         print("검색 색인: %s" % idx_stats)
         problems += check_updated_fresh(repo_root, meta.get("updated"))
         meta_path_label = data_dir

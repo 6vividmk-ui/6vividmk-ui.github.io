@@ -1,9 +1,14 @@
-"""meta.json 의 총계·그룹 개수·updated 를 실제 피드(data/n)에 맞춘다 — 2026-12-07.
+"""meta.json 의 총계·그룹 개수·카테고리 개수·updated 를 실제 데이터에 맞춘다 — 2026-12-07, 2026-12-08 확장.
 
 관리자 이동·삭제가 청크만 고치고 meta 개수를 두어서, 사이트 머리말 숫자와 검증이 어긋나 있었다.
 상품 내용은 건드리지 않고 meta 의 숫자와 캐시 키(updated)만 맞춘다.
 
-사용: python3 tools/sync_meta.py [--data data] [--no-touch-updated]
+2026-12-08 (개선 #1): 카테고리(브랜드별 게시판) count 도 data/c 실물에서 다시 센다.
+  - 예전에는 삭제된 상품 수가 칩에 남아 "PRADA 16" 처럼 떴지만 실제 목록은 0건이었다.
+  - 그룹이 참조하는데 categories 에 없는 슬러그(0건 게시판)도 count 0 으로 넣어
+    카테고리 합 = 그룹 합 = 총계 가 맞게 한다.
+
+사용: python3 tools/sync_meta.py [--data data] [--no-touch-updated] [--dry]
 """
 import argparse
 import datetime
@@ -21,18 +26,38 @@ def sort_chunks(paths):
     return sorted(paths, key=key)
 
 
+def load(p):
+    return json.load(open(p, encoding='utf-8'))
+
+
+def label_from_slug(slug):
+    """슬러그 → 브랜드 표기 (기존 categories 에 없는 0건 게시판용)."""
+    s = slug
+    for pre in ('wt-', 'w-', 'c-', 's-', 'j-', 'h-', 'b-'):
+        if s.startswith(pre):
+            s = s[len(pre):]
+            break
+    special = {'hermes': 'HERMÈS', 'bv': 'BOTTEGA VENETA', 'lv': 'LOUIS VUITTON',
+               'ysl': 'SAINT LAURENT', 'vca': 'VAN CLEEF & ARPELS', 'bvlgari': 'BVLGARI',
+               'alaia': 'ALAÏA', 'glashutte': 'GLASHÜTTE'}
+    if s in special:
+        return special[s]
+    return ' '.join(w.upper() for w in s.split('-') if w)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--data', default='data')
     ap.add_argument('--no-touch-updated', action='store_true')
+    ap.add_argument('--dry', action='store_true')
     args = ap.parse_args()
     d = args.data
     mp = os.path.join(d, 'meta.json')
-    meta = json.load(open(mp, encoding='utf-8'))
+    meta = load(mp)
 
     all_items = []
     for p in sort_chunks(glob.glob(os.path.join(d, 'n', 'all-*.json'))):
-        all_items.extend(json.load(open(p, encoding='utf-8')))
+        all_items.extend(load(p))
     changed = []
     if meta.get('total') != len(all_items):
         changed.append('total %s -> %d' % (meta.get('total'), len(all_items)))
@@ -42,7 +67,7 @@ def main():
         key = g.get('key')
         items = []
         for p in sort_chunks(glob.glob(os.path.join(d, 'n', '%s-*.json' % key))):
-            items.extend(json.load(open(p, encoding='utf-8')))
+            items.extend(load(p))
         n = len(items)
         if g.get('count') != n:
             changed.append('%s count %s -> %d' % (key, g.get('count'), n))
@@ -56,14 +81,74 @@ def main():
             changed.append('%s latest %s -> %s' % (key, g.get('latest'), max(ts)))
             g['latest'] = max(ts)
 
+    # ---- 카테고리(브랜드별 게시판) 개수: data/c 실물에서 다시 센다 ----
+    cat_count, cat_group, cat_label = {}, {}, {}
+    for p in glob.glob(os.path.join(d, 'c', '*.json')):
+        for it in load(p):
+            x = str(it.get('x') or '').strip()
+            if not x:
+                continue
+            cat_count[x] = cat_count.get(x, 0) + 1
+            cat_group.setdefault(x, it.get('s'))
+            b = str(it.get('b') or '').strip()
+            if b and x not in cat_label:
+                cat_label[x] = b
+
+    cats = meta.get('categories') or []
+    seen = set()
+    for c in cats:
+        slug = c.get('slug')
+        seen.add(slug)
+        cnt = cat_count.get(slug, 0)
+        if c.get('count') != cnt:
+            changed.append('cat %s %s -> %d' % (slug, c.get('count'), cnt))
+            c['count'] = cnt
+        c['chunks'] = len(glob.glob(os.path.join(d, 'c', '%s-*.json' % slug)))
+        if cat_group.get(slug) and c.get('group') != cat_group[slug]:
+            c['group'] = cat_group[slug]
+
+    # 그룹이 참조하는데 categories 에 없는 슬러그 · 실물에는 있는데 없는 슬러그
+    for g in meta.get('groups') or []:
+        gl = g.get('label')
+        keys = list(g.get('cats') or [])
+        for x in list(cat_count):
+            if cat_count[x] and cat_group.get(x) == g.get('key') and x not in keys:
+                keys.append(x)
+                changed.append('%s cats += %s' % (g.get('key'), x))
+        for slug in keys:
+            if slug in seen:
+                continue
+            seen.add(slug)
+            cats.append({'slug': slug, 'label': cat_label.get(slug) or label_from_slug(slug),
+                         'group': g.get('key'), 'gl': gl,
+                         'count': cat_count.get(slug, 0),
+                         'chunks': len(glob.glob(os.path.join(d, 'c', '%s-*.json' % slug)))})
+            changed.append('cat + %s (%d)' % (slug, cat_count.get(slug, 0)))
+        g['cats'] = keys
+    meta['categories'] = cats
+
+    csum = sum(c.get('count') or 0 for c in cats)
+    gsum = sum(g.get('count') or 0 for g in (meta.get('groups') or []))
+    if csum != meta.get('total'):
+        changed.append('! 카테고리 합 %d != 총계 %s' % (csum, meta.get('total')))
+    if gsum != meta.get('total'):
+        changed.append('! 그룹 합 %d != 총계 %s' % (gsum, meta.get('total')))
+
     if not args.no_touch_updated:
         now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
         changed.append('updated %s -> %s' % (meta.get('updated'), now))
         meta['updated'] = now
+        ts = [it.get('t') or 0 for it in all_items]
+        if ts:
+            meta['latest'] = max(ts)
 
+    print('\n'.join(changed) or '변경 없음')
+    print('총계 %s · 그룹 합 %d · 카테고리 합 %d' % (meta.get('total'), gsum, csum))
+    if args.dry:
+        print('(dry-run — 파일 쓰지 않음)')
+        return 0
     with open(mp, 'w', encoding='utf-8') as fh:
         json.dump(meta, fh, ensure_ascii=False, separators=(',', ':'))
-    print('\n'.join(changed) or '변경 없음')
     return 0
 
 
