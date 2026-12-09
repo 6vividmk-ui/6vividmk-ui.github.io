@@ -698,6 +698,31 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
   font-size:11px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
 .wishbar-btn svg{width:14px;height:14px;flex:none}
 .wishbar-btn:active{filter:brightness(.96)}
+/* ---------------- 2026-12-09 개선 #3: 공유받은 찜 목록(#/w/…) 전용 화면 ----------------
+   공유 링크로 들어온 손님에게는 홈 기능(대분류 탭·검색창·인기 검색어·브랜드 칩·정렬·링크 복사)을
+   감추고, 보낸 사람이 고른 상품만 보여 준다. 폰에서는 '한꺼번에 카톡 문의' 바를 화면 아래에 붙인다. */
+body.shared-view #catMenu,
+body.shared-view #isearch,
+body.shared-view .hero,
+body.shared-view .notice,
+body.shared-view #todaySec,
+body.shared-view #tabs,
+body.shared-view #subTabs,
+body.shared-view #brands,
+body.shared-view #searchFilters,
+body.shared-view #walletHint,
+body.shared-view #recentSec,
+body.shared-view .sortbox,
+body.shared-view #linkCopyBtn,
+body.shared-view #wishShare,
+body.shared-view #wishClear{display:none !important}
+body.shared-view .cat-head{padding-top:20px}
+@media(max-width:899px){
+  body.shared-view .wishbar{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:80;border-top:1px solid var(--line);
+    border-bottom:0;padding-bottom:calc(14px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(0,0,0,.08)}
+  body.shared-view #catalog{padding-bottom:104px}
+  body.shared-view .fab{display:none}
+}
 @media(min-width:900px){ .wishbar{padding:18px 40px} .wishbar .wb-t{font-size:10.5px} .wishbar-btn{padding:13px 20px;font-size:11.5px} }
 
 /* ---------------- 상세 하단 연관 상품 ---------------- */
@@ -863,7 +888,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       <div class="recent-track" id="recentTrack"></div>
     </section>
     <div class="wishbar" id="wishBar" hidden>
-      <span class="wb-t">찜한 상품 <b id="wishBarN">0</b>개 <button type="button" class="wb-clear" id="wishClear">비우기</button></span>
+      <span class="wb-t"><span id="wishBarLabel">찜한 상품</span> <b id="wishBarN">0</b>개 <button type="button" class="wb-clear" id="wishClear">비우기</button></span>
       <span class="wb-btns">
         <button type="button" class="wishbar-btn ghost" id="wishShare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.2 13.8a4 4 0 0 0 5.66 0l2.3-2.3a4 4 0 0 0-5.66-5.66l-1.1 1.1"/><path d="M13.8 10.2a4 4 0 0 0-5.66 0l-2.3 2.3a4 4 0 0 0 5.66 5.66l1.1-1.1"/></svg>공유 링크 복사</button>
         <button type="button" class="wishbar-btn" id="wishAsk"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.2l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.4.1.9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.5S17.1 3 12 3z"/></svg>한꺼번에 카톡 문의</button>
@@ -1269,21 +1294,103 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       return res;
     }
     if(live.length === 1){ res.level = 0; return res; }
-    /* 단어가 여럿인데 함께 있는 상품이 하나도 없다 → 가장 많이 맞는 한 단어로 넓힌다 */
-    var best = live[0];
-    for(i=1;i<live.length;i++){ if(live[i].c > best.c) best = live[i]; }
-    res.hits = sHitsFor(arr, [best.w.key]);
-    res.used = [best.w];
-    res.dropped = items.filter(function(x){ return x !== best; }).map(function(x){ return x.w; });
+    /* 2026-12-09 개선 #1 — 예전 3단계는 '가장 많이 맞는 단어'(거의 항상 브랜드)만 남겨
+       '샤넬 클래식 플랩 미니'를 샤넬 전체 11,414건으로 풀었다. 이제는 단어를 하나씩 빼 보며
+       '처음으로 결과가 남는 조합'을 쓴다 — 손님이 친 모델명이 살아남는다.
+       빼는 순서는 ① 브랜드 ② 크기·소재·색상 표기 ③ 그 밖(모델명) 순이다.
+       ('미니'는 12/03 규칙으로 상품명에서 빠져 있어 맞는 상품이 65건뿐이므로 먼저 빼야 한다.)
+       예) 「샤넬」 빼기 0 → 「미니」 빼기 1,323 (샤넬 클래식 플랩) */
+    var order = sDropOrder(arr, live);
+    var single = {};
+    for(i=0;i<order.length;i++) single[order[i].w.key] = sHitsFor(arr, [order[i].w.key]);
+    var pick = null, t;
+    for(var drop=1; drop<order.length && !pick; drop++){
+      var idx = [];
+      for(t=0;t<drop;t++) idx.push(t);
+      while(true){
+        var dropSet = {}, keep = [];
+        for(t=0;t<drop;t++) dropSet[idx[t]] = 1;
+        for(t=0;t<order.length;t++){ if(!dropSet[t]) keep.push(order[t]); }
+        if(keep.length){
+          var kh = sHitsKeep(arr, keep, single);
+          if(kh.length){ pick = {hits:kh, keep:keep}; break; }
+        }
+        var p2 = drop - 1;                     /* 다음 조합 — 빼기 쉬운 단어부터 */
+        while(p2 >= 0 && idx[p2] === order.length - drop + p2) p2--;
+        if(p2 < 0) break;
+        idx[p2]++;
+        for(t=p2+1;t<drop;t++) idx[t] = idx[t-1] + 1;
+      }
+    }
+    if(!pick){                                 /* 이론상 오지 않는 자리 — 예전처럼 한 단어로 */
+      var best = live[0];
+      for(i=1;i<live.length;i++){ if(live[i].c > best.c) best = live[i]; }
+      pick = {hits: sHitsFor(arr, [best.w.key]), keep: [best]};
+    }
+    var keepW = pick.keep.map(function(x){ return x.w; });
+    res.hits = pick.hits;
+    res.used = keepW;
+    res.dropped = items.filter(function(x){ return keepW.indexOf(x.w) < 0; }).map(function(x){ return x.w; });
     res.level = 3;
     return res;
+  }
+  /* 남긴 단어를 모두 만족하는 상품을 원래 순서(최신순) 그대로 — 단어별 결과를 미리 구해 교집합한다 */
+  function sHitsKeep(arr, keep, single){
+    var maps = [], i, j;
+    for(i=0;i<keep.length;i++){
+      var m = {}, list = single[keep[i].w.key] || [];
+      for(j=0;j<list.length;j++) m[list[j].i || list[j].d] = 1;
+      maps.push(m);
+    }
+    var out = [];
+    for(i=0;i<arr.length;i++){
+      var e = arr[i];
+      if(DEL[String(e.d||'').trim()]) continue;
+      var id = e.i || e.d, ok = true;
+      for(j=0;j<maps.length;j++){ if(!maps[j][id]){ ok = false; break; } }
+      if(ok) out.push(e);
+    }
+    return out;
+  }
+  /* ---------------- 완화 3단계의 '빼기 순서' (2026-12-09 개선 #1) ----------------
+     ① 브랜드 단어 ② 크기·소재·색상 표기 ③ 모델명 — 이 순서로 빼 본다.
+     같은 순위 안에서는 매치가 많은 단어부터(브랜드가 두 단어로 쪼개진 경우 등). */
+  var MOD_WORDS = {'미니':1,'미니백':1,'mini':1,'minibag':1,'스몰':1,'스몰백':1,'미디엄':1,'라지':1,'엑스스몰':1,'엑스라지':1,
+    '사피아노':1,'카프스킨':1,'캐비어':1,'트위드':1,'램스킨':1,'양가죽':1,'소가죽':1,'캔버스':1,'데님':1,'모직':1,'실크':1,'벨루어':1,
+    '자카드':1,'패브릭':1,'레더':1,'가죽':1,
+    '블랙':1,'화이트':1,'브라운':1,'베이지':1,'레드':1,'핑크':1,'네이비':1,'그레이':1,'블루':1,'그린':1,'실버':1,'골드':1,'버건디':1};
+  var BRANDSET = null;
+  function sBrandSet(arr){
+    if(BRANDSET) return BRANDSET;
+    var set = {}, i, j, k;
+    for(i=0;i<arr.length;i++){ var b = sNorm(arr[i].b || ''); if(b) set[b] = 1; }
+    for(i in ALIAS){                            /* 브랜드 별칭(한글·약칭)도 브랜드로 본다 */
+      var al = ALIAS[i];
+      for(j=0;j<al.length;j++){ if(set[al[j]]){ for(k=0;k<al.length;k++) set[al[k]] = 1; break; } }
+    }
+    BRANDSET = set;
+    return set;
+  }
+  function sDropOrder(arr, live){
+    var bset = sBrandSet(arr);
+    function rank(x){
+      var key = x.w.key;
+      if(bset[key]) return 0;
+      if(MOD_WORDS[key]) return 1;
+      return 2;
+    }
+    return live.slice().sort(function(a,b){
+      var ra = rank(a), rb = rank(b);
+      if(ra !== rb) return ra - rb;
+      return b.c - a.c;
+    });
   }
   function sQList(list){ return list.map(function(w){ return '「' + w.raw + '」'; }).join('·'); }
   function sRelaxText(res){
     if(!res || res.level < 2 || !res.hits.length) return '';
     var n = res.hits.length.toLocaleString('en-US');
     if(res.level === 3){
-      return sQList(res.dropped) + ' — 함께 있는 상품이 없어 ' + sQList(res.used) + '로 찾았습니다 · ' + n + '개';
+      return sQList(res.dropped) + ' 빼고 ' + sQList(res.used) + '로 찾았습니다 · ' + n + '개';
     }
     var sizeOnly = true;
     for(var i=0;i<res.dropped.length;i++){ if(!SIZE_WORDS[res.dropped[i].key]){ sizeOnly = false; break; } }
@@ -2321,7 +2428,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     state.cat = null; state.brand = null; state.queue = null;
     state.sGroup = null; state.sBrand = null;
     state.items = []; state.done = true; state.page = 0;
-    renderTabs(); renderCatMenu(); updateLine(); renderRecent();
+    renderTabs(); renderCatMenu(); renderBrands(); updateLine(); renderRecent();
     el('catName').textContent = 'SHARED';
     setCatCount(ids.length);
     if(sentinel) sentinel.style.display = 'none';
@@ -2336,6 +2443,7 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
         return;
       }
       grid.innerHTML = list.map(function(p,i){ return cardHTML(p, i); }).join('');
+      updateLine();
     }).catch(function(){ showToast('공유된 찜 목록을 열지 못했습니다'); });
   }
   /* 상품 id 여러 개 → 상품 오브젝트 (이미 화면에 있는 것 → 위치 색인 → 청크 순) */
@@ -3206,7 +3314,15 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     grid.innerHTML = ''; sentinel.style.display = 'flex';
     if(state.mode === 'acc') accReset();
   }
-  function updateLine(){ updateLineRaw(); renderSearchNote(); renderWishBar(); renderRecent(); syncDocTitle(); }
+  function updateLine(){ syncSharedView(); updateLineRaw(); renderSearchNote(); renderWishBar(); renderRecent(); syncDocTitle(); }
+  /* 2026-12-09 개선 #3: 공유받은 찜 목록 화면에서는 body 에 shared-view 를 붙여
+     홈 기능(탭·검색창·브랜드 칩·정렬·링크 복사)을 CSS 로 감춘다. */
+  function syncSharedView(){
+    var on = (state.mode === 'shared');
+    if(!document.body) return;
+    if(on) document.body.classList.add('shared-view');
+    else document.body.classList.remove('shared-view');
+  }
   /* ---------------- 2026-12-08 개선 #3: 카테고리 화면 수량 표기 통일 ----------------
      위에는 '가방 · 15,330 items', 아래 목록 줄에는 지금까지 그린 개수(355)만 적혀 있어 같은 화면의
      두 숫자가 43배 차이로 모순돼 보였고, 스크롤하면 355 → 4,114 로 저절로 커졌다. 검색 화면이 쓰는
@@ -3260,8 +3376,8 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
       return;
     }
     if(state.mode === 'shared'){
-      resultText.innerHTML = '<b>공유된 찜 목록</b>';
-      countText.textContent = state.items.length + ' items';
+      resultText.innerHTML = '<b>공유된 찜 목록</b> · ' + state.items.length.toLocaleString('en-US') + '개';
+      countText.textContent = '보낸 사람이 고른 상품';
       return;
     }
     if(state.mode === 'brand'){
@@ -3647,9 +3763,10 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     renderWishList();
     updateLine();
   }
-  /* ---------------- 찜한 상품 한꺼번에 카톡 문의 ---------------- */
-  function wishBulkText(){
-    var list = wishShown();
+  /* ---------------- 찜한 상품 한꺼번에 카톡 문의 ----------------
+     2026-12-09 개선 #3: 공유받은 찜 목록(#/w/…)에서도 같은 버튼을 쓴다 — 목록을 인자로 받는다. */
+  function wishBulkText(onlyList){
+    var list = onlyList || wishShown();
     var lines = ['비비드 찜한 상품 문의 (' + list.length + '개)'];
     list.forEach(function(p, i){
       lines.push((i+1) + '. ' + (p.n || '') + ' ' + productUrl(p));
@@ -3658,22 +3775,29 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
     lines.push('위 상품 재고·사이즈·가격 문의드립니다.');
     return lines.join('\n');
   }
+  /* 지금 화면의 문의 목록 — 공유받은 화면이면 보낸 사람이 고른 상품, 아니면 내 찜 목록 */
+  function inquiryList(){
+    return (state.mode === 'shared') ? (state.items || []) : wishShown();
+  }
   function renderWishBar(){
     var bar = el('wishBar');
     if(!bar) return;
-    var n = wishShown().length;
-    if(state.mode !== 'wish' || !n){ bar.hidden = true; return; }
+    var shared = (state.mode === 'shared');
+    var n = shared ? (state.items.length || 0) : wishShown().length;
+    if(!(state.mode === 'wish' || shared) || !n){ bar.hidden = true; return; }
     bar.hidden = false;
     var nn = el('wishBarN');
     if(nn) nn.textContent = n;
+    var lb = el('wishBarLabel');
+    if(lb) lb.textContent = shared ? '공유된 찜 목록' : '찜한 상품';
   }
   var wishAskBtn = el('wishAsk');
   if(wishAskBtn){
     wishAskBtn.addEventListener('click', function(){
-      var list = wishShown();
+      var list = inquiryList();
       if(!list.length){ showToast('찜한 상품이 없습니다'); return; }
-      copyText(wishBulkText(), function(ok){
-        showToast(ok ? ('찜한 상품 ' + list.length + '개 상품번호를 복사했습니다 · 카톡에 붙여넣어 주세요') : '카카오톡으로 문의해 주세요');
+      copyText(wishBulkText(list), function(ok){
+        showToast(ok ? (list.length + '개 상품번호를 복사했습니다 · 카톡에 붙여넣어 주세요') : '카카오톡으로 문의해 주세요');
         openKakao();
       });
     });
