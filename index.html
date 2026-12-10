@@ -679,6 +679,8 @@ body.detail-open .fab{display:none}
 .toTop svg{width:18px;height:18px;stroke-width:1.7}
 .toTop:active{background:#f4f4f4}
 body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
+/* 2026-12-10 개선 #1: 상세 맨 아래 이전/다음 줄(바닥 100~144px)이 '맨 위로'와 겹쳐 '다음'이 안 눌리던 문제 — 폰에서는 그 줄 위로 올린다 */
+@media(max-width:899px){ body.detail-open .toTop{bottom:calc(160px + env(safe-area-inset-bottom))} }
 @media(min-width:900px){ .toTop{right:20px;bottom:calc(88px + env(safe-area-inset-bottom))} }
 
 /* ---------------- 브랜드 빠른 필터 칩 ---------------- */
