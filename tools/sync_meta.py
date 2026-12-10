@@ -82,20 +82,31 @@ def main():
             g['latest'] = max(ts)
 
     # ---- 카테고리(브랜드별 게시판) 개수: data/c 실물에서 다시 센다 ----
-    cat_count, cat_group, cat_label = {}, {}, {}
+    # ct = 청크별 최신 업로드시각. 브랜드 화면·검색이 카테고리 파일 순서에 묶여
+    # 오늘 신상이 뒤로 묻히지 않도록 화면이 청크를 최신순으로 읽는 데 쓴다(2026-12-11).
+    cat_count, cat_group, cat_label, cat_ct = {}, {}, {}, {}
     for p in glob.glob(os.path.join(d, 'c', '*.json')):
+        m = re.search(r'-(\d+)\.json$', p)
+        chunk = int(m.group(1)) if m else 0
         for it in load(p):
             x = str(it.get('x') or '').strip()
             if not x:
                 continue
             cat_count[x] = cat_count.get(x, 0) + 1
             cat_group.setdefault(x, it.get('s'))
+            ct = cat_ct.setdefault(x, [])
+            while len(ct) <= chunk:
+                ct.append(0)
+            t = it.get('t') or 0
+            if t > ct[chunk]:
+                ct[chunk] = t
             b = str(it.get('b') or '').strip()
             if b and x not in cat_label:
                 cat_label[x] = b
 
     cats = meta.get('categories') or []
     seen = set()
+    ct_changed = 0
     for c in cats:
         slug = c.get('slug')
         seen.add(slug)
@@ -104,6 +115,10 @@ def main():
             changed.append('cat %s %s -> %d' % (slug, c.get('count'), cnt))
             c['count'] = cnt
         c['chunks'] = len(glob.glob(os.path.join(d, 'c', '%s-*.json' % slug)))
+        ct = cat_ct.get(slug) or []
+        if c.get('ct') != ct:
+            c['ct'] = ct
+            ct_changed += 1
         if cat_group.get(slug) and c.get('group') != cat_group[slug]:
             c['group'] = cat_group[slug]
 
@@ -122,10 +137,13 @@ def main():
             cats.append({'slug': slug, 'label': cat_label.get(slug) or label_from_slug(slug),
                          'group': g.get('key'), 'gl': gl,
                          'count': cat_count.get(slug, 0),
-                         'chunks': len(glob.glob(os.path.join(d, 'c', '%s-*.json' % slug)))})
+                         'chunks': len(glob.glob(os.path.join(d, 'c', '%s-*.json' % slug))),
+                         'ct': cat_ct.get(slug) or []})
             changed.append('cat + %s (%d)' % (slug, cat_count.get(slug, 0)))
         g['cats'] = keys
     meta['categories'] = cats
+    if ct_changed:
+        changed.append('cat ct(청크 최신시각) %d개 갱신' % ct_changed)
 
     csum = sum(c.get('count') or 0 for c in cats)
     gsum = sum(g.get('count') or 0 for g in (meta.get('groups') or []))
