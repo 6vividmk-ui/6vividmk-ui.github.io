@@ -491,6 +491,25 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
   .d-body>.d-side{grid-row:2}
 }
 
+/* 2026-12-10 개선 #2: 상세 사진 장수 표시 + [대표 사진 저장] 버튼 */
+.d-photo-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:15px 0 0}
+.d-savebtn{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 15px;border:1px solid var(--ink);background:#fff;color:var(--ink);font-size:10.5px;letter-spacing:.05em;font-weight:500;-webkit-tap-highlight-color:transparent}
+.d-savebtn svg{width:14px;height:14px;stroke-width:1.7;flex:none}
+.d-savebtn:active{background:#f4f2ee}
+.d-photo-n{font-size:9.5px;letter-spacing:.1em;color:#8a8a8a;font-variant-numeric:tabular-nums}
+.d-photo-n b{color:#2b2b2b;font-weight:500}
+/* 2026-12-10 개선 #3: ❄️ 겨울 모아보기 칩 줄 */
+.season{display:flex;gap:7px;overflow-x:auto;padding:0 20px 9px;scrollbar-width:none}
+.season::-webkit-scrollbar{display:none}
+.season.hide{display:none}
+.chip.season-chip{font-size:10.5px;letter-spacing:.02em;color:#41505f;border-color:#dde5ec;background:#f6fafd}
+.chip.season-chip .snow{font-size:11px;margin-right:5px;line-height:1}
+.chip.season-chip .n{margin-left:6px}
+.chip.season-chip.active{background:#121212;border-color:#121212;color:#fff;font-weight:500}
+.chip.season-chip.active .n{color:rgba(255,255,255,.66)}
+.season-hint{align-self:center;font-size:9px;letter-spacing:.04em;color:#a9a9a9;white-space:nowrap}
+.season-hint.hide{display:none}
+
 /* ---------------- 최근 본 상품 ---------------- */
 .recent{padding:15px 0 2px;border-bottom:1px solid var(--line-soft)}
 .recent[hidden]{display:none}
@@ -874,6 +893,10 @@ body.shared-view .cat-head{padding-top:20px}
       <div class="cat-title"><h2 id="catName">ALL ITEMS</h2><span class="c" id="catCount"></span></div>
       <nav class="tabs" id="tabs" aria-label="대분류"></nav>
       <nav class="tabs subtabs hide" id="subTabs" aria-label="세부 품목"></nav>
+      <nav class="season hide" id="seasonBar" aria-label="시즌 모아보기">
+        <button type="button" class="chip season-chip" id="winterChip" aria-pressed="false"><span class="snow" aria-hidden="true">❄️</span>겨울 모아보기<span class="n" id="winterN"></span></button>
+        <span class="season-hint hide" id="winterHint">다시 누르면 전체 상품</span>
+      </nav>
       <div class="brands hide" id="brands" aria-label="브랜드"></div>
       <div class="brands sfilters hide" id="searchFilters" aria-label="검색 필터"></div>
       <button type="button" class="cat-hint hide" id="walletHint" aria-label="지갑 상품은 지갑·잡화 탭으로 이동"></button>
@@ -1005,7 +1028,7 @@ body.shared-view .cat-head{padding-top:20px}
   var GAL_MAX = 3;
   var META = null, CATS = {}, GRP = {};
   var state = {group:'전체', cat:null, brand:null, queue:null, q:'', mode:'feed', page:0, items:[], busy:false, done:false, sort:'new',
-               sGroup:null, sBrand:null, gen:0};   /* sGroup·sBrand: 검색 결과 안에서 좁힌 대분류·브랜드 */
+               sGroup:null, sBrand:null, gen:0, winter:false};   /* winter: ❄️ 겨울 모아보기 (2026-12-10 개선 #3) */
   /* 지갑·모자·스카프·벨트·시계·주얼리는 브랜드가 아니라 품목이므로 '전체' 브랜드 칩 집계에서 뺀다 */
   var ITEMTYPE = {wallet:1, hat:1, scarf:1, belt:1, jewelry:1, watch:1};
 
@@ -2299,6 +2322,7 @@ body.shared-view .cat-head{padding-top:20px}
   function runSearchInline(q, keepFilters){
     q = String(q || '').trim();
     state.mode = 'search'; state.q = q;
+    state.winter = false;
     if(!keepFilters){ state.sGroup = null; state.sBrand = null; state.cat = null; state.brand = null; state.group = '전체'; }
     state.queue = null;
     renderRecent();
@@ -2425,6 +2449,7 @@ body.shared-view .cat-head{padding-top:20px}
     if(!ids.length){ showToast('공유된 찜 목록이 비어 있습니다'); return; }
     closeDrawer(); closeSearch();
     state.mode = 'shared'; state.q = ''; state.group = '전체';
+    state.winter = false;
     state.cat = null; state.brand = null; state.queue = null;
     state.sGroup = null; state.sBrand = null;
     state.items = []; state.done = true; state.page = 0;
@@ -3081,10 +3106,152 @@ body.shared-view .cat-head{padding-top:20px}
   }
   initFadeStrip(brandsEl);
   initFadeStrip(document.getElementById('searchFilters'));
+  /* ---------------- 2026-12-10 개선 #3: ❄️ 겨울 모아보기 ----------------
+     패딩·코트·니트·가디건·머플러·스카프·부츠·무스탕·비니·귀마개·장갑 같은 겨울 상품만 모아 본다.
+     상품명은 규칙상 '{브랜드} 의류'처럼 품목이 빠져 있어 이름만으로는 알 수 없다. 그래서 검색 색인의
+     품목 태그(r[9] — 패딩·니트·부츠·앵클부츠…)와 카테고리 이름, 상품명의 품목 단어를 함께 본다.
+     '퍼'는 '슬리퍼·로퍼·퍼퍼'에 걸리므로 단어가 통째로 같을 때만 겨울로 친다. */
+  var WINTER_TAG = {'패딩':1,'패딩점퍼':1,'숏패딩':1,'롱패딩':1,'다운':1,
+    '코트':1,'트렌치코트':1,'케이프코트':1,'퍼코트':1,'무스탕':1,'퍼자켓':1,'퍼':1,
+    '니트':1,'가디건':1,'머플러':1,'스카프':1,'부츠':1,'앵클부츠':1,'비니':1,'귀마개':1,'장갑':1,
+    '목도리':1,'니트팬츠':1};
+  function winterHit(e){
+    if(!e) return false;
+    var c = sNorm(e.c || ''), kk = sNorm(e.kk || '');
+    if(WINTER_TAG[c] || WINTER_TAG[kk]) return true;
+    var toks = String(e.n || '').split(/\s+/);
+    for(var i=0;i<toks.length;i++){
+      var t = sNorm(toks[i]);
+      if(t && WINTER_TAG[t]) return true;
+    }
+    return false;
+  }
+  var winterSet = null, winterCount = 0, winterP = null;
+  /* 겨울 상품의 상품 id 목록을 한 번만 만든다(검색 색인을 이미 받았으면 다시 받지 않는다) */
+  function winterBuild(){
+    if(winterP) return winterP;
+    winterP = loadSearchIndex().then(function(arr){
+      var set = {}, n = 0;
+      for(var i=0;i<arr.length;i++){
+        var e = arr[i], code = String(e.d || '').trim();
+        if(code && DEL[code]) continue;
+        if(!winterHit(e)) continue;
+        var id = String(e.i || '');
+        if(id && !set[id]){ set[id] = 1; n++; }
+      }
+      winterSet = set; winterCount = n;
+      return set;
+    }).catch(function(){
+      winterP = null;
+      return {};
+    });
+    return winterP;
+  }
+  function isWinterItem(p){ return !!(winterSet && p && winterSet[String(p.i)]); }
+  /* 칩 줄: 목록 계열 화면에서만 보이고, 켜져 있으면 칩이 검게 칠해진다(다시 누르면 해제) */
+  function renderSeason(){
+    var bar = el('seasonBar'), chip = el('winterChip');
+    if(!bar || !chip) return;
+    if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared'){
+      bar.classList.add('hide');
+      return;
+    }
+    bar.classList.remove('hide');
+    if(state.winter) chip.classList.add('active'); else chip.classList.remove('active');
+    chip.setAttribute('aria-pressed', state.winter ? 'true' : 'false');
+    var n = el('winterN');
+    if(n) n.textContent = winterCount ? winterCount.toLocaleString('en-US') : '';
+    var hint = el('winterHint');
+    if(hint){ if(state.winter) hint.classList.remove('hide'); else hint.classList.add('hide'); }
+    paintFadeStrip(bar);
+  }
+  function winterHead(){
+    if(!META) return;
+    el('catName').textContent = '❄️ 겨울 모아보기';
+    setCatCount(winterCount || 0);
+  }
+  /* ❄️ 칩 켜고 끄기. 켜면 대분류·브랜드·검색을 모두 풀고 전체 목록 위에서 겨울 상품만 모은다. */
+  function setWinter(on){
+    if(!META) return;
+    if(!on){
+      state.winter = false;
+      selectGroup('전체');
+      return;
+    }
+    state.winter = true;
+    state.mode = 'feed'; state.group = '전체'; state.cat = null; state.brand = null;
+    state.q = ''; state.sGroup = null; state.sBrand = null; state.queue = null;
+    clearSearchHash(); clearSearchInput();
+    if(isInput){ isInput.value = ''; isSync(); }
+    renderTabs(); renderCatMenu(); renderBrands(); renderSeason();
+    winterHead();
+    pushCatHash('replace');
+    if(winterSet){
+      reset(); updateLine(); loadNext(); loadMoreFill();
+      return;
+    }
+    reset();
+    grid.innerHTML = '<div class="empty"><div class="big">❄️</div><p>겨울 상품을 모으고 있습니다…<br>잠시만 기다려 주세요.</p></div>';
+    sentinel.style.display = 'none';
+    updateLine();
+    winterBuild().then(function(){
+      if(!state.winter) return;
+      winterHead(); renderSeason();
+      reset(); updateLine(); loadNext(); loadMoreFill();
+    });
+  }
+  /* 전체 피드(data/n/all-*.json)를 최신순으로 읽으며 겨울 상품만 남긴다.
+     한 조각에 겨울 상품이 적을 수 있어, 카드 60장이 찰 때까지 이어 읽는다. */
+  function loadNextWinter(){
+    if(!META || state.busy || state.done || !winterSet) return;
+    var total = (META.feed && META.feed.all) || 0;
+    if(!total){ state.done = true; sentinel.style.display = 'none'; return; }
+    state.busy = true;
+    var reqMode = state.mode, reqGen = state.gen || 0, fails = 0;
+    (function step(){
+      if(state.mode !== reqMode || (state.gen || 0) !== reqGen || !state.winter){ state.busy = false; return; }
+      if(state.page >= total){
+        state.done = true; state.busy = false; sentinel.style.display = 'none';
+        if(!state.items.length) feedFail();
+        return;
+      }
+      var idx = state.sort === 'old' ? (total - 1 - state.page) : state.page;
+      fetchJSON('data/n/all-' + idx + '.json').then(function(list){
+        if(state.mode !== reqMode || (state.gen || 0) !== reqGen || !state.winter){ state.busy = false; return; }
+        state.page++;
+        var add = keepLive(list).filter(isWinterItem);
+        if(state.sort === 'old') add = add.slice().reverse();
+        if(add.length) appendCards(add);
+        if(state.items.length >= 60 || state.page >= total){
+          state.busy = false;
+          if(state.page >= total){
+            state.done = true; sentinel.style.display = 'none';
+            if(!state.items.length) feedFail();
+          } else if(sentinel.getBoundingClientRect().top < window.innerHeight + 700){
+            loadNext();
+          }
+          return;
+        }
+        step();
+      }).catch(function(){
+        if(state.mode !== reqMode || (state.gen || 0) !== reqGen || !state.winter){ state.busy = false; return; }
+        state.page++;
+        fails++;
+        if(state.page >= total || fails >= 4){
+          state.busy = false; state.done = true; sentinel.style.display = 'none';
+          if(!state.items.length) feedFail();
+          return;
+        }
+        step();
+      });
+    })();
+  }
   function renderBrands(){
     if(!META) return;
     renderFilterBar();
     renderWalletHint();
+    renderSeason();
+    if(state.winter && state.mode === 'feed'){ brandsEl.classList.add('hide'); brandsEl.innerHTML = ''; return; }
     if(state.mode === 'search'){ renderSearchBrands(); return; }
     if(state.mode === 'wish' || state.mode === 'shared'){ brandsEl.classList.add('hide'); brandsEl.innerHTML = ''; return; }
     var chips = brandChips();
@@ -3156,6 +3323,7 @@ body.shared-view .cat-head{padding-top:20px}
     }
     clearSearchHash(); clearSearchInput();
     state.sGroup = null; state.sBrand = null;
+    state.winter = false;
     state.brand = label || null;
     state.cat = null;
     state.q = '';
@@ -3214,6 +3382,7 @@ body.shared-view .cat-head{padding-top:20px}
     }
     clearSearchHash(); clearSearchInput();
     state.sGroup = null; state.sBrand = null;
+    state.winter = false;
     state.group = label; state.cat = cat || null; state.q = '';
     state.brand = (cat && CATS[cat]) ? CATS[cat].label : null;
     state.queue = null;
@@ -3247,6 +3416,7 @@ body.shared-view .cat-head{padding-top:20px}
   function selectCat(slug){
     clearSearchHash(); clearSearchInput();
     state.sGroup = null; state.sBrand = null;
+    state.winter = false;
     state.cat = slug || null;
     state.brand = (slug && CATS[slug]) ? CATS[slug].label : null;
     state.queue = null;
@@ -3281,6 +3451,15 @@ body.shared-view .cat-head{padding-top:20px}
     var t = e.target.closest('[data-brand]'); if(!t) return;
     selectBrand(t.getAttribute('data-brand'));
   });
+  /* 2026-12-10 개선 #3: ❄️ 겨울 모아보기 칩 — 한 번 누르면 켜지고, 다시 누르면 해제된다 */
+  var seasonBarEl = el('seasonBar');
+  if(seasonBarEl){
+    seasonBarEl.addEventListener('click', function(e){
+      var b = e.target.closest('#winterChip'); if(!b) return;
+      setWinter(!state.winter);
+    });
+    initFadeStrip(seasonBarEl);
+  }
   /* 검색 필터 바의 ✕·필터 해제 */
   var sfBox = el('searchFilters');
   if(sfBox){
@@ -3351,7 +3530,7 @@ body.shared-view .cat-head{padding-top:20px}
     box.className = 'search-note';
   }
   function updateHomeSections(){
-    var showHome = (state.mode === 'feed' && state.group === '전체' && !state.cat && !state.brand);
+    var showHome = (state.mode === 'feed' && state.group === '전체' && !state.cat && !state.brand && !state.winter);
     var hero = document.querySelector('.hero');
     var notice = document.querySelector('.notice');
     var today = el('todaySec');
@@ -3362,6 +3541,11 @@ body.shared-view .cat-head{padding-top:20px}
   function updateLineRaw(){
     updateHomeSections();
     if(linkCopyBtn) linkCopyBtn.hidden = (state.mode === 'wish' || state.mode === 'shared');
+    if(state.winter && state.mode === 'feed'){
+      resultText.innerHTML = '<b>❄️ 겨울 모아보기</b>';
+      countText.textContent = feedShownText();
+      return;
+    }
     if(state.mode === 'search'){
       var ft = [];
       if(state.sGroup) ft.push(groupLabelOf(state.sGroup) || state.sGroup);
@@ -3562,6 +3746,7 @@ body.shared-view .cat-head{padding-top:20px}
   function loadNext(){
     if(!META || state.busy || state.done) return;
     if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared') return;
+    if(state.winter && state.mode === 'feed'){ loadNextWinter(); return; }
     if(state.mode === 'acc'){ loadNextAcc(); return; }
     var total = chunkCount();
     var idx = state.sort === 'old' ? (total - 1 - state.page) : state.page;
@@ -3753,6 +3938,7 @@ body.shared-view .cat-head{padding-top:20px}
   function showWish(){
     clearSearchHash(); clearSearchInput();
     state.sGroup = null; state.sBrand = null;
+    state.winter = false;
     state.mode = 'wish'; state.q = ''; state.items = wishShown(); state.done = true;
     renderRecent();
     state.brand = null; state.cat = null; state.queue = null;
@@ -3860,6 +4046,7 @@ body.shared-view .cat-head{padding-top:20px}
     clearSearchHash(); clearSearchInput();
     state.mode = 'feed'; state.q = ''; state.group = '전체'; state.cat = null;
     state.sGroup = null; state.sBrand = null;
+    state.winter = false;
     state.brand = null; state.queue = null;
     renderTabs(); renderBrands();
     el('catName').textContent = 'ALL ITEMS';
@@ -4150,7 +4337,7 @@ body.shared-view .cat-head{padding-top:20px}
       '<div class="gal">'+
         '<div class="gal-track" id="galTrack">'+gal+'</div>'+
         sideNavHTML()+
-        (galImgs.length > 1 ? '<span class="gal-count" id="galCount">1 / '+galImgs.length+'</span>' : '')+
+        (imgs.length ? '<span class="gal-count" id="galCount">총 '+imgs.length+'장</span>' : '')+
         '<div class="gal-tools">'+
           '<button id="galSave" aria-label="사진 저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4v11"/><path d="M8 11.5l4 4 4-4"/><path d="M5 19h14"/></svg></button>'+
           '<button id="galShare" aria-label="사진 공유"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 15V4"/><path d="M8.5 7.5L12 4l3.5 3.5"/><path d="M5 13v6h14v-6"/></svg></button>'+
@@ -4162,6 +4349,11 @@ body.shared-view .cat-head{padding-top:20px}
         '<div class="d-brand"><button type="button" class="d-brand-btn" id="dBrandBtn">'+esc(p.b||'')+'<span class="ar">›</span></button>'+(isNewProduct(p) ? '<span class="d-new">NEW</span>' : '')+'</div>'+
         '<h1 class="d-name">'+esc(p.n)+'</h1>'+
         '<p class="d-sub">'+esc(p.c)+(p.z?' · '+esc(fmtSize(p.z)):'')+'</p>'+
+        /* 2026-12-10 개선 #2: 사진 장수 + [대표 사진 저장] — 길게 누르지 않고 한 번에 대표(첫) 사진 저장 */
+        '<div class="d-photo-row">'+
+          '<button type="button" class="d-savebtn" id="dSaveCover" aria-label="대표 사진 저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 4v11"/><path d="M8 11.5l4 4 4-4"/><path d="M5 19h14"/></svg>대표 사진 저장</button>'+
+          (imgs.length ? '<span class="d-photo-n">사진 <b>'+imgs.length+'</b>장 · 1번이 대표</span>' : '')+
+        '</div>'+
         '<dl class="d-specs">'+specs.map(function(s){
           var dd;
           /* 2026-12-04 개선 #2: 상품번호 옆 [복사] — 번호만 클립보드에 담는다 */
@@ -4179,8 +4371,8 @@ body.shared-view .cat-head{padding-top:20px}
       '</div>'+
       '<div class="d-note">'+
         '<b>상품사진 + 카톡 문의</b><br>'+
-        '아래 버튼을 누르면 <b>보고 계신 상품 사진</b>을 저장하거나 공유할 수 있고, 상품명과 <b>상품 링크</b>가 복사되며 카카오톡 상담창이 열립니다.<br>'+
-        '복사된 상품명·링크를 그대로 붙여넣고 <b>사진을 함께 보내주시면</b> 재고·사이즈·가격을 빠르게 안내해 드립니다.'+
+        '아래 버튼을 누르면 <b>보고 계신 상품 사진</b>을 저장하거나 공유할 수 있고, 상품번호·상품명과 <b>상품 링크</b>가 복사되며 카카오톡 상담창이 열립니다.<br>'+
+        '복사된 문의 문구를 그대로 붙여넣고 <b>사진을 함께 보내주시면</b> 재고·사이즈·가격을 빠르게 안내해 드립니다.'+
       '</div>'+
       '</div>'+
       (stackImgs.length ?
@@ -4244,7 +4436,7 @@ body.shared-view .cat-head{padding-top:20px}
     track.addEventListener('scroll', function(){
       var i = Math.round(track.scrollLeft / track.clientWidth);
       galIdx = i;
-      if(cnt) cnt.textContent = (i+1) + ' / ' + galN;
+      if(cnt && galN > 1) cnt.textContent = (i+1) + ' / ' + galN;
       if(galN <= maxDots){
         Array.prototype.forEach.call(dots.children, function(d,k){ d.classList.toggle('on', k===i); });
       }
@@ -4358,6 +4550,11 @@ body.shared-view .cat-head{padding-top:20px}
     var ddel = el('dDel');
     if(ddel) ddel.addEventListener('click', function(){ adminDelete(p, function(){ closeDetail(); }); });
     el('galSave').addEventListener('click', function(){ savePhoto(imgs[galIdx] || imgs[0], p, galIdx); });
+    /* 2026-12-10 개선 #2: [대표 사진 저장] — 상세 위 사진 영역의 첫 사진(겉표지)을 바로 내려받는다 */
+    var dSaveCover = el('dSaveCover');
+    if(dSaveCover) dSaveCover.addEventListener('click', function(){
+      savePhoto(covOf(p) || imgs[0], p, 0);
+    });
     el('galShare').addEventListener('click', function(){ sharePhoto(imgs[galIdx] || imgs[0], p, galIdx); });
     /* 하단 CTA의 '상품 사진 저장': 라이트박스가 열려 있으면 보고 있는 컷을 저장한다
        (안내문 "보고 계신 상품 사진"과 동작을 맞춘다 — 2026-12-03 개선 #2) */
@@ -4367,14 +4564,15 @@ body.shared-view .cat-head{padding-top:20px}
     });
     /* 카톡 문의: 상품번호 대신 '상품명 + 상품 링크'를 복사한다(지은님 2026-12-01 "상품번호 말고 링크로 이어지게").
        지은님이 카톡으로 받으면 번호로 검색할 필요 없이 링크만 누르면 그 상품 페이지가 열린다. */
+    /* 2026-12-10 개선 #1: 카톡 문의를 누르면 '상품번호·상품명'이 들어간 문의 문구가 함께 복사된다.
+       (지은님 2026-12-01 "상품번호 말고 링크로 이어지게" — 링크도 둘째 줄로 함께 담는다.) */
     el('askBtn').addEventListener('click', function(){
-      var text = p.n + '\n' + productUrl(p);
+      var text = askMessage(p);
       copyText(text, function(ok){
         if(ok){
-          /* 2026-12-07 개선 #3: 짧은 한 줄 토스트 대신 화면 위쪽에 크게 두 줄로 — 카톡으로 넘어가기 전에 눈에 들어오게 */
-          showToastBig('상품명·링크 복사 완료!', '카톡 대화창에 붙여넣어 주세요');
+          showToastBig('문의 문구 복사 완료!', '카톡 대화창에 붙여넣어 주세요');
         } else {
-          showToastBig('카카오톡으로 문의해 주세요', '상품명과 링크를 함께 보내주시면 빠르게 안내해 드립니다');
+          showToastBig('카카오톡으로 문의해 주세요', '상품번호와 상품명을 함께 보내주시면 빠르게 안내해 드립니다');
         }
         if(IS_MOBILE && ok) kakaoReturnAt = Date.now();
         openKakao();
@@ -4601,6 +4799,13 @@ body.shared-view .cat-head{padding-top:20px}
   }
 
   /* ---------------- 사진 저장 / 공유 ---------------- */
+  /* 2026-12-10 개선 #1: 카톡 문의 문구 — 상품번호와 상품명을 한 줄로, 상품 링크를 둘째 줄로 */
+  function askMessage(p){
+    var no = String((p && p.d) || '').trim();
+    var nm = String((p && p.n) || '').trim();
+    var line = '안녕하세요! ' + (no ? 'No.' + no + ' ' : '') + (nm ? nm + ' ' : '') + '문의드려요.';
+    return line.replace(/\s+/g, ' ').replace(/\s+$/, '') + '\n' + productUrl(p);
+  }
   function fileName(p, idx){
     var base = (p.n || 'vivid').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, '_').slice(0, 40);
     var ext = '.jpg';
@@ -4672,7 +4877,7 @@ body.shared-view .cat-head{padding-top:20px}
     if(document.visibilityState !== 'visible' || !kakaoReturnAt) return;
     if(Date.now() - kakaoReturnAt > 120000){ kakaoReturnAt = 0; return; }
     kakaoReturnAt = 0;
-    showToastBig('카톡 대화창에 붙여넣어 주세요', '복사된 상품명·링크를 그대로 붙이면 됩니다', 4200);
+    showToastBig('카톡 대화창에 붙여넣어 주세요', '복사된 문의 문구를 그대로 붙이면 됩니다', 4200);
   });
   function copyText(text, cb){
     if(navigator.clipboard && navigator.clipboard.writeText){
