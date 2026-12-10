@@ -1,6 +1,33 @@
 {
- "updated": "2026-12-09T16:45:28.948Z",
+ "updated": "2026-12-10T11:31:38.284Z",
  "items": [
+  {
+   "d": "504389",
+   "i": "985_2",
+   "n": "프라다 의류",
+   "x": "c-prada",
+   "s": "clothes",
+   "g": "의류",
+   "c": "의류",
+   "b": "PRADA",
+   "z": "",
+   "k": [],
+   "m": [
+    "https://xcimg.szwego.com/img/01544a5c/20261210/i1796882439347_8416_0_0.jpg",
+    "https://xcimg.szwego.com/img/01544a5c/20261210/i1796882439346_812_0_1.jpg",
+    "https://xcimg.szwego.com/img/01544a5c/20261210/i1796882439347_9961_0_2.jpg",
+    "https://xcimg.szwego.com/img/01544a5c/20261210/i1796882439346_5536_0_3.jpg",
+    "https://xcimg.szwego.com/img/01544a5c/20261210/i1796882447789_3943_0_4.jpg",
+    "https://xcimg.szwego.com/img/01544a5c/20261210/i1796882447791_273_0_5.jpg",
+    "https://xcimg.szwego.com/img/01544a5c/20261210/i1796882447793_3297_0_6.jpg",
+    "https://xcimg.szwego.com/img/01544a5c/20261210/i1796882439346_5450_0_7.jpg",
+    "https://xcimg.szwego.com/img/01544a5c/20261210/i1796882447792_3093_0_8.jpg"
+   ],
+   "t": 1796893833,
+   "u": "",
+   "kk": 0,
+   "at": "2026-12-10T11:31:38.284Z"
+  },
   {
    "d": "504213",
    "i": "970_1",
