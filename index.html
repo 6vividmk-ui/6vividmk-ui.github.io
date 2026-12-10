@@ -1116,16 +1116,6 @@ body.promo-open{overflow:hidden}
         <span class="k">Selected Showroom</span>
         <h1>Quiet Luxury,<br>Curated for You</h1>
         <p>샤넬 · 에르메스 · 루이비통 — 비비드가 고른 럭셔리 셀렉션</p>
-        <div class="hero-btns">
-          <a class="hero-cta" href="#catalog" id="heroCta">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-            컬렉션 보기
-          </a>
-          <a class="hero-kakao" href="http://qr.kakao.com/talk/.0GsQJDoHxz7QwpxVW4RUowJHHE-" target="_blank" rel="noopener noreferrer">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.2l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.4.1.9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.5S17.1 3 12 3z"/></svg>
-            카톡 문의
-          </a>
-        </div>
       </div>
     </div>
   </section>
@@ -4346,10 +4336,6 @@ body.promo-open{overflow:hidden}
     pushCatHash('replace');   /* 첫 화면 = 주소에서 카테고리 해시를 뺀다 */
     window.scrollTo({top:0, behavior:'smooth'});
   }
-  el('heroCta').addEventListener('click', function(e){
-    e.preventDefault();
-    scrollCatalogIntoView();
-  });
 
   /* ---------------- infinite scroll ---------------- */
   var io = new IntersectionObserver(function(entries){
