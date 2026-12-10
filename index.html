@@ -5396,8 +5396,10 @@ body.promo-open{overflow:hidden}
          오늘 namespace '6vivid-stat-k91x-dYYYYMMDD'   path 's' · 필드 visitors, p{상품코드}, src_*, loc_*
        날짜는 KST 기준이고 날마다 namespace 를 새로 써서 한 항목이 커지지 않게 한다.
      - 방문자는 세션(sessionStorage)당 1번, 상품 조회는 세션당 상품마다 1번 센다.
-     - 유입 경로(src_insta·src_kakao·src_naver·src_direct·src_etc)도 방문과 같은 세션당 1번.
-         판별 순서: ?from= / ?utm_source= → 앱 UA(인스타·카톡·네이버) → document.referrer → 직접.
+     - 유입 경로(src_insta·src_kakao·src_naver·src_google·src_linktree·src_linkfly·src_direct·src_etc)도 방문과 같은 세션당 1번.
+         판별 순서: ?from= / ?utm_source= → 앱 UA(인스타·카톡·네이버) → document.referrer(인스타·카톡·네이버·구글·링크트리·링크플라이) → 직접.
+     - 2026-12-10 지은님 "인스타 어느계정을 보고들어왔는지까지 알수있어?": 계정마다 프로필 링크에 ?from=계정이름 을 붙이면
+         src_ig_<계정> 으로 따로 쌓고, 관리자 통계에 '유입 경로'를 오늘·누적 방문 수와 비율로 보여 준다.
      - 접속 지역(loc_seoul … loc_jeju·loc_kr_etc·loc_abroad)은 시/도 단위로만, 세션당 1번.
          무료 IP 지오로케이션 API를 3초 타임아웃으로 조회하고 실패하면 조용히 건너뛴다.
      - API 실패·지연이 손님 브라우징을 막지 않도록 모든 요청은 비동기이고 실패는 조용히 무시한다.
@@ -5504,9 +5506,14 @@ body.promo-open{overflow:hidden}
     STAT_LQ = STAT_LQ.then(fire, fire);
     return STAT_LQ;
   }
-  /* ---------------- 유입 경로 (src_*) : 세션당 1번 판별 ---------------- */
-  var STAT_SRC_ORDER = ['src_insta', 'src_kakao', 'src_naver', 'src_direct', 'src_etc'];
-  var STAT_SRC_LABELS = { src_insta:'인스타그램', src_kakao:'카카오톡', src_naver:'네이버', src_direct:'직접·링크', src_etc:'기타' };
+  /* ---------------- 유입 경로 (src_*) : 세션당 1번 판별 ----------------
+     플랫폼: src_insta(이름표 없는 인스타) · src_kakao · src_naver · src_google · src_linktree · src_linkfly · src_direct · src_etc
+     인스타 계정별: 지은님이 계정마다 프로필 링크에 ?from=계정이름 을 다르게 붙이면 src_ig_<계정> 으로 따로 쌓인다.
+     (예: ?from=ohharinroom · ?from=ig_ohharinroom · ?utm_source=ohharinroom → 모두 src_ig_ohharinroom) */
+  var STAT_SRC_ORDER = ['src_insta', 'src_kakao', 'src_naver', 'src_google', 'src_linktree', 'src_linkfly', 'src_direct', 'src_etc'];
+  var STAT_SRC_LABELS = { src_insta:'인스타그램', src_kakao:'카카오톡', src_naver:'네이버', src_google:'구글',
+                          src_linktree:'링크트리', src_linkfly:'링크플라이', src_direct:'직접·링크', src_etc:'기타' };
+  var STAT_SRC_NOTE = '인스타 계정별로 보려면 계정마다 프로필 링크 주소 뒤에 ?from=계정이름 을 붙여 주세요. 예: 6vividmk-ui.github.io/?from=ohharinroom (이름표가 없으면 인스타그램으로만 쌓입니다)';
   var STAT_LOC_ORDER = ['loc_seoul','loc_busan','loc_daegu','loc_incheon','loc_gwangju','loc_daejeon','loc_ulsan','loc_sejong',
                         'loc_gyeonggi','loc_gangwon','loc_chungbuk','loc_chungnam','loc_jeonbuk','loc_jeonnam',
                         'loc_gyeongbuk','loc_gyeongnam','loc_jeju','loc_kr_etc','loc_abroad'];
@@ -5522,13 +5529,29 @@ body.promo-open{overflow:hidden}
       return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')) : '';
     }catch(e){ return ''; }
   }
-  /* ?from=insta · ?utm_source=kakao 같은 지정값을 표준 키로 바꾼다. 모르는 값은 기타. */
+  /* 이름표를 키에 넣을 수 있게 소문자 영숫자만 남긴다(한글·공백·기호는 떨어짐). */
+  function statSrcSlug(v, max){
+    return String(v || '').toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9]/g, '').slice(0, max || 24);
+  }
+  /* ?from=insta · ?utm_source=kakao 같은 지정값을 표준 키로 바꾼다.
+     ① 플랫폼 이름은 고정 키, ② ig_·insta_·instagram: 처럼 앞에 인스타를 붙이면 뒤를 계정 이름으로,
+     ③ 그 밖의 이름표는 그대로 인스타 계정 이름표로 본다(지은님이 계정마다 링크에 다는 이름).
+     한글만 있는 이름표처럼 키로 쓸 글자가 없으면 기타. */
   function statSrcNorm(v){
-    v = String(v || '').toLowerCase().replace(/[\s._-]+/g, '');
-    if(!v) return '';
-    if(/^(insta|instagram|ig|instastory|instareels|reels|릴스|인스타|인스타그램)$/.test(v)) return 'insta';
-    if(/^(kakao|kakaotalk|kakaostory|katalk|카톡|카카오|카카오톡)$/.test(v)) return 'kakao';
-    if(/^(naver|naverblog|blognaver|네이버|네이버블로그)$/.test(v)) return 'naver';
+    var raw = String(v || '').trim();
+    if(!raw) return '';
+    var flat = raw.toLowerCase().replace(/[\s._-]+/g, '');
+    if(/^(insta|instagram|ig|instastory|instareels|reel|reels|릴스|인스타|인스타그램)$/.test(flat)) return 'insta';
+    if(/^(kakao|kakaotalk|kakaostory|katalk|카톡|카카오|카카오톡)$/.test(flat)) return 'kakao';
+    if(/^(naver|naverblog|blognaver|네이버|네이버블로그)$/.test(flat)) return 'naver';
+    if(/^(google|googlesearch|구글)$/.test(flat)) return 'google';
+    if(/^(linktree|linktr|링크트리)$/.test(flat)) return 'linktree';
+    if(/^(linkfly|링크플라이)$/.test(flat)) return 'linkfly';
+    if(/^(direct|directlink|직접|직접접속)$/.test(flat)) return 'direct';
+    var m = /^(?:insta|instagram|ig)[\s._:-]+(.+)$/.exec(raw.toLowerCase());
+    if(m && statSrcSlug(m[1])) return 'ig_' + statSrcSlug(m[1]);
+    var s = statSrcSlug(raw);
+    if(s) return 'ig_' + s;
     return 'etc';
   }
   /* 이전 페이지 도메인으로 유입 경로를 판별한다. */
@@ -5538,6 +5561,9 @@ body.promo-open{overflow:hidden}
     if(/(^|\.)instagram\.com$|(^|\.)instagr\.am$|(^|\.)ig\.me$/.test(h)) return 'insta';
     if(/(^|\.)kakao\.com$|(^|\.)kakao\.co\.kr$|(^|\.)kakaocorp\.com$|(^|\.)kakao\.link$|(^|\.)kakaotalk\.com$/.test(h)) return 'kakao';
     if(/(^|\.)naver\.com$|(^|\.)naver\.me$|(^|\.)naver\.co\.kr$/.test(h)) return 'naver';
+    if(/(^|\.)google\.com$|(^|\.)google\.co\.kr$|(^|\.)googleusercontent\.com$|(^|\.)google\.([a-z]{2,3}\.[a-z]{2})$/.test(h)) return 'google';
+    if(/(^|\.)linktr\.ee$|(^|\.)linktree\.com$/.test(h)) return 'linktree';
+    if(/(^|\.)linkfly\.to$/.test(h)) return 'linkfly';
     return '';
   }
   /* 판별 순서: ① 링크 파라미터 → ② 앱 UA → ③ referrer → ④ 직접 방문 */
@@ -5802,6 +5828,53 @@ body.promo-open{overflow:hidden}
     }
     return h + '</div>';
   }
+  /* 유입 경로: 플랫폼 줄과 인스타 계정 이름표(src_ig_*)를 한 목록에 모아 오늘·누적 방문 수와
+     방문자 대비 비율을 함께 보여 준다. 이름표가 없는 인스타 방문은 '인스타그램' 한 줄로만 쌓인다. */
+  function statSrcLabel(key){
+    if(STAT_SRC_LABELS[key]) return STAT_SRC_LABELS[key];
+    if(key.indexOf('src_ig_') === 0) return '@' + key.slice(7);
+    return key.replace(/^src_/, '');
+  }
+  function statSrcRows(day, all){
+    var rows = [], seen = {}, i, k;
+    function add(key){
+      if(!key || seen[key]) return;
+      seen[key] = 1;
+      var d = Number(day[key]) || 0, a = Number(all[key]) || 0;
+      if(!d && !a) return;
+      var ord = STAT_SRC_ORDER.indexOf(key);
+      rows.push({ label: statSrcLabel(key), d: d, a: a, ord: ord < 0 ? 99 : ord });
+    }
+    for(i=0;i<STAT_SRC_ORDER.length;i++) add(STAT_SRC_ORDER[i]);
+    for(k in day){ if(k.indexOf('src_') === 0) add(k); }
+    for(k in all){ if(k.indexOf('src_') === 0) add(k); }
+    rows.sort(function(x, y){ return (y.d - x.d) || (y.a - x.a) || (x.ord - y.ord) || (x.label < y.label ? -1 : (x.label > y.label ? 1 : 0)); });
+    return rows;
+  }
+  /* 방문자 수 대비 비율. 0.5% 미만은 '<1%' 로 본다. */
+  function statPctText(n, total){
+    if(!n || !total) return '-';
+    var p = n / total * 100;
+    if(p > 0 && p < 1) return '<1%';
+    return Math.round(p) + '%';
+  }
+  function statSrcHTML(day, all){
+    var rows = statSrcRows(day, all || {});
+    if(!rows.length) return '';
+    var dv = Number(day.visitors) || 0, av = Number(all.visitors) || 0;
+    var max = 0, i, h;
+    for(i=0;i<rows.length;i++){ if(rows[i].d > max) max = rows[i].d; }
+    h = '<div class="sb-bars"><div class="sb-bh"><span class="sb-lb"></span><span class="sb-bhl"></span>'+
+        '<span class="sb-bhd">오늘</span><span class="sb-bha">누적</span></div>';
+    for(i=0;i<rows.length;i++){
+      var w = (max && rows[i].d) ? Math.max(4, Math.round(rows[i].d / max * 100)) : 0;
+      h += '<div class="sb-row"><span class="sb-lb" title="' + esc(rows[i].label) + '">' + esc(rows[i].label) + '</span>'+
+             '<span class="sb-track"><span class="sb-fill" style="width:' + w + '%"></span></span>'+
+             '<span class="sb-td">' + statNum(rows[i].d) + '<span class="sb-pc">' + esc(statPctText(rows[i].d, dv)) + '</span></span>'+
+             '<span class="sb-ta">' + statNum(rows[i].a) + '<span class="sb-pc">' + esc(statPctText(rows[i].a, av)) + '</span></span></div>';
+    }
+    return h + '</div>';
+  }
   function statSectionHTML(title, inner){
     return '<div class="sb-g">' + esc(title) + '</div>' + (inner || '<div class="sb-empty">아직 기록이 없습니다.</div>');
   }
@@ -5811,11 +5884,12 @@ body.promo-open{overflow:hidden}
     var day = STAT_LAST.day || {}, all = STAT_LAST.all || {};
     if(sub) sub.textContent = '오늘 ' + STAT_DAYKEY.slice(4,6) + '/' + STAT_DAYKEY.slice(6,8) + ' 방문 ' + statNum(day.visitors) + '명 · 누적 ' + statNum(all.visitors) + '명';
     if(body){
-      var srcBars = statBarHTML(STAT_SRC_ORDER, STAT_SRC_LABELS, day, all);
+      var srcBars = statSrcHTML(day, all);
       var locBars = statBarHTML(STAT_LOC_ORDER, STAT_LOC_LABELS, day, all);
       var logList = statLogList(STAT_LAST.log || {});
       body.innerHTML =
-          statSectionHTML('유입 경로', srcBars) +
+          statSectionHTML('유입 경로', (srcBars || '<div class="sb-empty">아직 기록이 없습니다.</div>') +
+            '<div class="sb-note">' + esc(STAT_SRC_NOTE) + '</div>') +
           statSectionHTML('접속 지역 (시/도)', (locBars || '<div class="sb-empty">아직 기록이 없습니다.</div>') +
             '<div class="sb-note">' + esc(STAT_LOC_NOTE) + '</div>') +
           statSectionHTML('오늘 시간별 본 상품' + (logList.length ? ' (' + statNum(logList.length) + '건)' : ''), statLogHTML(logList)) +
@@ -6025,15 +6099,16 @@ body.promo-open{overflow:hidden}
       '#stBox .sb-bh{display:flex;align-items:center;gap:8px;padding:0 0 4px;font-size:9.5px;letter-spacing:.08em;color:#b5b5b5}'+
       '#stBox .sb-bh .sb-lb{color:transparent}'+
       '#stBox .sb-bhl{flex:1 1 auto}'+
-      '#stBox .sb-bhd{flex:none;width:40px;text-align:right}'+
-      '#stBox .sb-bha{flex:none;width:44px;text-align:right}'+
+      '#stBox .sb-bhd{flex:none;width:48px;text-align:right}'+
+      '#stBox .sb-bha{flex:none;width:54px;text-align:right}'+
       '#stBox .sb-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f5f5f5;font-size:12px}'+
       '#stBox .sb-bars .sb-row:last-child{border-bottom:0}'+
-      '#stBox .sb-lb{flex:none;width:72px;font-size:12px;font-weight:600;color:#222;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
-      '#stBox .sb-track{flex:1 1 auto;height:6px;border-radius:3px;background:#f1f1f1;overflow:hidden}'+
+      '#stBox .sb-lb{flex:0 1 92px;min-width:58px;font-size:12px;font-weight:600;color:#222;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+      '#stBox .sb-track{flex:1 1 auto;min-width:24px;height:6px;border-radius:3px;background:#f1f1f1;overflow:hidden}'+
       '#stBox .sb-fill{display:block;height:100%;border-radius:3px;background:#d9b64a}'+
-      '#stBox .sb-td{flex:none;width:40px;text-align:right;font-size:11.5px;color:#1f8a5b;font-weight:700}'+
-      '#stBox .sb-ta{flex:none;width:44px;text-align:right;font-size:11px;color:#8c8c8c}'+
+      '#stBox .sb-td{flex:none;width:48px;text-align:right;font-size:11.5px;color:#1f8a5b;font-weight:700;line-height:1.15}'+
+      '#stBox .sb-ta{flex:none;width:54px;text-align:right;font-size:11px;color:#8c8c8c;line-height:1.15}'+
+      '#stBox .sb-pc{display:block;font:400 9px/1.15 system-ui,sans-serif;color:#b3b3b3;margin-top:2px;letter-spacing:0}'+
       '#stBox .sb-note{margin:9px 0 2px;font-size:10.5px;color:#a8a8a8;line-height:1.55}'+
       '#stBox .sb-log{margin:0 2px;max-height:280px;overflow:auto;-webkit-overflow-scrolling:touch;border-top:1px solid #f6f6f6}'+
       '#stBox .sb-log a{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 6px;border-bottom:1px solid #f6f6f6;color:#111;text-decoration:none}'+
