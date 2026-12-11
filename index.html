@@ -789,7 +789,7 @@ body.shared-view .cat-head{padding-top:20px}
   .d-xcat{grid-column:1/-1;margin-top:40px}
   .d-xcat .d-rel-head{padding-left:0;padding-right:0}
   .d-xcat-row{padding:0;gap:16px}
-  .xc-card{flex:0 0 132px}
+  .xc-card{flex:0 0 calc((100% - 96px)/7);max-width:none}
 }
 
 /* ---------------- 상품을 찾지 못했을 때(삭제·병합 안내) ---------------- */
@@ -2740,7 +2740,8 @@ body.promo-open{overflow:hidden}
     fetchJSON('data/c/' + slug + '-' + chunk + '.json').then(function(list){
       lastChunkList = list;
       regChunk('c', slug, chunk, list);
-      for(var i=0;i<list.length;i++){ if(list[i].i === id) return openProduct(list[i], push !== false); }
+      var pref = (slug && CATS[slug]) ? {kind:'c', key:slug} : null;
+      for(var i=0;i<list.length;i++){ if(list[i].i === id) return openProduct(list[i], push !== false, pref); }
     }).catch(function(){});
   }
 
@@ -3019,12 +3020,13 @@ body.promo-open{overflow:hidden}
     return fetchJSON('data/c/' + slug + '-' + k + '.json').then(function(list){
       lastChunkList = list;
       regChunk('c', slug, k, list);
+      var pref = CATS[slug] ? {kind:'c', key:slug} : null;
       for(var i=0;i<list.length;i++){
-        if(list[i].i === id){ if(isDeleted(list[i])) return false; openProduct(list[i], false); return true; }
+        if(list[i].i === id){ if(isDeleted(list[i])) return false; openProduct(list[i], false, pref); return true; }
       }
       if(code){
         for(var j=0;j<list.length;j++){
-          if(String(list[j].d || '').trim() === code){ if(isDeleted(list[j])) return false; openProduct(list[j], false); return true; }
+          if(String(list[j].d || '').trim() === code){ if(isDeleted(list[j])) return false; openProduct(list[j], false, pref); return true; }
         }
       }
       return false;
@@ -4408,6 +4410,8 @@ body.promo-open{overflow:hidden}
      이동한다. 목록으로 돌아올 때는 진입 전에 보던 맨 위 카드를 기준으로 위치를 되돌려,
      '최근 본 상품' 줄이 새로 생기는 등 위쪽 높이가 바뀌어도 같은 자리에 서게 한다. */
   var detailNav = null, savedScroll = null;
+  var detailScope = null;   /* 이 상세를 보는 동안 이전/다음의 기준이 되는 범위(브랜드·카테고리/대분류) */
+  var openPrefer = null;    /* 상세를 열 때 먼저 시도할 범위(카톡 링크 첫 진입 = 그 상품의 브랜드·카테고리) */
   function detailListFor(p){
     var lists = [];
     if(state.mode === 'search') lists.push(searchHits);
@@ -4550,7 +4554,7 @@ body.promo-open{overflow:hidden}
   }
   /* 그 상품이 속한 브랜드·카테고리 전체를 기준으로 이전/다음을 잡는다.
      위치를 아직 모르면(카톡 링크 첫 진입) 뒤에서 찾아 숫자만 다시 그린다. */
-  function navFor(p){
+  function navFor(p, preferScope){
     var iid = String(p.i);
     /* 1) 검색·찜·공유는 그 화면의 목록이 곧 기준이다(지금까지와 같다) */
     if(state.mode === 'search'){
@@ -4562,7 +4566,19 @@ body.promo-open{overflow:hidden}
       if(wi >= 0) return {type:'list', list:state.items, idx:wi};
     }
     var sc = navScopeNow(), pos = null, posAny = anyPos(iid);
-    /* 2) 지금 보고 있는 목록과 같은 범위면 그 범위 전체 (가방 탭 → 가방 15,233건) */
+    /* 2) 이 상세를 보는 동안 이미 잡힌 범위(상품을 넘겨도 같은 기준을 유지한다) */
+    if(detailScope){
+      var dp = posIn(iid, detailScope.kind, detailScope.key);
+      var nd = dp ? seqNav(detailScope.kind, detailScope.key, dp.k, dp.idx, state.sort) : null;
+      if(nd) return nd;
+    }
+    /* 2-1) 상세를 열 때 지정한 범위 — 카톡 링크로 바로 들어온 손님은 그 브랜드·카테고리 안에서 본다 */
+    if(preferScope && preferScope.kind && preferScope.key){
+      var pp = posIn(iid, preferScope.kind, preferScope.key);
+      var np = pp ? seqNav(preferScope.kind, preferScope.key, pp.k, pp.idx, 'new') : null;
+      if(np) return np;
+    }
+    /* 3) 지금 보고 있는 목록과 같은 범위면 그 범위 전체 (가방 탭 → 가방 15,233건) */
     if(sc){
       pos = posIn(iid, sc.kind, sc.key);
       if(pos){
@@ -4570,19 +4586,19 @@ body.promo-open{overflow:hidden}
         if(nv) return nv;
       }
     }
-    /* 3) 상품이 든 청크를 알고 있으면 그 청크의 범위(브랜드·카테고리) 기준 */
+    /* 4) 상품이 든 청크를 알고 있으면 그 청크의 범위(브랜드·카테고리) 기준 */
     if(posAny){
       var nv2 = seqNav(posAny.kind, posAny.key, posAny.k, posAny.idx, 'new');
       if(nv2) return nv2;
     }
-    /* 4) 카톡 링크 등으로 바로 들어온 경우: 그 상품의 브랜드·카테고리 전체 기준 */
+    /* 5) 카톡 링크 등으로 바로 들어온 경우: 그 상품의 브랜드·카테고리 전체 기준 */
     var cat = CATS[p.x];
     var clens = nxLens('c', p.x);
     if(cat && clens && (cat.count || 0) > 1){
       var nv3 = seqNav('c', p.x, 0, 0, 'new');
       if(nv3){ nv3.pending = true; locateInScope(nv3, p); return nv3; }
     }
-    /* 5) 그 밖의 화면(악세사리·겨울·브랜드 칩)은 예전처럼 화면에 불러온 목록 기준 */
+    /* 6) 그 밖의 화면(악세사리·겨울·브랜드 칩)은 예전처럼 화면에 불러온 목록 기준 */
     var ln = detailListFor(p);
     if(ln) return {type:'list', list:ln.list, idx:ln.idx};
     return null;
@@ -4750,18 +4766,25 @@ body.promo-open{overflow:hidden}
     if(pushedId) pushedId = p.i;
   }
 
-  function openProduct(p, push){
+  function openProduct(p, push, preferScope){
     if(isDeleted(p)){ showToast('삭제된 게시글입니다'); return; }
     /* 지은님 전용 통계: 상품 상세를 열 때 그 상품 조회 1회 기록(세션당 상품마다 1번, 손님 화면 비노출) */
     if(!ADMIN) statProduct(p);
     /* 관리자 모드에서는 상세 화면을 열 때 바를 접어 헤더의 [수정]·[이동] 버튼을 가리지 않게 한다 */
     if(ADMIN && adminBar) adminFold(true);
     var wasOpen = !!(detail && !detail.hidden && cur);
-    if(!wasOpen) savedScroll = captureListScroll();
+    if(!wasOpen){ savedScroll = captureListScroll(); detailScope = null; }
     cur = p; galIdx = 0;
-    detailNav = navFor(p);
+    openPrefer = preferScope || null;
+    detailNav = navFor(p, openPrefer);
+    if(detailNav && detailNav.type === 'seq') detailScope = {kind:detailNav.kind, key:detailNav.key};
     /* 청크 색인(nx)이 아직 안 왔으면 오면 다시 잡는다 — 그 동안은 예전처럼 목록 기준 */
-    if(!NX) loadNX().then(function(){ if(cur === p){ detailNav = navFor(p); refreshNavUI(); } });
+    if(!NX) loadNX().then(function(){
+      if(cur !== p) return;
+      detailNav = navFor(p, openPrefer);
+      if(detailNav && detailNav.type === 'seq') detailScope = {kind:detailNav.kind, key:detailNav.key};
+      refreshNavUI();
+    });
     detail.hidden = false;
     detail.innerHTML = detailHTML(p);
     if(dCta){ dCta.innerHTML = ctaHTML(); dCta.hidden = false; }
@@ -5429,6 +5452,7 @@ body.promo-open{overflow:hidden}
     setTimeout(function(){ if(!detail.classList.contains('on')){ detail.hidden = true; detail.innerHTML=''; } }, 300);
     cur = null;
     detailNav = null;
+    detailScope = null; openPrefer = null;
     syncDocTitle();
     renderRecent();
     restoreListScroll();
