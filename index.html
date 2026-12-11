@@ -5024,6 +5024,8 @@ body.promo-open{overflow:hidden}
     if(!stack) return 1;
     var n = stack.children.length;
     if(!n) return 1;
+    /* 맨 아래까지 내려왔으면 마지막 컷이 지금 보는 컷이다(마지막 컷은 위로 올라오지 못한다) */
+    if(detail.scrollTop + detail.clientHeight >= detail.scrollHeight - 4) return n;
     var sr = stack.getBoundingClientRect(), dr = detail.getBoundingClientRect();
     var h = (sr.height / n) || 1;
     var at = Math.floor((dr.top + 120 - sr.top) / h);
