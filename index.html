@@ -257,9 +257,15 @@ a{color:inherit;text-decoration:none}
 .card .thumb-count{position:absolute;right:0;bottom:0;display:flex;align-items:center;gap:3px;font-size:9px;color:#fff;
   background:rgba(0,0,0,.42);padding:5px 8px;border-radius:0;letter-spacing:.04em}
 .card .thumb-count svg{width:8px;height:8px}
-.card .heart{position:absolute;top:6px;right:6px;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;
-  background:rgba(11,11,13,.86);color:#9A9AA5;z-index:2}
-.card .heart svg{width:15px;height:15px;stroke-width:1.4}
+/* 2026-12-11 개선 #3: 찜 하트 터치 영역 30×30 → 44×44px.
+   보이는 동그라미(30px)는 그대로 두고 누르는 면만 넓힌다 — 하트 둘레를 눌러도 상품이 열리지 않는다.
+   (보이는 원은 ::before, 히트박스는 .heart 44px. 위치는 지금과 같은 우상단 모서리) */
+.card .heart{position:absolute;top:0;right:0;width:44px;height:44px;display:grid;place-items:center;
+  background:none;color:#9A9AA5;z-index:2;-webkit-tap-highlight-color:transparent}
+/* 히트박스는 네모 44×44 그대로 둔다(border-radius 를 주면 둥근 테두리 밖 모서리가 클릭을 받지 못한다) */
+.card .heart::before{content:"";position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;
+  background:rgba(11,11,13,.86);z-index:-1}
+.card .heart svg{width:15px;height:15px;stroke-width:1.4;position:relative;z-index:1}
 .card .heart.on{color:#b4574e}
 /* 2026-12-04 개선 #1: 신상(NEW) 배지 — 카드 좌상단, 브랜드 배지(좌하단)·사진 수(우하단)·하트(우상단)와 겹치지 않는다 */
 .card .new-badge{position:absolute;top:6px;left:6px;z-index:2;display:inline-block;font-size:7.5px;letter-spacing:.14em;
@@ -603,6 +609,12 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .toast{position:fixed;left:50%;top:var(--toast-top,calc(64px + env(safe-area-inset-top)));bottom:auto;transform:translate(-50%,-14px);z-index:200;background:rgba(12,12,12,.92);color:#fff;
   font-size:11px;letter-spacing:.04em;padding:12px 18px;border-radius:0;opacity:0;pointer-events:none;transition:.26s;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+/* 2026-12-11 개선 #3: 찜을 담은 직후 토스트에 '찜 목록 보기 →' 를 붙여 바로 이동한다 */
+.toast.act{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;white-space:nowrap;max-width:calc(100vw - 20px)}
+.toast .t-msg{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast .t-act{flex:none;pointer-events:auto;color:var(--gold-hi);font-size:11px;letter-spacing:.04em;padding:9px 6px;
+  border-left:1px solid rgba(201,169,110,.34);margin-left:2px;-webkit-tap-highlight-color:transparent}
+.toast .t-act:active{opacity:.66}
 /* 2026-12-07 개선 #3: 카톡 문의 — '상품명·링크 복사 완료'를 크게 알리는 토스트.
    화면 위쪽 가운데(손이 가리지 않고, 갤럭시 소프트 키보드에도 가리지 않는 자리)에서 3초 남짓 떠 있다. */
 .toast-big{position:fixed;left:50%;top:var(--toast-top,calc(72px + env(safe-area-inset-top)));z-index:330;display:flex;align-items:center;gap:11px;
@@ -920,7 +932,8 @@ body{background:var(--bg);color:var(--ink)}
 .card .brand-badge{background:rgba(11,11,13,.76);color:#E4D2A8}
 .card .thumb-count{background:rgba(11,11,13,.6);color:#EFE9DA}
 .card .new-badge{background:var(--gold);color:#0B0B0D;font-weight:700}
-.card .heart{background:rgba(11,11,13,.55);color:#DED8C9}
+.card .heart{color:#DED8C9}
+.card .heart::before{background:rgba(11,11,13,.55)}
 .card .heart.on{color:#C86A5C}
 .rail-card .ph{background:#101013}
 .rail-card .nm{color:#C4C4CC}
@@ -1950,7 +1963,11 @@ body.promo-open{overflow:hidden}
   function toggleWish(p){
     var i = wishIdx(p.i);
     if(i >= 0){ wish.splice(i,1); showToast('찜에서 뺐습니다'); }
-    else { wish.unshift({i:p.i, n:p.n, b:p.b, c:p.c, x:p.x, d:p.d, s:p.s, z:p.z, k:p.k, t:p.t || 0, m:(p.m||[]).slice(0,12)}); showToast('찜한 상품에 담았습니다'); }
+    else {
+      wish.unshift({i:p.i, n:p.n, b:p.b, c:p.c, x:p.x, d:p.d, s:p.s, z:p.z, k:p.k, t:p.t || 0, m:(p.m||[]).slice(0,12)});
+      /* 2026-12-11 개선 #3: 담은 뒤 바로 찜 목록으로 갈 수 있게 토스트에 바로가기를 붙인다 */
+      showToast('찜한 상품에 담았습니다', '찜 목록 보기 →', function(){ goWish(); });
+    }
     saveWish();
     syncHearts();
     if(state.mode === 'wish') renderWishList();
@@ -4493,11 +4510,13 @@ body.promo-open{overflow:hidden}
     }
     grid.innerHTML = list.map(function(p,i){ return cardHTML(p, i); }).join('');
   }
-  el('wishBtn').addEventListener('click', function(){
+  /* 찜 목록으로 이동 — 상단 하트 버튼과 찜 담은 뒤 토스트의 '찜 목록 보기'가 같은 길을 쓴다 (2026-12-11 개선 #3) */
+  function goWish(){
     closeDrawer(); closeSearch();
     showWish();
     scrollCatalogIntoView();
-  });
+  }
+  el('wishBtn').addEventListener('click', goWish);
   function showHome(){
     clearSearchHash(); clearSearchInput();
     state.mode = 'feed'; state.q = ''; state.group = '전체'; state.cat = null;
@@ -5765,11 +5784,28 @@ body.promo-open{overflow:hidden}
 
   /* ---------------- copy / toast ---------------- */
   var toast = el('toast'), toastTimer;
-  function showToast(msg){
-    toast.textContent = msg;
+  /* 2026-12-11 개선 #3: actLabel·actFn 을 주면 토스트 오른쪽에 누를 수 있는 바로가기 버튼이 붙는다
+     (예: 찜을 담은 직후 '찜 목록 보기 →'). 버튼이 있으면 읽을 시간을 조금 더 준다. */
+  function showToast(msg, actLabel, actFn){
+    if(actLabel){
+      toast.classList.add('act');
+      toast.innerHTML = '<span class="t-msg"></span><button type="button" class="t-act"></button>';
+      toast.querySelector('.t-msg').textContent = msg;
+      var act = toast.querySelector('.t-act');
+      act.textContent = actLabel;
+      act.addEventListener('click', function(ev){
+        ev.preventDefault(); ev.stopPropagation();
+        toast.classList.remove('on');
+        clearTimeout(toastTimer);
+        if(actFn) actFn();
+      });
+    } else {
+      toast.classList.remove('act');
+      toast.textContent = msg;
+    }
     toast.classList.add('on');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function(){ toast.classList.remove('on'); }, 2400);
+    toastTimer = setTimeout(function(){ toast.classList.remove('on'); }, actLabel ? 4200 : 2400);
   }
   /* 2026-12-07 개선 #3: 카톡 문의 흐름에서만 쓰는 큰 토스트 — 두 줄(제목·안내)로 또렷하게.
      복사 실패 시에도 같은 자리에서 무엇을 해야 하는지 알려 준다. */
