@@ -4733,6 +4733,13 @@ body.promo-open{overflow:hidden}
       if(len > 0 && target < prefix + len){ found = true; break; }
       prefix += len;
     }
+    if(!found){
+      /* 색인(nx)이 데이터보다 오래되어 새 청크가 더 있으면 그 다음 청크 파일을 그대로 시도한다 */
+      var tail = prefix;
+      if(target >= tail && target < nav.total && lens.length < 400){
+        k = lens.length; prefix = tail; found = true;
+      }
+    }
     if(!found) return;
     var idx = target - prefix;
     var ck = nav.kind + ':' + nav.key + ':' + k;
