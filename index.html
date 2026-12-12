@@ -2171,7 +2171,14 @@ body.admin-on .card .cmore{top:88px}
       var tl = keepLive(todayItems);
       if(tl.length !== todayItems.length){
         todayItems = tl;
-        el('todayGrid').innerHTML = tl.map(function(p,i){ return cardHTML(p,i); }).join('');
+        /* 2026-12-12: TODAY UPDATE를 다시 그릴 때 '외 N색' 배지(more)가 빠지지 않게
+           loadRails가 만든 12칸(todayPicks)을 그대로 걸러서 쓴다. */
+        if(todayPicks.length){
+          todayPicks = todayPicks.filter(function(x){ return !isDeleted(x.p); });
+          el('todayGrid').innerHTML = todayPicks.map(function(x,i){ return cardHTML(x.p, i, x.more || 0); }).join('');
+        }else{
+          el('todayGrid').innerHTML = tl.map(function(p,i){ return cardHTML(p,i); }).join('');
+        }
       }
     }
     if(state.items && state.items.length){
@@ -3251,7 +3258,7 @@ body.admin-on .card .cmore{top:88px}
   });
 
   /* ---------------- rails ---------------- */
-  var todayItems = [], todayBound = false;
+  var todayItems = [], todayPicks = [], todayBound = false;
   /* 2026-12-12 개선 #3: 공유 찜 링크로 보낸 개수와, 판매 종료로 빠진 상품 목록 */
   var sharedSent = 0, sharedMissing = [];
   /* 2026-12-07 개선 #1: TODAY UPDATE 줄과 ALL ITEMS 첫 조각이 같은 data/n/all-0.json 을 쓴다.
@@ -3322,6 +3329,7 @@ body.admin-on .card .cmore{top:88px}
       var picks = todayPick(list);
       var news = picks.map(function(x){ return x.p; });
       todayItems = news;
+      todayPicks = picks;   /* 2026-12-12: 삭제 목록이 늦게 와도 '외 N색' 배지를 그대로 다시 그리려고 보관 */
       el('todayGrid').innerHTML = picks.map(function(x,i){ return cardHTML(x.p, i, x.more || 0); }).join('');
       var t = news.length ? (news[0].t || 0) : 0;
       var d = t ? new Date(t*1000) : null;
