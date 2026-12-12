@@ -1125,13 +1125,8 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   border-left:2px solid var(--accent);background:var(--paper);flex-wrap:wrap}
 .vs-bag-t{font-size:10.5px;font-weight:600;letter-spacing:.08em;color:var(--ink)}
 .vs-bag-d{font-size:9.5px;letter-spacing:.02em;color:var(--muted)}
-/* ===== 2026-12-12 개선안 3가지(우리 몫) — ① TODAY UPDATE 이름별 골고루 · ② 첫 화면 히어로 높이 · ③ 찜 공유 링크 누락 안내 =====
+/* ===== 2026-12-12 개선안(우리 몫) — ③ 찜 공유 링크 판매 종료 안내 =====
    색은 테마 변수(--ink·--line·--accent·--paper·--muted)만 쓴다. */
-.card .cmore{position:absolute;top:46px;right:6px;z-index:4;pointer-events:auto;cursor:pointer;
-  padding:4px 7px;background:rgba(11,11,13,.62);color:#fff;font-size:8.5px;letter-spacing:.08em;
-  font-weight:500;line-height:1;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-.card .cmore:active{background:rgba(11,11,13,.84)}
-body.admin-on .card .cmore{top:88px}
 .sn-more{margin-left:8px;font-size:10px;letter-spacing:.02em;color:var(--accent);border:0;border-bottom:1px solid currentColor;
   background:none;padding:0 0 1px;cursor:pointer;font-family:inherit;line-height:1.5}
 .sn-list{margin:7px 0 0;padding:0;list-style:none;display:none}
@@ -2171,14 +2166,7 @@ body.admin-on .card .cmore{top:88px}
       var tl = keepLive(todayItems);
       if(tl.length !== todayItems.length){
         todayItems = tl;
-        /* 2026-12-12: TODAY UPDATE를 다시 그릴 때 '외 N색' 배지(more)가 빠지지 않게
-           loadRails가 만든 12칸(todayPicks)을 그대로 걸러서 쓴다. */
-        if(todayPicks.length){
-          todayPicks = todayPicks.filter(function(x){ return !isDeleted(x.p); });
-          el('todayGrid').innerHTML = todayPicks.map(function(x,i){ return cardHTML(x.p, i, x.more || 0); }).join('');
-        }else{
-          el('todayGrid').innerHTML = tl.map(function(p,i){ return cardHTML(p,i); }).join('');
-        }
+        el('todayGrid').innerHTML = tl.map(function(p,i){ return cardHTML(p,i); }).join('');
       }
     }
     if(state.items && state.items.length){
@@ -3258,7 +3246,7 @@ body.admin-on .card .cmore{top:88px}
   });
 
   /* ---------------- rails ---------------- */
-  var todayItems = [], todayPicks = [], todayBound = false;
+  var todayItems = [], todayBound = false;
   /* 2026-12-12 개선 #3: 공유 찜 링크로 보낸 개수와, 판매 종료로 빠진 상품 목록 */
   var sharedSent = 0, sharedMissing = [];
   /* 2026-12-07 개선 #1: TODAY UPDATE 줄과 ALL ITEMS 첫 조각이 같은 data/n/all-0.json 을 쓴다.
@@ -3275,78 +3263,19 @@ body.admin-on .card .cmore{top:88px}
     }
     return firstChunkP;
   }
-  /* 2026-12-12 개선 #1: TODAY UPDATE 12칸을 이름(모델) 단위 라운드로빈으로 채운다.
-     전에는 최신순 12건이라 같은 모델 색상이 12칸 중 6칸을 차지했다(미우미우 신발 6칸).
-     오늘 올라온 신상만 대상으로 이름과 브랜드를 번갈아 돌고, 같은 이름이 3개 이상이면
-     1칸만 두고 '외 N색' 배지를 붙인다. 사진·이름·정렬 규칙은 그대로다. */
-  function todayPick(list){
-    var live = keepLive(list || []);
-    if(!live.length) return [];
-    var lday = dayKey(live[0].t || 0);
-    var groups = {}, order = [], brandNames = {}, brandOrder = [], older = [], i, k, b;
-    function keyOf(p){ return String(p.n || '').trim() || String(p.i); }
-    function brandOf(p){ return String(p.b || '').trim() || '_'; }
-    function noteBrand(bn, key){
-      if(!brandNames[bn]){ brandNames[bn] = []; brandOrder.push(bn); }
-      if(brandNames[bn].indexOf(key) < 0) brandNames[bn].push(key);
-    }
-    /* 오늘 올라온 신상만 12칸 후보 — 어제 이전 상품이 '오늘 업데이트'에 섞이지 않게 */
-    for(i=0;i<live.length;i++){
-      var p = live[i], key = keyOf(p);
-      if(dayKey(p.t || 0) !== lday){ older.push(p); continue; }
-      if(!groups[key]){ groups[key] = {items: [], tw: 0}; order.push(key); }
-      groups[key].items.push(p);
-      groups[key].tw++;
-      noteBrand(brandOf(p), key);
-    }
-    /* 브랜드 → 이름 순으로 번갈아 늘어놓아 같은 브랜드가 연달아 나오지 않게 한다 */
-    var names = [], maxN = 0;
-    for(b=0;b<brandOrder.length;b++) maxN = Math.max(maxN, brandNames[brandOrder[b]].length);
-    for(k=0;k<maxN;k++){
-      for(b=0;b<brandOrder.length;b++){
-        if(brandNames[brandOrder[b]][k]) names.push(brandNames[brandOrder[b]][k]);
-      }
-    }
-    var used = {}, out = [];
-    while(out.length < 12 && names.length){
-      var added = false;
-      for(i=0;i<names.length && out.length<12;i++){
-        var g = groups[names[i]], j = used[names[i]] || 0;
-        if(j >= g.items.length) continue;
-        used[names[i]] = j + 1;
-        /* '외 N색'은 오늘 올라온 같은 이름의 개수로 센다 */
-        out.push({p: g.items[j], more: (j === 0 && g.tw >= 3) ? g.tw - 1 : 0});
-        added = true;
-      }
-      if(!added) break;
-    }
-    /* 오늘 신상이 12개보다 적은 날에는 어제 이전 상품으로 채운다 */
-    for(i=0;i<older.length && out.length<12;i++) out.push({p: older[i], more: 0});
-    return out;
-  }
   function loadRails(){
     return firstChunk().then(function(list){
-      var picks = todayPick(list);
-      var news = picks.map(function(x){ return x.p; });
+      var news = keepLive(list).slice(0, 12);
       todayItems = news;
-      todayPicks = picks;   /* 2026-12-12: 삭제 목록이 늦게 와도 '외 N색' 배지를 그대로 다시 그리려고 보관 */
-      el('todayGrid').innerHTML = picks.map(function(x,i){ return cardHTML(x.p, i, x.more || 0); }).join('');
+      el('todayGrid').innerHTML = news.map(function(p,i){ return cardHTML(p,i); }).join('');
       var t = news.length ? (news[0].t || 0) : 0;
       var d = t ? new Date(t*1000) : null;
-      el('todayDate').textContent = d ? ((d.getMonth()+1)+'.'+d.getDate()+' 업데이트') : '';
+      el('todayDate').textContent = d ? ((d.getMonth()+1)+'.'+d.getDate()+' 업데이트 · 최신순') : '최신순';
       if(!todayBound){
         todayBound = true;
         el('todayGrid').addEventListener('click', function(e){
           var pgBtnT = e.target.closest ? e.target.closest('[data-pg]') : null;
           if(pgBtnT){ e.preventDefault(); e.stopPropagation(); vsPage(pgBtnT); return; }
-          /* 2026-12-12 개선 #1: '외 N색' 배지를 누르면 같은 이름의 다른 상품을 모두 보여 준다 */
-          var cmoreBtn = e.target.closest ? e.target.closest('[data-cmore]') : null;
-          if(cmoreBtn){
-            e.preventDefault(); e.stopPropagation();
-            var cname = cmoreBtn.getAttribute('data-cmore') || '';
-            if(cname){ if(isInput){ isInput.value = cname; isSync(); } runSearchInline(cname); syncSearchHash(true); }
-            return;
-          }
           if(ADMIN && SEL_MODE){
             var selTd = e.target.closest('.card');
             if(selTd){ e.preventDefault(); e.stopPropagation(); selToggleNode(selTd); return; }
@@ -4441,7 +4370,7 @@ body.admin-on .card .cmore{top:88px}
     if(i < 6) return 'loading="eager"';
     return 'loading="lazy"';
   }
-  function cardHTML(p, i, more){
+  function cardHTML(p, i){
     if(p && p.i && p.m && p.m.length) VS_CARDS[String(p.i)] = p;
     var n = (p.m || []).length;
     /* 2026-12-02 개선 #6: 같은 이름의 상품을 카드에서 구분할 수 있게
@@ -4459,7 +4388,6 @@ body.admin-on .card .cmore{top:88px}
         (isNewProduct(p) ? '<span class="new-badge">NEW</span>' : '')+
         '<span class="brand-badge">'+esc(p.b||'')+'</span>'+
         vsCardNav(p)+(n>1 ? '<span class="thumb-count"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h11v11H4z" opacity=".55"/><path d="M9 9h11v11H9z"/></svg>'+n+'</span>' : '')+
-        (more ? '<span class="cmore" data-cmore="'+esc(p.n)+'" role="button" aria-label="같은 이름 '+(more+1)+'개 모두 보기">외 '+more+'색</span>' : '')+
         (ADMIN ? '<span class="adm-del" data-del="'+esc(p.i)+'" role="button" aria-label="삭제">삭제</span>'+
                  '<span class="adm-move" data-move="'+esc(p.i)+'" role="button" aria-label="게시판 이동">이동</span>'+
                  '<span class="adm-edit" data-edit="'+esc(p.i)+'" role="button" aria-label="게시글 수정">수정</span>' : '')+
