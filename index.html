@@ -1093,6 +1093,36 @@ footer .copy{border-top:1px solid var(--line-soft);color:#6E6E78}
 body.promo-open{overflow:hidden}
 @keyframes promoFade{from{opacity:0}to{opacity:1}}
 @keyframes promoCard{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+/* ===== 2026-12-12 개선안 3가지: ③ 카드 사진 바로 넘기기 · ① 상세 사이즈 칩 · ② 가방 수납 뱃지 =====
+   색은 각 사이트의 테마 변수(--ink·--line·--accent·--paper·--muted)만 쓴다. */
+.card .cnav{position:absolute;top:0;right:0;bottom:0;left:0;z-index:3;pointer-events:none}
+.card .cnav-b{position:absolute;top:50%;transform:translateY(-50%);width:25px;height:38px;display:grid;place-items:center;
+  font-size:15px;line-height:1;color:#fff;background:rgba(11,11,13,.34);pointer-events:auto;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.card .cnav-b:active{background:rgba(11,11,13,.6)}
+.card .cnav-prev{left:0}
+.card .cnav-next{right:0}
+.card .cnav-dots{position:absolute;left:50%;top:8px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;
+  padding:4px 6px;background:rgba(11,11,13,.3);pointer-events:none}
+.card .cnav-dots i{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.55)}
+.card .cnav-dots i.on{width:10px;border-radius:2px;background:#fff}
+body.admin-on .card .cnav-b{top:58%}
+body.admin-on .card .cnav-dots{top:auto;bottom:7px}
+@media (hover:hover){ .card .cnav-b{opacity:0;transition:opacity .14s} .card:hover .cnav-b{opacity:1} }
+.vs-pick{margin:16px 0 0;padding:13px 13px 15px;border:1px solid var(--line);background:var(--accent-soft)}
+.vs-pick-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.vs-t{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);font-weight:500}
+.vs-sub{font-size:9.5px;letter-spacing:.02em;color:var(--muted)}
+.vs-chips{display:flex;flex-wrap:wrap;gap:6px}
+.vs-chip{min-height:40px;padding:0 12px;border:1px solid var(--line);background:var(--paper);color:var(--ink-soft);
+  font-family:inherit;font-size:11.5px;font-weight:400;letter-spacing:.02em;border-radius:0;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums}
+.vs-chip:active{border-color:var(--accent)}
+.vs-chip.on{background:var(--accent);border-color:var(--accent);color:var(--paper);font-weight:600}
+.vs-bag{display:flex;align-items:center;gap:9px;margin:14px 0 0;padding:9px 12px;border:1px solid var(--line);
+  border-left:2px solid var(--accent);background:var(--paper);flex-wrap:wrap}
+.vs-bag-t{font-size:10.5px;font-weight:600;letter-spacing:.08em;color:var(--ink)}
+.vs-bag-d{font-size:9.5px;letter-spacing:.02em;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -4301,7 +4331,7 @@ body.promo-open{overflow:hidden}
         '<img '+imgLoadAttrs(i)+' decoding="async" alt="'+esc(p.n)+'" src="'+esc(thumb(covOf(p)))+'" onload="this.classList.add(\'loaded\')" onerror="retryImg(this)">'+
         (isNewProduct(p) ? '<span class="new-badge">NEW</span>' : '')+
         '<span class="brand-badge">'+esc(p.b||'')+'</span>'+
-        (n>1 ? '<span class="thumb-count"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h11v11H4z" opacity=".55"/><path d="M9 9h11v11H9z"/></svg>'+n+'</span>' : '')+
+        vsCardNav(p)+(n>1 ? '<span class="thumb-count"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5h11v11H4z" opacity=".55"/><path d="M9 9h11v11H9z"/></svg>'+n+'</span>' : '')+
         (ADMIN ? '<span class="adm-del" data-del="'+esc(p.i)+'" role="button" aria-label="삭제">삭제</span>'+
                  '<span class="adm-move" data-move="'+esc(p.i)+'" role="button" aria-label="게시판 이동">이동</span>'+
                  '<span class="adm-edit" data-edit="'+esc(p.i)+'" role="button" aria-label="게시글 수정">수정</span>' : '')+
@@ -4356,6 +4386,8 @@ body.promo-open{overflow:hidden}
     runSearchInline(w); syncSearchHash(true);
   });
   grid.addEventListener('click', function(e){
+    var pgBtn = e.target.closest ? e.target.closest('[data-pg]') : null;
+    if(pgBtn){ e.preventDefault(); e.stopPropagation(); vsPage(pgBtn); return; }
     /* 선택 삭제 모드(2026-12-04): 카드를 누르면 상세로 가지 않고 선택/해제한다 */
     if(ADMIN && SEL_MODE){
       var selNode = e.target.closest('.card, .srow');
@@ -5113,6 +5145,167 @@ body.promo-open{overflow:hidden}
     return '전체 ' + n + '컷';
   }
 
+
+  /* ============ 2026-12-12 개선안 3가지 ============
+     ① 상세 '사이즈 선택 칩 + 한국 사이즈 변환' ② 가방 '수납 체감 뱃지' ③ 목록 카드 '사진 바로 넘겨보기'
+     상품 데이터(이름·사진 순서·겉표지)는 건드리지 않고 화면에서만 계산한다.
+     · 카드 첫 화면은 늘 지금과 같은 겉표지 사진이고, 손님이 < > 를 누를 때만 다음 사진으로 간다. */
+  var VSPICK = {};                                   /* 상품id → 손님이 고른 사이즈 표기 */
+  var VS_SHOE_DEF = [35, 36, 37, 38, 39, 40];        /* 신발 기본: 35(225)~40(250) */
+  var VS_CLOTHES_KR = { XS: '44', S: '55', M: '66', L: '77', XL: '88', XXL: '99' };
+  var VS_CLOTHES_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+
+  function vsGroupOf(p){
+    var c = (typeof CATS !== 'undefined') && CATS && p && CATS[p.x];
+    if(c && c.group) return c.group;
+    return (p && (p.s || p.g || '')) || '';
+  }
+  /* 신발 EU 사이즈 → 한국 mm (35=225, 36=230 … 5mm 간격) */
+  function vsShoeMm(n){
+    return Math.round(225 + (parseFloat(n) - 35) * 5);
+  }
+  function vsShoeLabel(n){
+    return String(n) + ' (' + vsShoeMm(n) + 'mm)';
+  }
+  /* 사이즈 선택 칩 목록 — 상품에 적힌 사이즈(p.z)에서 뽑고, 없으면 품목 기본값.
+     가방·잡화처럼 사이즈를 고를 일이 없는 품목은 빈 목록(억지로 띄우지 않는다). */
+  function vsSizeOptions(p){
+    var g = vsGroupOf(p), z = String((p && p.z) || '').toUpperCase(), out = [], i, seen = {}, nums, raw, found, k;
+    if(g === 'shoes'){
+      nums = z.match(/\d{2}(?:\.5)?/g) || [];
+      for(i = 0; i < nums.length; i++){
+        var n = parseFloat(nums[i]);
+        if(n >= 33 && n <= 43 && !seen[n]){ seen[n] = 1; out.push({ v: String(nums[i]), t: vsShoeLabel(nums[i]) }); }
+      }
+      if(!out.length){
+        for(i = 0; i < VS_SHOE_DEF.length; i++) out.push({ v: String(VS_SHOE_DEF[i]), t: vsShoeLabel(VS_SHOE_DEF[i]) });
+      }
+      return out;
+    }
+    if(g === 'clothes'){
+      raw = z.split(/[^A-Z0-9]+/); found = {};
+      for(i = 0; i < raw.length; i++){ if(VS_CLOTHES_KR[raw[i]]) found[raw[i]] = 1; }
+      if(!found.S && !found.M && !found.L && !found.XL && !found.XS && !found.XXL){
+        /* 55·66·77 같은 한국 사이즈 숫자로만 적힌 상품 */
+        var KR2T = { '44': 'XS', '55': 'S', '66': 'M', '77': 'L', '88': 'XL', '99': 'XXL' };
+        for(i = 0; i < raw.length; i++){ if(KR2T[raw[i]]) found[KR2T[raw[i]]] = 1; }
+      }
+      for(i = 0; i < VS_CLOTHES_ORDER.length; i++){
+        k = VS_CLOTHES_ORDER[i];
+        if(found[k]) out.push({ v: k, t: k + ' (' + VS_CLOTHES_KR[k] + ')' });
+      }
+      if(!out.length){
+        out.push({ v: 'S', t: 'S (55)' }, { v: 'M', t: 'M (66)' }, { v: 'L', t: 'L (77)' });
+      }
+      return out;
+    }
+    return out;
+  }
+  /* 가방 수납 체감 뱃지 — 치수(cm)의 가로 폭 기준. 치수가 없으면 띄우지 않는다. */
+  function vsBagBadge(p){
+    if(vsGroupOf(p) !== 'bag') return null;
+    var z = String((p && p.z) || '');
+    var m = z.match(/(\d+(?:[.,]\d+)?)/);
+    if(!m) return null;
+    var w = parseFloat(String(m[1]).replace(',', '.'));
+    if(!(w > 0) || w > 100) return null;             /* cm 치수가 아닌 값은 띄우지 않는다 */
+    if(w < 20) return { k: 'mini', t: '미니백', d: '스마트폰·카드지갑 수납' };
+    if(w < 30) return { k: 'mid', t: '미디엄 데일리백', d: '파우치·지갑 수납' };
+    return { k: 'big', t: '빅백', d: '태블릿·보부상 데일리백' };
+  }
+  function vsPickLabel(p){
+    return (p && VSPICK[String(p.i)]) || '';
+  }
+  /* 문의 문구·공유 문구에 붙는 사이즈 표기 (고른 사이즈가 없으면 빈 문자열) */
+  function vsSuffix(p){
+    var s = vsPickLabel(p);
+    return s ? '[사이즈: ' + s + ']' : '';
+  }
+  function vsSizeHTML(p){
+    var h = '', opts = vsSizeOptions(p), badge = vsBagBadge(p), sel = vsPickLabel(p);
+    if(opts.length){
+      h += '<div class="vs-pick" id="vsPick" data-pid="' + esc(p.i) + '">' +
+        '<div class="vs-pick-head"><span class="vs-t">사이즈 선택</span>' +
+          '<span class="vs-sub" id="vsSub">' + (sel ? '선택: ' + esc(sel) : '누르면 카톡 문의 문구에 함께 복사됩니다') + '</span></div>' +
+        '<div class="vs-chips">' + opts.map(function(o){
+          return '<button type="button" class="vs-chip' + (o.t === sel ? ' on' : '') + '" data-vs="' + esc(o.t) + '">' + esc(o.t) + '</button>';
+        }).join('') + '</div>' +
+      '</div>';
+    }
+    if(badge){
+      h += '<div class="vs-bag vs-bag-' + badge.k + '"><span class="vs-bag-t">' + badge.t + '</span>' +
+        '<span class="vs-bag-d">' + badge.d + '</span></div>';
+    }
+    return h;
+  }
+  function vsSelect(b){
+    var box = (b && b.closest) ? b.closest('.vs-pick') : null;
+    if(!box) return;
+    var pid = box.getAttribute('data-pid') || '', label = b.getAttribute('data-vs') || '';
+    if(!pid || !label) return;
+    VSPICK[pid] = label;
+    var chips = box.querySelectorAll('.vs-chip');
+    for(var i = 0; i < chips.length; i++){ chips[i].classList.toggle('on', chips[i] === b); }
+    var sub = box.querySelector('.vs-sub');
+    if(sub) sub.textContent = '선택: ' + label;
+    if(typeof showToast === 'function') showToast('사이즈 ' + label + ' 선택 · 카톡 문의 문구에 함께 복사됩니다');
+  }
+  /* ③ 카드 사진 넘기기 — 첫 장은 겉표지(covOf), 그 뒤에 원 사이트 순서대로 나머지 컷 */
+  function vsCardList(p){
+    var imgs = (p && p.m) || [], cov = covOf(p), out = [], i;
+    if(cov) out.push(cov);
+    for(i = 0; i < imgs.length; i++){ if(imgs[i] !== cov) out.push(imgs[i]); }
+    return out;
+  }
+  function vsDotsHTML(n, cur){
+    var k = Math.min(n, 5), h = '', i;
+    if(k < 2) return '';
+    var act = (n <= 5) ? cur : Math.round(cur / (n - 1) * (k - 1));
+    for(i = 0; i < k; i++) h += '<i' + (i === act ? ' class="on"' : '') + '></i>';
+    return '<span class="cnav-dots">' + h + '</span>';
+  }
+  function vsCardNav(p){
+    if(vsCardList(p).length < 2) return '';
+    return '<span class="cnav" data-i="0">' +
+      '<span class="cnav-b cnav-prev" data-pg="-1" role="button" aria-label="이전 사진">\u2039</span>' +
+      '<span class="cnav-b cnav-next" data-pg="1" role="button" aria-label="다음 사진">\u203a</span>' +
+      vsDotsHTML(vsCardList(p).length, 0) +
+      '</span>';
+  }
+  function vsPage(btn){
+    var card = (btn && btn.closest) ? btn.closest('.card') : null;
+    if(!card) return;
+    var p = findLoaded(card.getAttribute('data-id'));
+    if(!p) return;
+    var list = vsCardList(p), box = card.querySelector('.cnav');
+    if(!box || list.length < 2) return;
+    var cur = parseInt(box.getAttribute('data-i') || '0', 10);
+    if(isNaN(cur)) cur = 0;
+    var step = parseInt(btn.getAttribute('data-pg') || '1', 10) || 1;
+    var nx = (cur + step + list.length) % list.length;
+    box.setAttribute('data-i', String(nx));
+    var img = card.querySelector('.thumb img');
+    if(img){
+      img.classList.remove('loaded');
+      img.setAttribute('data-orig', '');
+      img.setAttribute('data-retry', '0');
+      img.src = thumb(list[nx]);
+    }
+    var dots = box.querySelector('.cnav-dots');
+    if(dots) dots.outerHTML = vsDotsHTML(list.length, nx);
+  }
+  /* 상세 화면에서 사이즈 칩을 누르면 그 사이즈를 기억한다(상품별). */
+  function vsBindPick(){
+    var dEl = el('detail');
+    if(!dEl || dEl.getAttribute('data-vsbound')) return;
+    dEl.setAttribute('data-vsbound', '1');
+    dEl.addEventListener('click', function(e){
+      var b = e.target.closest ? e.target.closest('[data-vs]') : null;
+      if(!b) return;
+      e.preventDefault(); e.stopPropagation();
+      vsSelect(b);
+    });
+  }
   function detailHTML(p){
     var imgs = p.m || [];
     var specs = [];
@@ -5189,6 +5382,7 @@ body.promo-open{overflow:hidden}
           }
           return '<div class="d-spec"><dt>'+esc(s[0])+'</dt><dd>'+dd+'</dd></div>';
         }).join('')+'</dl>'+
+        vsSizeHTML(p)+
         guideHTML(p)+
       '</div>'+
       '<div class="d-note">'+
@@ -5271,6 +5465,7 @@ body.promo-open{overflow:hidden}
     }, {passive:true});
 
     el('dBack').addEventListener('click', closeDetail);
+    vsBindPick();
     /* 2026-12-06 지은님: 상세 화면에서도 삼선(≡)으로 전체 카테고리 드로어를 연다 */
     var dmenu = el('dMenu');
     if(dmenu) dmenu.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); openDrawer(); });
@@ -5736,7 +5931,7 @@ body.promo-open{overflow:hidden}
   function askMessage(p){
     var no = String((p && p.d) || '').trim();
     var nm = String((p && p.n) || '').trim();
-    var line = '안녕하세요! ' + (no ? 'No.' + no + ' ' : '') + (nm ? nm + ' ' : '') + '문의드려요.';
+    var line = '안녕하세요! ' + (no ? 'No.' + no + ' ' : '') + (nm ? nm + ' ' : '') + (vsSuffix(p) ? vsSuffix(p) + ' ' : '') + '문의드려요.';
     return line.replace(/\s+/g, ' ').replace(/\s+$/, '') + '\n' + productUrl(p);
   }
   function fileName(p, idx){
@@ -5765,7 +5960,7 @@ body.promo-open{overflow:hidden}
   function sharePhoto(url, p, idx){
     if(!url) return;
     var src = url + '?imageView2/2/w/1200/format/jpg';
-    var text = p.n + '\n' + productUrl(p);
+    var text = p.n + (vsSuffix(p) ? ' ' + vsSuffix(p) : '') + '\n' + productUrl(p);
     if(navigator.share){
       fetch(src).then(function(r){ return r.blob(); }).then(function(blob){
         var file = null;
