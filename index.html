@@ -474,6 +474,14 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .d-cta[hidden]{display:none}
 .d-cta .hint{flex:1;font-size:9px;line-height:1.6;color:#8E8E98;min-width:0;letter-spacing:.02em}
 .d-cta .hint b{display:block;color:#DCDCE2;font-weight:500;font-size:10.5px;margin-bottom:2px;letter-spacing:.02em}
+/* 2026-12-12 개선 #3: 상품명 아래 12/25 10% 할인 띠 — 가방·신발 상세에만, 12/25 23:59까지 */
+.d-deal{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:2px 0 10px;padding:6px 9px;
+  background:linear-gradient(90deg,rgba(201,169,110,.18),rgba(201,169,110,.04));border-left:2px solid var(--accent)}
+.d-deal .dd-badge{flex:none;padding:3px 6px;background:var(--accent);color:#141417;font-size:10px;font-weight:700;
+  letter-spacing:.06em;line-height:1;-webkit-tap-highlight-color:transparent}
+.d-deal .dd-t{font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--ink)}
+.d-deal .dd-d{flex-basis:100%;font-size:9.5px;line-height:1.5;letter-spacing:.02em;color:var(--muted)}
+.d-cta .hint.deal b{color:var(--accent)}
 .d-cta .btn-save{flex:none;width:46px;height:46px;border-radius:0;border:1px solid var(--line);background:var(--paper);display:grid;place-items:center;color:#DCDCE2}
 .d-cta .btn-save svg{width:18px;height:18px;stroke-width:1.4}
 .btn-kakao{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:14px 20px;border-radius:0;
@@ -1461,12 +1469,12 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     var groups = [
       ['chanel','샤넬'],
       ['miumiu','miu miu','미우미우'],
-      ['louisvuitton','louis vuitton','루이비통','lv'],
+      ['louisvuitton','louis vuitton','루이비통','lv','엘브이'],
       ['hermes','hermès','에르메스'],
       ['dior','디올','cd','크리스찬디올'],
       ['prada','프라다'],
       ['celine','céline','셀린느','셀린'],
-      ['saintlaurent','saint laurent','생로랑','ysl'],
+      ['saintlaurent','saint laurent','생로랑','ysl','입생로랑','이브생로랑'],
       ['moncler','몽클레어','몽클레르'],
       ['maisonmargiela','maison margiela','메종마르지엘라','마르지엘라'],
       ['bottegaveneta','bottega veneta','보테가베네타','보테가','bv'],
@@ -1569,7 +1577,14 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
          ('디올 레이디백'→'레이디', '샤넬 미니백'→'미니', '샤넬 반지갑'→'지갑') */
       ['레이디','레이디백','레이디 디올','lady','ladydior'],
       ['미니','미니백','mini','minibag'],
-      ['지갑','반지갑','장지갑','wallet']
+      ['지갑','반지갑','장지갑','wallet'],
+      /* 2026-12-12 개선 #2: 손님이 실제로 치는 다른 말 6줄.
+         목도리·스카프→머플러 / 입생로랑·이브생로랑→생로랑(위 브랜드 줄) / 엘브이→루이비통(위 줄)
+         여성가방→가방 / 비니→모자 / 귀걸이→이어링. 전에는 이 말로 치면 0건이었다. */
+      ['머플러','목도리','스카프','muffler','scarf'],
+      ['가방','여성가방','핸드백','handbag'],
+      ['모자','비니','beanie'],
+      ['이어링','귀걸이','earring']
     ];
     var map = {};
     for(var i=0;i<groups.length;i++){
@@ -3333,6 +3348,18 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   /* 가방 탭 세부 품목(2026-12-07 개선 #2) — 검색 색인의 가방 품목 태그로 바로 걸러 보여 준다 */
   var BAG_GROUP = '가방';
   var BAG_SUBS = ['토트백', '숄더백', '크로스백', '백팩', '버킷백', '클러치', '호보백'];
+  /* 2026-12-12 개선 #1: 의류·신발 탭에도 가방과 같은 하위 품목 칩 — 검색 색인의 품목 태그(r[9])로 걸러 본다.
+     의류·신발은 이름이 '{브랜드} 의류'처럼 품목이 빠져 있어, 칩이 없으면 13,871건을 끝없이 스크롤해야 했다. */
+  var CLOTHES_GROUP = '의류';
+  var SHOES_GROUP = '신발';
+  var CLOTHES_SUBS = ['패딩', '니트', '자켓', '코트', '셔츠', '원피스', '베스트', '팬츠'];
+  var SHOES_SUBS = ['로퍼', '부츠', '앵클부츠', '스니커즈', '플랫', '뮬', '슬리퍼', '메리제인'];
+  function itemSubsOf(group){
+    if(group === BAG_GROUP) return BAG_SUBS;
+    if(group === CLOTHES_GROUP) return CLOTHES_SUBS;
+    if(group === SHOES_GROUP) return SHOES_SUBS;
+    return null;
+  }
   /* 폰 폭(384px)에서도 5개가 한눈에 보이도록 세부 품목 버튼에만 쓰는 줄인 이름.
      누를 때 넘기는 값은 위의 실제 품목 이름 그대로라 META.groups 조회는 달라지지 않는다. */
   var ACC_SUB_SHORT = {'지갑·파우치':'지갑·파우치', '목걸이·반지·팔찌·브로치·귀걸이':'주얼리',
@@ -3375,15 +3402,17 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
           return '<button class="tab'+(state.group===s?' active':'')+'" data-group="'+esc(s)+'" title="'+esc(s)+'">'+esc(accSubShort(s))+'</button>';
         }).join('');
         subEl.innerHTML = html;
-      } else if(state.group === BAG_GROUP){
-        /* 2026-12-07 개선 #2: 가방도 세부 품목 줄을 보여 준다 — 누르면 그 품목만 검색 결과로 */
-        subEl.classList.remove('hide');
-        var bagOn = (state.mode === 'search' && state.sGroup === 'bag') ? state.q : '';
-        var bhtml = '<button class="tab'+(bagOn ? '' : ' active')+'" data-bag="" title="가방 전체">전체</button>';
-        bhtml += BAG_SUBS.map(function(s){
-          return '<button class="tab'+(bagOn===s?' active':'')+'" data-bag="'+esc(s)+'" title="'+esc(s)+'">'+esc(s)+'</button>';
+      } else if(itemSubsOf(state.group)){
+        /* 2026-12-07 개선 #2(가방) → 2026-12-12 개선 #1: 의류·신발도 같은 줄을 보여 준다 — 누르면 그 품목만 검색 결과로 */
+        var subs = itemSubsOf(state.group);
+        var subKey = groupKeyOf(state.group);
+        var subOn = (state.mode === 'search' && state.sGroup === subKey) ? state.q : '';
+        var shtml = '<button class="tab'+(subOn ? '' : ' active')+'" data-bag="" data-g="'+esc(state.group)+'" title="'+esc(state.group)+' 전체">전체</button>';
+        shtml += subs.map(function(s){
+          return '<button class="tab'+(subOn===s?' active':'')+'" data-bag="'+esc(s)+'" data-g="'+esc(state.group)+'" title="'+esc(s)+'">'+esc(s)+'</button>';
         }).join('');
-        subEl.innerHTML = bhtml;
+        subEl.classList.remove('hide');
+        subEl.innerHTML = shtml;
       } else {
         subEl.classList.add('hide');
         subEl.innerHTML = '';
@@ -3936,19 +3965,21 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     pushCatHash();   /* 2026-12-05 개선 #3: 대분류 화면을 주소에 남긴다(#/g/가방) */
   }
   /* 2026-12-07 개선 #2: 가방 탭 세부 품목(토트백·크로스백…) — 그 품목만 검색 결과로 보여 준다.
-     검색 색인 r[9] 품목 태그와 아래 ALIAS(토트↔토트백 등)가 함께 걸린다. */
-  function bagSubSearch(label){
+     검색 색인 r[9] 품목 태그와 아래 ALIAS(토트↔토트백 등)가 함께 걸린다.
+     2026-12-12 개선 #1: 의류·신발도 같은 함수를 쓴다(itemSubSearch). */
+  function bagSubSearch(label){ itemSubSearch(label, BAG_GROUP); }
+  function itemSubSearch(label, group){
     if(!META) return;
     if(!label){
-      /* 검색 중에 눌렀으면 검색을 끝내고 가방 전체 목록으로 (검색 탭은 필터라 그냥 두면 검색이 남는다) */
+      /* 검색 중에 눌렀으면 검색을 끝내고 그 대분류 전체 목록으로 (검색 탭은 필터라 그냥 두면 검색이 남는다) */
       state.mode = 'feed'; state.q = '';
-      selectGroup(BAG_GROUP); return;
+      selectGroup(group); return;
     }
     if(isInput){ isInput.value = label; isSync(); }
     runSearchInline(label, true);
-    state.sGroup = 'bag';
+    state.sGroup = groupKeyOf(group);
     state.sBrand = null; state.brand = null; state.cat = null;
-    state.group = BAG_GROUP;
+    state.group = group;
     renderTabs(); renderCatMenu(); renderBrands();
     syncSearchHash(true);
   }
@@ -3972,7 +4003,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   });
   if(el('subTabs')) el('subTabs').addEventListener('click', function(e){
     var b = e.target.closest('[data-bag]');
-    if(b){ bagSubSearch(b.getAttribute('data-bag') || ''); return; }
+    if(b){ itemSubSearch(b.getAttribute('data-bag') || '', b.getAttribute('data-g') || BAG_GROUP); return; }
     var t = e.target.closest('[data-group]'); if(!t) return;
     selectGroup(t.dataset.group);
   });
@@ -5035,7 +5066,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     });
     detail.hidden = false;
     detail.innerHTML = detailHTML(p);
-    if(dCta){ dCta.innerHTML = ctaHTML(); dCta.hidden = false; }
+    if(dCta){ dCta.innerHTML = ctaHTML(p); dCta.hidden = false; }
     document.body.classList.add('detail-open');
     detail.scrollTop = 0;
     if(typeof toTopPaint === 'function') toTopPaint(false);
@@ -5433,6 +5464,8 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
         '<div class="d-brand"><button type="button" class="d-brand-btn" id="dBrandBtn">'+esc(p.b||'')+'<span class="ar">›</span></button>'+(isNewProduct(p) ? '<span class="d-new">NEW</span>' : '')+'</div>'+
         '<h1 class="d-name">'+esc(p.n)+'</h1>'+
         '<p class="d-sub">'+esc(p.c)+(p.z?' · '+esc(fmtSize(p.z)):'')+'</p>'+
+        /* 2026-12-12 개선 #3: 가방·신발 상세에는 상품명 아래에 12/25 10% 할인 띠를 한 줄 넣는다 */
+        dealHTML(p)+
         /* 2026-12-10 개선 #2: 사진 장수 + [대표 사진 저장] — 길게 누르지 않고 한 번에 대표(첫) 사진 저장 */
         '<div class="d-photo-row">'+
           '<button type="button" class="d-savebtn" id="dSaveCover" aria-label="대표 사진 저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 4v11"/><path d="M8 11.5l4 4 4-4"/><path d="M5 19h14"/></svg>대표 사진 저장</button>'+
@@ -5485,10 +5518,29 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     '</div>';
   }
 
+  /* 2026-12-12 개선 #3: 12/25 홀리데이 10% 할인 — 상세 화면에도 보이게 한다.
+     전에는 홈 팝업(하루 1회)과 목록 칩 두 곳에만 있어, 링크로 상세에 바로 들어온 손님은 할인을 몰랐다.
+     가방·신발 상품에만 보이고 12/25 23:59:59(한국 시간)가 지나면 기존 팝업·칩과 같이 자동으로 사라진다. */
+  function dealOn(p){
+    if(!p || Date.now() > HOLIDAY_END) return false;
+    var s = String(p.s || ''), g = String(p.g || '');
+    return s === 'bag' || s === 'shoes' || g === '가방' || g === '신발';
+  }
+  function dealHTML(p){
+    if(!dealOn(p)) return '';
+    return '<div class="d-deal">'+
+      '<span class="dd-badge">10%</span>'+
+      '<span class="dd-t">12/25까지 가방·신발 10% 할인</span>'+
+      '<span class="dd-d">문의하실 때 상품번호와 함께 말씀해 주세요 · 12/25 23:59까지</span>'+
+    '</div>';
+  }
   /* 상세 하단 바(#dCta)는 .detail 밖에 있으므로 상품을 열 때마다 내용을 새로 그려
      버튼 리스너가 중복으로 붙지 않게 한다. */
-  function ctaHTML(){
-    return '<div class="hint"><b>상품사진 + 카톡 문의</b>사진 저장·공유 후 카톡으로 보내주세요</div>'+
+  function ctaHTML(p){
+    var deal = dealOn(p);
+    return '<div class="hint'+(deal?' deal':'')+'">'+
+      (deal ? '<b>🎁 12/25까지 10% 할인</b>사진 저장·공유 후 카톡으로'
+            : '<b>상품사진 + 카톡 문의</b>사진 저장·공유 후 카톡으로 보내주세요')+'</div>'+
       '<button class="btn-save" id="ctaSave" aria-label="상품 사진 저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4v11"/><path d="M8 11.5l4 4 4-4"/><path d="M5 19h14"/></svg></button>'+
       '<button class="btn-kakao" id="askBtn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.2l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.4.1.9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.5S17.1 3 12 3z"/></svg>카톡 문의</button>';
   }
