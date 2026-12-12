@@ -1108,7 +1108,7 @@ body.promo-open{overflow:hidden}
 .card .cnav-dots i.on{width:10px;border-radius:2px;background:#fff}
 body.admin-on .card .cnav-b{top:58%}
 body.admin-on .card .cnav-dots{top:auto;bottom:7px}
-@media (hover:hover){ .card .cnav-b{opacity:0;transition:opacity .14s} .card:hover .cnav-b{opacity:1} }
+@media (hover:hover){ .card .cnav-b{opacity:.55;transition:opacity .14s} .card:hover .cnav-b{opacity:1} }
 .vs-pick{margin:16px 0 0;padding:13px 13px 15px;border:1px solid var(--line);background:var(--accent-soft)}
 .vs-pick-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
 .vs-t{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);font-weight:500}
@@ -3229,6 +3229,8 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
       if(!todayBound){
         todayBound = true;
         el('todayGrid').addEventListener('click', function(e){
+          var pgBtnT = e.target.closest ? e.target.closest('[data-pg]') : null;
+          if(pgBtnT){ e.preventDefault(); e.stopPropagation(); vsPage(pgBtnT); return; }
           if(ADMIN && SEL_MODE){
             var selTd = e.target.closest('.card');
             if(selTd){ e.preventDefault(); e.stopPropagation(); selToggleNode(selTd); return; }
@@ -4316,6 +4318,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     return 'loading="lazy"';
   }
   function cardHTML(p, i){
+    if(p && p.i && p.m && p.m.length) VS_CARDS[String(p.i)] = p;
     var n = (p.m || []).length;
     /* 2026-12-02 개선 #6: 같은 이름의 상품을 카드에서 구분할 수 있게
        색상(있으면) · 사이즈(있으면) · No.{상품번호} 를 보여 준다. */
@@ -5151,6 +5154,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
      상품 데이터(이름·사진 순서·겉표지)는 건드리지 않고 화면에서만 계산한다.
      · 카드 첫 화면은 늘 지금과 같은 겉표지 사진이고, 손님이 < > 를 누를 때만 다음 사진으로 간다. */
   var VSPICK = {};                                   /* 상품id → 손님이 고른 사이즈 표기 */
+  var VS_CARDS = {};                                  /* 상품id → 카드 상품(오늘 업데이트·목록 공통) */
   var VS_SHOE_DEF = [35, 36, 37, 38, 39, 40];        /* 신발 기본: 35(225)~40(250) */
   var VS_CLOTHES_KR = { XS: '44', S: '55', M: '66', L: '77', XL: '88', XXL: '99' };
   var VS_CLOTHES_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
@@ -5275,7 +5279,8 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   function vsPage(btn){
     var card = (btn && btn.closest) ? btn.closest('.card') : null;
     if(!card) return;
-    var p = findLoaded(card.getAttribute('data-id'));
+    var pid = card.getAttribute('data-id');
+    var p = VS_CARDS[String(pid)] || findLoaded(pid);
     if(!p) return;
     var list = vsCardList(p), box = card.querySelector('.cnav');
     if(!box || list.length < 2) return;
