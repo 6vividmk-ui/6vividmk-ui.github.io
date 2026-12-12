@@ -5245,12 +5245,14 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
 
 
   /* ============ 2026-12-12 개선안 3가지 ============
-     ① 상세 '사이즈 선택 칩 + 한국 사이즈 변환' ② 가방 '수납 체감 뱃지' ③ 목록 카드 '사진 바로 넘겨보기'
+     ① 상세 '사이즈 선택 칩'(S·M·L 등 기본 사이즈만, 한국 숫자 미표시) ② 가방 '수납 체감 뱃지' ③ 목록 카드 '사진 바로 넘겨보기'
      상품 데이터(이름·사진 순서·겉표지)는 건드리지 않고 화면에서만 계산한다.
      · 카드 첫 화면은 늘 지금과 같은 겉표지 사진이고, 손님이 < > 를 누를 때만 다음 사진으로 간다. */
   var VSPICK = {};                                   /* 상품id → 손님이 고른 사이즈 표기 */
   var VS_CARDS = {};                                  /* 상품id → 카드 상품(오늘 업데이트·목록 공통) */
   var VS_SHOE_DEF = [35, 36, 37, 38, 39, 40];        /* 신발 기본: 35(225)~40(250) */
+  /* 상품에 적힌 사이즈 문자열을 알아보는 데만 쓰는 대조표. 화면에는 숫자를 절대 표시하지 않는다
+     (2026-12-12 지은님: "sml 55 66 77 되어있는데 55 66 77 빼줘 다 앞으로도 넣지말고"). */
   var VS_CLOTHES_KR = { XS: '44', S: '55', M: '66', L: '77', XL: '88', XXL: '99' };
   var VS_CLOTHES_ORDER = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
@@ -5291,10 +5293,10 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
       }
       for(i = 0; i < VS_CLOTHES_ORDER.length; i++){
         k = VS_CLOTHES_ORDER[i];
-        if(found[k]) out.push({ v: k, t: k + ' (' + VS_CLOTHES_KR[k] + ')' });
+        if(found[k]) out.push({ v: k, t: k });
       }
       if(!out.length){
-        out.push({ v: 'S', t: 'S (55)' }, { v: 'M', t: 'M (66)' }, { v: 'L', t: 'L (77)' });
+        out.push({ v: 'S', t: 'S' }, { v: 'M', t: 'M' }, { v: 'L', t: 'L' });
       }
       return out;
     }
