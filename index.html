@@ -6561,14 +6561,19 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   /* 자동화 브라우저·검색/미리보기 크롤러 판별. 'google' 한 단어로 거르면 Android Chrome 이나
      Google 앱 인앱 브라우저(GSA/)까지 걸리므로 실제 크롤러 이름만 정확히 지정한다.
      2026-12-04 지은님 "응 봇 다 막아": 검색엔진·SEO도구·AI 크롤러·스크립트 도구를 더 넣었다.
+     2026-12-14 지은님 "봇 막으면 안돼?" → 사이트 접근·robots.txt·검색 색인은 그대로 두고 '통계 집계'만 제외한다.
+        이 가드를 유지·보강: headless·phantom 낱말(HeadlessChrome·PhantomJS 외 표기), UA 가 아예 없는 요청.
      (일반 브라우저 UA — Chrome·Safari·삼성인터넷·인스타·카톡·네이버·GSA/ — 는 걸리지 않는지 매번 검증한다.) */
-  var STAT_BOT_RE = /bot\b|crawl|spider|slurp|mediapartners|adsbot|bingpreview|yandex|baidu|duckduckbot|yeti|daumoa|daumcrawler|facebookexternalhit|kakaotalk-scrap|lighthouse|headlesschrome|phantomjs|puppeteer|playwright|google-inspectiontool|storebot-google|googleother|apis-google|feedfetcher-google|python-requests|go-http-client|google-read-aloud|duplexweb-google|google\s*web\s*light|google-safety|google-cloudvertexbot|page\s*speed|gtmetrix|pingdom|uptimerobot|gptbot|oai-searchbot|chatgpt-user|claudebot|anthropic-ai|perplexitybot|bytespider|semrush|ahrefs|mj12bot|dotbot|petalbot|applebot|amazonbot|meta-externalagent|node-fetch|axios|curl|wget|httpie|scrapy|selenium|webdriver/i;
+  var STAT_BOT_RE = /bot\b|crawl|spider|slurp|mediapartners|adsbot|bingpreview|yandex|baidu|duckduckbot|yeti|daumoa|daumcrawler|facebookexternalhit|kakaotalk-scrap|lighthouse|headless|phantom|puppeteer|playwright|google-inspectiontool|storebot-google|googleother|apis-google|feedfetcher-google|python-requests|go-http-client|google-read-aloud|duplexweb-google|google\s*web\s*light|google-safety|google-cloudvertexbot|page\s*speed|gtmetrix|pingdom|uptimerobot|gptbot|oai-searchbot|chatgpt-user|claudebot|anthropic-ai|perplexitybot|bytespider|semrush|ahrefs|mj12bot|dotbot|petalbot|applebot|amazonbot|meta-externalagent|node-fetch|axios|curl|wget|httpie|scrapy|selenium|webdriver/i;
   var STAT_BOT = (function(){
     try{
       if(navigator.webdriver === true) return true;
       /* 헤드리스·자동화 라이브러리가 남기는 전역 흔적 */
       if(window._phantom || window.callPhantom || window.__nightmare || window.__playwright) return true;
-      return STAT_BOT_RE.test(String(navigator.userAgent || ''));
+      var ua = String(navigator.userAgent || '');
+      /* UA 가 아예 없는 요청은 브라우저가 아니다 */
+      if(!ua) return true;
+      return STAT_BOT_RE.test(ua);
     }catch(e){ return false; }
   })();
   /* 로컬 파일·localhost 미리보기는 세지 않는다(검증이 실제 통계를 오염시키지 않게) */
