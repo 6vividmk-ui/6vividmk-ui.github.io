@@ -656,6 +656,8 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .topnote .tn-dot{width:4px;height:4px;border-radius:50%;background:var(--kakao-bg);flex:none}
 .topnote .tn-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:74vw;font-weight:300}
 .topnote .tn-a{flex:none;color:var(--kakao-bg);font-weight:700;font-size:10px;letter-spacing:.08em}
+/* 2026-12-13: 320px대 소형 화면에서 새 공지 문구가 '…'로 잘리지 않게 */
+@media(max-width:340px){.topnote{font-size:9.5px}}
 .catmenu{display:flex;gap:20px;justify-content:center;align-items:center;padding:13px 16px;background:var(--paper);
   border-bottom:1px solid var(--line-soft);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .catmenu::-webkit-scrollbar{display:none}
