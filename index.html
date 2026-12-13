@@ -529,6 +529,18 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .season-hint{align-self:center;font-size:9px;letter-spacing:.04em;color:#8A8A94;white-space:nowrap}
 .season-hint.hide{display:none}
 .season .chip.hide{display:none}
+/* 2026-12-13 개선 #3: 모바일에서 시즌 칩을 2칸으로 나누고 글자를 한 단계 줄여 오른쪽 숫자가 잘리지 않게 */
+@media(max-width:640px){
+  .season{display:grid;grid-template-columns:1fr 1fr;gap:6px;overflow:visible}
+  .season .chip.season-chip{min-width:0;width:100%;justify-content:center;padding:0 8px;font-size:9.5px;letter-spacing:0;white-space:nowrap;overflow:hidden}
+  .season .chip.season-chip .snow,.season .chip.season-chip .gift{font-size:10px;margin-right:4px}
+  .season .chip.holiday-chip .hn{margin-left:5px;padding-left:5px;font-size:9px;letter-spacing:0;white-space:nowrap}
+  .season .chip.holiday-chip .hol-word,.season .chip.holiday-chip .hn-cat{display:none}
+  .season-hint{grid-column:1/-1;justify-self:center;align-self:center}
+}
+@media(max-width:340px){
+  .is-form input::placeholder{font-size:10.5px;letter-spacing:-.01em}
+}
 /* 2026-12-11 개선 #1: 🎁 12/25 홀리데이 10% 할인 모아보기 칩 (가방·신발) */
 .chip.holiday-chip{background:#12161B;border-color:rgba(201,169,110,.62);color:#F0E2C4}
 .chip.holiday-chip .gift{font-size:11px;margin-right:5px;line-height:1}
@@ -1253,7 +1265,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   <section class="isearch" id="isearch" aria-label="상품 검색">
     <form class="is-form" id="isForm" role="search" autocomplete="off" action="#catalog">
       <span class="is-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></span>
-      <input id="isQ" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false" aria-label="상품 검색어" placeholder="브랜드, 상품명, 상품번호, 초성 검색 (예: 샤넬, ㅅㄴ, 500756)">
+      <input id="isQ" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false" aria-label="상품 검색어" placeholder="브랜드 · 상품명 · 상품번호 검색">
       <button type="button" class="is-clear" id="isClear" aria-label="검색어 지우기">✕</button>
       <button type="submit" class="is-btn" id="isBtn">Search</button>
     </form>
@@ -1289,7 +1301,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
       <nav class="tabs subtabs hide" id="subTabs" aria-label="세부 품목"></nav>
       <nav class="season hide" id="seasonBar" aria-label="시즌 모아보기">
         <button type="button" class="chip season-chip" id="winterChip" aria-pressed="false"><span class="snow" aria-hidden="true">❄️</span>겨울 모아보기<span class="n" id="winterN"></span></button>
-        <button type="button" class="chip season-chip holiday-chip" id="holidayChip" aria-pressed="false" aria-label="12월 25일까지 가방·신발 10% 할인 상품 모아보기"><span class="gift" aria-hidden="true">🎁</span>12/25 홀리데이 10% 할인<span class="hn">가방·신발 <b id="holidayN"></b></span></button>
+        <button type="button" class="chip season-chip holiday-chip" id="holidayChip" aria-pressed="false" aria-label="12월 25일까지 가방·신발 10% 할인 상품 모아보기"><span class="gift" aria-hidden="true">🎁</span>12/25 <span class="hol-word">홀리데이 </span>10% 할인<span class="hn"><span class="hn-cat">가방·신발 </span><b id="holidayN"></b></span></button>
         <span class="season-hint hide" id="winterHint">다시 누르면 전체 상품</span>
         <span class="season-hint hide" id="holidayHint">다시 누르면 전체 상품</span>
       </nav>
