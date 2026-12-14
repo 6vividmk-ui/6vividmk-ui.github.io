@@ -8086,6 +8086,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     var list = chkList(k);
     if(!list.length){ showToast('해당 상품이 없습니다'); return; }
     chkClose();
+    try{ if(typeof adminFold === 'function') adminFold(true); }catch(e){}
     state.mode = 'chk'; state.chkKey = k; state.chkTitle = def.t;
     state.q = ''; state.sGroup = null; state.sBrand = null;
     state.winter = false; state.holiday = false; state.week = false;
@@ -8098,7 +8099,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     renderTabs(); renderCatMenu(); renderBrands(); renderSeason();
     grid.innerHTML = '<div class="empty"><div class="big">Check</div><p>' + esc(def.t) + '<br>' + list.length + '개를 불러오는 중입니다…</p></div>';
     updateLine();
-    try{ window.scrollTo({top: 0, behavior: 'auto'}); }catch(e){}
+    try{ var _cs = el('catalog'); if(_cs && _cs.scrollIntoView) _cs.scrollIntoView({block:'start'}); else window.scrollTo({top: 0, behavior: 'auto'}); }catch(e){}
     adminMsg('데이터 점검 · ' + def.t + ' — 목록을 불러오는 중…');
     chkResolve(list).then(function(items){
       if(state.mode !== 'chk' || state.chkKey !== k) return;
