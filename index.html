@@ -4083,6 +4083,9 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
       selectGroup('전체');
       return;
     }
+    /* 2026-12-14: '이번 주 신상' 칩이 켜진 채로 겨울/홀리데이를 누르면 칩 두 개가 같이 켜져 보이고
+       목록도 이번 주 신상 그대로였다 — 세 칩은 하나만 켜지도록 week 도 같이 끈다. */
+    state.week = false;
     state.holiday = false;
     state.winter = true;
     state.mode = 'feed'; state.group = '전체'; state.cat = null; state.brand = null;
@@ -4121,6 +4124,8 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
       selectGroup('전체');
       return;
     }
+    /* 2026-12-14: 겨울과 같은 이유로 '이번 주 신상'(week)도 함께 끈다 — 칩은 하나만 켜진다. */
+    state.week = false;
     state.winter = false;
     state.holiday = true;
     state.mode = 'feed'; state.group = '전체'; state.cat = null; state.brand = null;
