@@ -456,6 +456,8 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .d-stack.grid3 .ds-save{display:none}
 .d-stack.grid3 .ds-num{font-size:8.5px;padding:2px 5px;left:4px;bottom:4px}
 .d-stack.grid3 figure::after{content:"크게 보기";position:absolute;right:4px;bottom:4px;padding:1px 4px;background:rgba(11,11,13,.6);color:rgba(255,255,255,.82);font:400 8px/1.6 system-ui,sans-serif;letter-spacing:.04em;pointer-events:none}
+/* 바둑판에서는 전체 컷이 한눈에 보이므로 썸네일 줄·컷 이동 바는 잠시 감춘다(스크롤 보기로 돌아오면 그대로 나온다) */
+.detail.grid-on .d-thumbs,.detail.grid-on .d-jump{display:none}
 @media(max-width:640px){
   .d-gallery-head{flex-wrap:wrap;gap:8px 0}
   .d-viewseg{width:100%}
@@ -5967,6 +5969,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     function dSetPhotoView(gridOn){
       var st = detail.querySelector('.d-stack'); if(!st) return;
       st.classList.toggle('grid3', !!gridOn);
+      detail.classList.toggle('grid-on', !!gridOn);
       if(dViewGrid){ dViewGrid.classList.toggle('on', !!gridOn); dViewGrid.setAttribute('aria-pressed', gridOn ? 'true' : 'false'); }
       if(dViewList){ dViewList.classList.toggle('on', !gridOn); dViewList.setAttribute('aria-pressed', gridOn ? 'false' : 'true'); }
       /* 보기 방식을 바꿈면 사진 영역 첫머리로 올려 바뀐 모양을 바로 보여 준다 */
