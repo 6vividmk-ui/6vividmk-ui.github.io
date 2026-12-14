@@ -3868,7 +3868,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
      읽고 멈춘다(보통 1~2조각). 사이트가 7일 넘게 업데이트되지 않았을 때는 '이번 주'가 통째로
      비어 버리므로 그때는 마지막 업데이트(latest) 기준 7일로 센다. */
   var WEEK_SPAN = 7 * 86400;
-  var weekSet = null, weekCount = 0, weekP = null;
+  var weekSet = null, weekCount = 0, weekP = null, weekReady = false;
   function weekCutoff(){
     var cut = Math.floor(Date.now() / 1000) - WEEK_SPAN;
     var latest = (META && META.latest) || 0;
@@ -3881,10 +3881,13 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     return fetchJSON('data/n/all-' + i + '.json');
   }
   function weekBuild(){
+    if(weekReady) return Promise.resolve(weekSet || {});
     if(weekP) return weekP;
+    /* meta.json 이 오기 전(첫 화면 부팅 중)에는 세지 않는다 — 그때 세면 0으로 굳어 칩에 숫자가 안 나온다 */
+    if(!META) return Promise.resolve({});
     var cut = weekCutoff(), total = (META && META.feed && META.feed.all) || 0;
     var acc = {set:{}, n:0};
-    weekP = new Promise(function(resolve){
+    var p = new Promise(function(resolve){
       var stop = false;
       function step(i){
         if(stop || i >= total){ resolve(acc.set); return; }
@@ -3905,10 +3908,13 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
       }
       step(0);
     }).then(function(set){
-      weekSet = set || acc.set; weekCount = acc.n;
+      weekSet = set || acc.set; weekCount = acc.n; weekReady = true;
       return weekSet;
-    }).catch(function(){ weekP = null; return {}; });
-    return weekP;
+    });
+    weekP = p;
+    /* 실패하면 다시 시도할 수 있게 풀어 둔다(칩 숫자가 영영 비어 있지 않게) */
+    p.catch(function(){ if(weekP === p) weekP = null; });
+    return p;
   }
   function isWeekItem(p){ return !!(weekSet && p && weekSet[String(p.i)]); }
   /* 겨울·홀리데이는 같은 목록 필터 틀을 함께 쓴다(셋 중 하나만 켜진다) */
@@ -3938,7 +3944,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
       var wnum = el('weekN');
       if(wnum) wnum.textContent = weekCount ? weekCount.toLocaleString('en-US') : '';
       /* 칩을 처음 그릴 때 건수를 한 번 세어 둔다(홈 TODAY UPDATE 가 받아 둔 조각을 그대로 쓴다) */
-      if(!weekP) weekBuild().then(function(){
+      if(!weekReady) weekBuild().then(function(){
         var w2 = el('weekN');
         if(w2) w2.textContent = weekCount ? weekCount.toLocaleString('en-US') : '';
       });
