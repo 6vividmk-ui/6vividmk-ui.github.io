@@ -443,12 +443,24 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .d-gallery-head{display:flex;align-items:baseline;justify-content:space-between;padding:34px 20px 12px;border-top:1px solid var(--line);margin-top:30px}
 .d-gallery-head h3{font-size:9.5px;letter-spacing:.3em;margin:0;font-family:"Noto Sans KR",sans-serif;font-weight:500;color:#E6E6EA;text-transform:uppercase}
 .d-gallery-head span{font-size:9.5px;color:#8E8E98;letter-spacing:.06em}
-.d-grid-btn{padding:4px 9px;border:1px solid var(--line);background:var(--paper);color:#C6C6CE;font-size:9.5px;letter-spacing:.04em;border-radius:2px;cursor:pointer;touch-action:manipulation}
-.d-grid-btn.on{background:#101014;color:#fff;border-color:rgba(201,169,110,.5)}
-.d-stack.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:var(--paper)}
+/* 2026-12-14 개선 #1: 상세 사진 영역 상단 [스크롤 보기] ↔ [■ 바둑판 모아보기 (N)] 토글.
+   스크롤을 내리지 않고도 전체 컷을 3×3 바둑판으로 한눈에 보고, 칸을 누르면 기존 확대 보기로 크게 연다. */
+.d-viewseg{display:inline-flex;gap:4px;flex:none;align-items:stretch}
+.dvs-b{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:38px;padding:0 11px;border:1px solid var(--line);background:var(--paper);color:#9A9AA5;font:500 10px/1 system-ui,sans-serif;letter-spacing:.04em;border-radius:2px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.dvs-b .sq{font-size:8px;line-height:1;opacity:.85}
+.dvs-b b{margin-left:1px;padding-left:6px;border-left:1px solid var(--line);font-weight:600;font-size:9.5px;color:#8E8E98;font-variant-numeric:tabular-nums}
+.dvs-b.on{background:#101014;border-color:rgba(201,169,110,.62);color:var(--gold-hi);font-weight:600}
+.dvs-b.on b{border-left-color:rgba(201,169,110,.35);color:var(--gold-hi)}
+.d-stack.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:var(--paper);max-width:960px;margin:0 auto}
 .d-stack.grid3 figure{aspect-ratio:1/1;max-width:none;margin:0}
 .d-stack.grid3 .ds-save{display:none}
 .d-stack.grid3 .ds-num{font-size:8.5px;padding:2px 5px;left:4px;bottom:4px}
+.d-stack.grid3 figure::after{content:"크게 보기";position:absolute;right:4px;bottom:4px;padding:1px 4px;background:rgba(11,11,13,.6);color:rgba(255,255,255,.82);font:400 8px/1.6 system-ui,sans-serif;letter-spacing:.04em;pointer-events:none}
+@media(max-width:640px){
+  .d-gallery-head{flex-wrap:wrap;gap:8px 0}
+  .d-viewseg{width:100%}
+  .dvs-b{flex:1;min-height:40px;padding:0 6px;font-size:9.5px;letter-spacing:0}
+}
 .d-brand-btn{display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:none;font:inherit;letter-spacing:inherit;color:inherit;text-transform:inherit;cursor:pointer}
 .d-brand-btn .ar{font-size:10px;opacity:.6}
 /* 2026-12-05 개선 #1: 사진이 로딩되기 전에도 자리를 잡아 스크롤이 튀지 않게 한다(CLS 0).
@@ -549,6 +561,20 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .chip.holiday-chip.active{background:var(--gold);border-color:var(--gold);color:#0B0B0D;font-weight:600}
 .chip.holiday-chip.active .hn{border-left-color:rgba(11,11,13,.28);color:#3A2F19}
 .chip.holiday-chip.active .hn b{color:#0B0B0D}
+/* 2026-12-14 개선 #3: ● 이번 주 신상 퀵 필터 칩 — 최근 7일 신상만 모아 본다.
+   건수는 피드의 time_stamp(t)로 그때그때 세어 오른쪽에 적는다(하드코딩 없음). */
+.chip.week-chip{background:#12161B;border-color:rgba(201,169,110,.62);color:#F0E2C4;font-size:10.5px;letter-spacing:.02em}
+.chip.week-chip .wk-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold);margin-right:7px;line-height:1;flex:none}
+.chip.week-chip .n{margin-left:7px;padding-left:7px;border-left:1px solid rgba(201,169,110,.38);font-size:9.5px;letter-spacing:.04em;color:#C9AE7C;font-variant-numeric:tabular-nums}
+.chip.week-chip.active{background:var(--gold);border-color:var(--gold);color:#0B0B0D;font-weight:600}
+.chip.week-chip.active .wk-dot{background:#0B0B0D}
+.chip.week-chip.active .n{border-left-color:rgba(11,11,13,.28);color:#3A2F19}
+@media(max-width:640px){
+  /* 모바일: 이번 주 신상 칩은 한 줄을 다 쓰고, 아래 겨울·홀리데이 칩이 두 칸을 나눈다 */
+  .season .chip.week-chip{grid-column:1/-1;justify-content:center;min-width:0;width:100%;padding:0 10px;font-size:9.5px;letter-spacing:0;white-space:nowrap;overflow:hidden}
+  .season .chip.week-chip .wk-dot{width:6px;height:6px;margin-right:6px}
+  .season.two .chip.season-chip{grid-column:1/-1}
+}
 /* 2026-12-11 개선 #2: 상세 DETAIL 헤더 아래 가로 미니 썸네일 바 */
 .d-thumbs{display:flex;gap:6px;overflow-x:auto;padding:0 20px 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .d-thumbs::-webkit-scrollbar{display:none}
@@ -1301,9 +1327,11 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
       <div class="cat-title"><h2 id="catName">ALL ITEMS</h2><span class="c" id="catCount"></span></div>
       <nav class="tabs" id="tabs" aria-label="대분류"></nav>
       <nav class="tabs subtabs hide" id="subTabs" aria-label="세부 품목"></nav>
-      <nav class="season hide" id="seasonBar" aria-label="시즌 모아보기">
+      <nav class="season hide" id="seasonBar" aria-label="빠른 모아보기">
+        <button type="button" class="chip week-chip" id="weekChip" aria-pressed="false" aria-label="최근 7일 안에 올라온 신상품만 모아보기"><span class="wk-dot" aria-hidden="true"></span>이번 주 신상<span class="n" id="weekN"></span></button>
         <button type="button" class="chip season-chip" id="winterChip" aria-pressed="false"><span class="snow" aria-hidden="true">❄️</span>겨울 모아보기<span class="n" id="winterN"></span></button>
         <button type="button" class="chip season-chip holiday-chip" id="holidayChip" aria-pressed="false" aria-label="12월 25일까지 가방·신발 10% 할인 상품 모아보기"><span class="gift" aria-hidden="true">🎁</span>12/25 <span class="hol-word">홀리데이 </span>10% 할인<span class="hn"><span class="hn-cat">가방·신발 </span><b id="holidayN"></b></span></button>
+        <span class="season-hint hide" id="weekHint">다시 누르면 전체 상품</span>
         <span class="season-hint hide" id="winterHint">다시 누르면 전체 상품</span>
         <span class="season-hint hide" id="holidayHint">다시 누르면 전체 상품</span>
       </nav>
@@ -1438,7 +1466,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   var GAL_MAX = 3;
   var META = null, CATS = {}, GRP = {};
   var state = {group:'전체', cat:null, brand:null, queue:null, q:'', mode:'feed', page:0, items:[], busy:false, done:false, sort:'new',
-               sGroup:null, sBrand:null, gen:0, winter:false, holiday:false};   /* winter: ❄️ 겨울 모아보기 (2026-12-10 개선 #3) · holiday: 🎁 12/25 홀리데이 할인 (2026-12-11) */
+               sGroup:null, sBrand:null, gen:0, winter:false, holiday:false, week:false};   /* winter: ❄️ 겨울 모아보기 (2026-12-10 개선 #3) · holiday: 🎁 12/25 홀리데이 할인 (2026-12-11) */
   /* 지갑·모자·스카프·벨트·시계·주얼리는 브랜드가 아니라 품목이므로 '전체' 브랜드 칩 집계에서 뺀다 */
   var ITEMTYPE = {wallet:1, hat:1, scarf:1, belt:1, jewelry:1, watch:1};
 
@@ -2763,7 +2791,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   function runSearchInline(q, keepFilters){
     q = String(q || '').trim();
     state.mode = 'search'; state.q = q;
-    state.winter = false; state.holiday = false;
+    state.winter = false; state.holiday = false; state.week = false;
     if(!keepFilters){ state.sGroup = null; state.sBrand = null; state.cat = null; state.brand = null; state.group = '전체'; }
     state.queue = null;
     renderRecent();
@@ -2897,7 +2925,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     if(!ids.length){ showToast('공유된 찜 목록이 비어 있습니다'); return; }
     closeDrawer(); closeSearch();
     state.mode = 'shared'; state.q = ''; state.group = '전체';
-    state.winter = false; state.holiday = false;
+    state.winter = false; state.holiday = false; state.week = false;
     state.cat = null; state.brand = null; state.queue = null;
     state.sGroup = null; state.sBrand = null;
     state.items = []; state.done = true; state.page = 0;
@@ -3834,10 +3862,59 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     return holidayP;
   }
   function isHolidayItem(p){ return !!(holidaySet && p && holidaySet[String(p.i)]); }
-  /* 겨울·홀리데이는 같은 목록 필터 틀을 함께 쓴다(둘 중 하나만 켜진다) */
-  function seasonOn(){ return !!(state.winter || state.holiday); }
-  function seasonItemSet(){ return state.holiday ? holidaySet : winterSet; }
-  function seasonHit(p){ return state.holiday ? isHolidayItem(p) : isWinterItem(p); }
+  /* ---------------- 2026-12-14 개선 #3: ● 이번 주 신상 퀵 필터 ----------------
+     최근 7일 안에 올라온 상품만 모아 본다. 건수는 하드코딩하지 않고 피드(data/n/all-*.json)의
+     time_stamp(t)를 그때그때 세어 칩에 적는다. 피드는 최신순이라 최근 7일에 드는 조각까지만
+     읽고 멈춘다(보통 1~2조각). 사이트가 7일 넘게 업데이트되지 않았을 때는 '이번 주'가 통째로
+     비어 버리므로 그때는 마지막 업데이트(latest) 기준 7일로 센다. */
+  var WEEK_SPAN = 7 * 86400;
+  var weekSet = null, weekCount = 0, weekP = null;
+  function weekCutoff(){
+    var cut = Math.floor(Date.now() / 1000) - WEEK_SPAN;
+    var latest = (META && META.latest) || 0;
+    if(latest && latest < cut) cut = latest - WEEK_SPAN;
+    return cut;
+  }
+  function weekChunk(i){
+    /* 0번 조각은 홈 TODAY UPDATE 가 이미 받아 둔 것을 그대로 쓴다(같은 파일을 두 번 받지 않는다) */
+    if(i === 0 && typeof firstChunk === 'function') return firstChunk();
+    return fetchJSON('data/n/all-' + i + '.json');
+  }
+  function weekBuild(){
+    if(weekP) return weekP;
+    var cut = weekCutoff(), total = (META && META.feed && META.feed.all) || 0;
+    var acc = {set:{}, n:0};
+    weekP = new Promise(function(resolve){
+      var stop = false;
+      function step(i){
+        if(stop || i >= total){ resolve(acc.set); return; }
+        weekChunk(i).then(function(list){
+          list = list || [];
+          var oldest = 0;
+          for(var k=0;k<list.length;k++){
+            var p = list[k] || {}, t = Number(p.t || 0);
+            if(t && (!oldest || t < oldest)) oldest = t;
+            if(!(t >= cut) || isDeleted(p)) continue;
+            var id = String(p.i || '');
+            if(id && !acc.set[id]){ acc.set[id] = 1; acc.n++; }
+          }
+          /* 이 조각의 가장 오래된 상품이 기준보다 오래됬으면 다음 조각은 전부 그 이전 것이다 */
+          if(oldest && oldest < cut) stop = true;
+          step(i + 1);
+        }).catch(function(){ stop = true; resolve(acc.set); });
+      }
+      step(0);
+    }).then(function(set){
+      weekSet = set || acc.set; weekCount = acc.n;
+      return weekSet;
+    }).catch(function(){ weekP = null; return {}; });
+    return weekP;
+  }
+  function isWeekItem(p){ return !!(weekSet && p && weekSet[String(p.i)]); }
+  /* 겨울·홀리데이는 같은 목록 필터 틀을 함께 쓴다(셋 중 하나만 켜진다) */
+  function seasonOn(){ return !!(state.winter || state.holiday || state.week); }
+  function seasonItemSet(){ return state.week ? weekSet : (state.holiday ? holidaySet : winterSet); }
+  function seasonHit(p){ return state.week ? isWeekItem(p) : (state.holiday ? isHolidayItem(p) : isWinterItem(p)); }
   /* 칩 줄: 목록 계열 화면에서만 보이고, 켜져 있으면 칩이 검게 칠해진다(다시 누르면 해제) */
   function renderSeason(){
     var bar = el('seasonBar'), chip = el('winterChip'), hchip = el('holidayChip');
@@ -3853,6 +3930,23 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     }
     if(state.winter) chip.classList.add('active'); else chip.classList.remove('active');
     chip.setAttribute('aria-pressed', state.winter ? 'true' : 'false');
+    /* 2026-12-14 개선 #3: ● 이번 주 신상 칩 상태·건수 */
+    var wchip = el('weekChip');
+    if(wchip){
+      if(state.week) wchip.classList.add('active'); else wchip.classList.remove('active');
+      wchip.setAttribute('aria-pressed', state.week ? 'true' : 'false');
+      var wnum = el('weekN');
+      if(wnum) wnum.textContent = weekCount ? weekCount.toLocaleString('en-US') : '';
+      /* 칩을 처음 그릴 때 건수를 한 번 세어 둔다(홈 TODAY UPDATE 가 받아 둔 조각을 그대로 쓴다) */
+      if(!weekP) weekBuild().then(function(){
+        var w2 = el('weekN');
+        if(w2) w2.textContent = weekCount ? weekCount.toLocaleString('en-US') : '';
+      });
+    }
+    var whint = el('weekHint');
+    if(whint){ if(state.week) whint.classList.remove('hide'); else whint.classList.add('hide'); }
+    /* 모바일 칸 나누기: 홀리데이 칩이 빠지면(12/26부터) 남은 두 칩이 한 줄씩 다 쓰게 한다 */
+    bar.classList.toggle('two', !holidayOpen());
     var n = el('winterN');
     if(n) n.textContent = winterCount ? winterCount.toLocaleString('en-US') : '';
     var hint = el('winterHint');
@@ -3866,6 +3960,44 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     var hhint = el('holidayHint');
     if(hhint){ if(state.holiday) hhint.classList.remove('hide'); else hhint.classList.add('hide'); }
     paintFadeStrip(bar);
+  }
+  /* 2026-12-14 개선 #3: ● 이번 주 신상 칩 켜고 끄기. 켜면 대분류·브랜드·검색을 모두 풀고
+     최근 7일 신상만 최신순으로 모아 보여 준다(목록 읽기는 loadNextSeason 을 그대로 쓴다). */
+  function weekHead(){
+    if(!META) return;
+    el('catName').textContent = '● 이번 주 신상';
+    setCatCount(weekCount || 0);
+  }
+  function setWeek(on){
+    if(!META) return;
+    if(!on){
+      state.week = false;
+      selectGroup('전체');
+      return;
+    }
+    state.winter = false;
+    state.holiday = false;
+    state.week = true;
+    state.mode = 'feed'; state.group = '전체'; state.cat = null; state.brand = null;
+    state.q = ''; state.sGroup = null; state.sBrand = null; state.queue = null;
+    clearSearchHash(); clearSearchInput();
+    if(isInput){ isInput.value = ''; isSync(); }
+    renderTabs(); renderCatMenu(); renderBrands(); renderSeason();
+    weekHead();
+    pushCatHash('replace');
+    if(weekSet){
+      reset(); updateLine(); loadNext(); loadMoreFill();
+      return;
+    }
+    reset();
+    grid.innerHTML = '<div class="empty"><div class="big">●</div><p>이번 주 신상을 모으고 있습니다…<br>잠시만 기다려 주세요.</p></div>';
+    sentinel.style.display = 'none';
+    updateLine();
+    weekBuild().then(function(){
+      if(!state.week) return;
+      weekHead(); renderSeason();
+      reset(); updateLine(); loadNext(); loadMoreFill();
+    });
   }
   function winterHead(){
     if(!META) return;
@@ -4078,7 +4210,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     }
     clearSearchHash(); clearSearchInput();
     state.sGroup = null; state.sBrand = null;
-    state.winter = false; state.holiday = false;
+    state.winter = false; state.holiday = false; state.week = false;
     state.brand = label || null;
     state.cat = null;
     state.q = '';
@@ -4137,7 +4269,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     }
     clearSearchHash(); clearSearchInput();
     state.sGroup = null; state.sBrand = null;
-    state.winter = false; state.holiday = false;
+    state.winter = false; state.holiday = false; state.week = false;
     state.group = label; state.cat = cat || null; state.q = '';
     state.brand = (cat && CATS[cat]) ? CATS[cat].label : null;
     state.queue = null;
@@ -4173,7 +4305,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   function selectCat(slug){
     clearSearchHash(); clearSearchInput();
     state.sGroup = null; state.sBrand = null;
-    state.winter = false; state.holiday = false;
+    state.winter = false; state.holiday = false; state.week = false;
     state.cat = slug || null;
     state.brand = (slug && CATS[slug]) ? CATS[slug].label : null;
     state.queue = null;
@@ -4212,6 +4344,8 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   var seasonBarEl = el('seasonBar');
   if(seasonBarEl){
     seasonBarEl.addEventListener('click', function(e){
+      var wk = e.target.closest('#weekChip');
+      if(wk){ setWeek(!state.week); return; }
       var b = e.target.closest('#winterChip');
       if(b){ setWinter(!state.winter); return; }
       var hb = e.target.closest('#holidayChip');
@@ -4305,6 +4439,11 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   function updateLineRaw(){
     updateHomeSections();
     if(linkCopyBtn) linkCopyBtn.hidden = (state.mode === 'wish' || state.mode === 'shared');
+    if(state.week && state.mode === 'feed'){
+      resultText.innerHTML = '<b>● 이번 주 신상</b> · 최근 7일';
+      countText.textContent = feedShownText();
+      return;
+    }
     if(state.holiday && state.mode === 'feed'){
       resultText.innerHTML = '<b>🎁 12/25 홀리데이 10% 할인</b> · 가방·신발';
       countText.textContent = feedShownText();
@@ -4728,7 +4867,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   function showWish(){
     clearSearchHash(); clearSearchInput();
     state.sGroup = null; state.sBrand = null;
-    state.winter = false; state.holiday = false;
+    state.winter = false; state.holiday = false; state.week = false;
     state.mode = 'wish'; state.q = ''; state.items = wishShown(); state.done = true;
     renderRecent();
     state.brand = null; state.cat = null; state.queue = null;
@@ -4838,7 +4977,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     clearSearchHash(); clearSearchInput();
     state.mode = 'feed'; state.q = ''; state.group = '전체'; state.cat = null;
     state.sGroup = null; state.sBrand = null;
-    state.winter = false; state.holiday = false;
+    state.winter = false; state.holiday = false; state.week = false;
     state.brand = null; state.queue = null;
     renderTabs(); renderBrands();
     el('catName').textContent = 'ALL ITEMS';
@@ -5683,7 +5822,13 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
       '</div>'+
       '</div>'+
       (stackImgs.length ?
-      '<div class="d-gallery-head"><h3>DETAIL · 전체 '+imgs.length+'컷</h3><button type="button" class="d-grid-btn" id="dGridBtn">3열 모아보기</button></div>'+
+      '<div class="d-gallery-head"><h3>DETAIL · 전체 '+imgs.length+'컷</h3>'+
+      (imgs.length > 1 ?
+        '<div class="d-viewseg" role="group" aria-label="사진 보기 방식">'+
+          '<button type="button" class="dvs-b on" id="dViewList" aria-pressed="true">스크롤 보기</button>'+
+          '<button type="button" class="dvs-b" id="dViewGrid" aria-pressed="false"><span class="sq" aria-hidden="true">■</span>바둑판 모아보기<b>'+imgs.length+'</b></button>'+
+        '</div>' : '')+
+      '</div>'+
       dThumbsHTML(stackImgs)+
       dJumpHTML(imgs.length, false)+
       '<div class="d-stack">'+stackImgs.map(function(u,i){
@@ -5809,13 +5954,29 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     /* 상단 VIVID 로고 = 홈(전체 목록 첫 화면). 상세를 닫고 검색·필터를 초기화한 뒤 맨 위로 (2026-12-01 지은님) */
     var dBrandBtn = el('dBrandBtn');
     if(dBrandBtn) dBrandBtn.addEventListener('click', function(){ goSpecBrand(p); });
-    var dGridBtn = el('dGridBtn');
-    if(dGridBtn) dGridBtn.addEventListener('click', function(){
+    /* 2026-12-14 개선 #1: 사진 영역 상단 [스크롤 보기] ↔ [■ 바둑판 모아보기 (N)] 토글
+       바둑판에서는 3열 썸네일을 한눈에 보여 주고, 칸을 누르면 기존 확대 보기(라이트박스)로 크게 연다.
+       사진 장수·순서·번호·저장 버튼은 그대로 둔다(바둑판에서만 칸 저장 버튼을 숨긴다). */
+    var dViewList = el('dViewList'), dViewGrid = el('dViewGrid');
+    function dSetPhotoView(gridOn){
       var st = detail.querySelector('.d-stack'); if(!st) return;
-      var on = st.classList.toggle('grid3');
-      dGridBtn.classList.toggle('on', on);
-      dGridBtn.textContent = on ? '1열 크게 보기' : '3열 모아보기';
+      st.classList.toggle('grid3', !!gridOn);
+      if(dViewGrid){ dViewGrid.classList.toggle('on', !!gridOn); dViewGrid.setAttribute('aria-pressed', gridOn ? 'true' : 'false'); }
+      if(dViewList){ dViewList.classList.toggle('on', !gridOn); dViewList.setAttribute('aria-pressed', gridOn ? 'false' : 'true'); }
+      /* 보기 방식을 바꿈면 사진 영역 첫머리로 올려 바뀐 모양을 바로 보여 준다 */
+      var head = detail.querySelector('.d-gallery-head');
+      if(head){
+        var top = detail.scrollTop + head.getBoundingClientRect().top - detail.getBoundingClientRect().top - 52;
+        if(top < 0) top = 0;
+        try{ detail.scrollTo({top: top, behavior: 'smooth'}); }catch(e){ detail.scrollTop = top; }
+      }
+      dJumpPaint();
+    }
+    if(dViewGrid) dViewGrid.addEventListener('click', function(){
+      var st0 = detail.querySelector('.d-stack'); if(!st0) return;
+      dSetPhotoView(!st0.classList.contains('grid3'));
     });
+    if(dViewList) dViewList.addEventListener('click', function(){ dSetPhotoView(false); });
     var dlogo = el('dLogo');
     if(dlogo) dlogo.addEventListener('click', function(e){ e.preventDefault(); location.href = location.pathname + location.search; });
     var dvm = el('dMove');
