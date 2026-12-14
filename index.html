@@ -5970,6 +5970,10 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
       var st = detail.querySelector('.d-stack'); if(!st) return;
       st.classList.toggle('grid3', !!gridOn);
       detail.classList.toggle('grid-on', !!gridOn);
+      /* 바둑판으로 펼치면 화면 밖 칸도 바로 채워지게 지연 로딩을 풀어 준다(빈 칸이 남지 않게) */
+      if(gridOn){
+        Array.prototype.forEach.call(st.querySelectorAll('img[loading="lazy"]'), function(im){ im.setAttribute('loading', 'eager'); });
+      }
       if(dViewGrid){ dViewGrid.classList.toggle('on', !!gridOn); dViewGrid.setAttribute('aria-pressed', gridOn ? 'true' : 'false'); }
       if(dViewList){ dViewList.classList.toggle('on', !gridOn); dViewList.setAttribute('aria-pressed', gridOn ? 'false' : 'true'); }
       /* 보기 방식을 바꿈면 사진 영역 첫머리로 올려 바뀐 모양을 바로 보여 준다 */
