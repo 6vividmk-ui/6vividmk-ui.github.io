@@ -2162,7 +2162,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   function renderRecent(force){
     if(!recentEl || !recentTrack) return;
     var items = recent.filter(function(r){ return r && r.i && !DEL[String(r.d || '').trim()]; });
-    if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared' || !items.length){
+    if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared' || state.mode === 'chk' || !items.length){
       recentEl.hidden = true; return;
     }
     recentEl.hidden = false;
@@ -2441,7 +2441,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   /* mode: 'push'(기본, 뒤로가기 기록) · 'replace'(현재 기록을 바꿈) */
   function pushCatHash(mode){
     if(!META || !hashBoot || hashRestoring) return;
-    if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared') return;
+    if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared' || state.mode === 'chk') return;
     var url = urlWithSortHash(catHashURL());
     var now = location.pathname + location.search + location.hash;
     if(url === now) return;
@@ -3972,7 +3972,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   function renderSeason(){
     var bar = el('seasonBar'), chip = el('winterChip'), hchip = el('holidayChip');
     if(!bar || !chip) return;
-    if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared'){
+    if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared' || state.mode === 'chk'){
       bar.classList.add('hide');
       return;
     }
@@ -4184,7 +4184,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     renderSeason();
     if(seasonOn() && state.mode === 'feed'){ brandsEl.classList.add('hide'); brandsEl.innerHTML = ''; return; }
     if(state.mode === 'search'){ renderSearchBrands(); return; }
-    if(state.mode === 'wish' || state.mode === 'shared'){ brandsEl.classList.add('hide'); brandsEl.innerHTML = ''; return; }
+    if(state.mode === 'wish' || state.mode === 'shared' || state.mode === 'chk'){ brandsEl.classList.add('hide'); brandsEl.innerHTML = ''; return; }
     var chips = brandChips();
     if(!chips.length){ brandsEl.classList.add('hide'); brandsEl.innerHTML = ''; return; }
     brandsEl.classList.remove('hide');
@@ -4480,6 +4480,9 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
       h = t ? esc(t) + sAltButtons(searchRelax) : '';
     } else if(state.mode === 'shared'){
       h = sharedNoteHTML();
+    } else if(state.mode === 'chk'){
+      h = '<b>데이터 점검</b> · ' + esc(state.chkTitle || '') +
+          '<button type="button" class="sn-more" data-ckopen="1">점검 목록으로 →</button>';
     }
     if(!h){ if(box.innerHTML){ box.innerHTML = ''; } box.className = 'search-note hide'; return; }
     if(box.innerHTML !== h) box.innerHTML = h;
@@ -4496,7 +4499,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   }
   function updateLineRaw(){
     updateHomeSections();
-    if(linkCopyBtn) linkCopyBtn.hidden = (state.mode === 'wish' || state.mode === 'shared');
+    if(linkCopyBtn) linkCopyBtn.hidden = (state.mode === 'wish' || state.mode === 'shared' || state.mode === 'chk');
     renderViewTog();
     if(state.week && state.mode === 'feed'){
       resultText.innerHTML = '<b>● 이번 주 신상</b> · 최근 7일';
@@ -4534,6 +4537,11 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
       countText.textContent = '보낸 사람이 고른 상품';
       return;
     }
+    if(state.mode === 'chk'){
+      resultText.innerHTML = '<b>데이터 점검</b> · ' + esc(state.chkTitle || '');
+      countText.textContent = state.items.length ? state.items.length.toLocaleString('en-US') + '개' : '불러오는 중';
+      return;
+    }
     if(state.mode === 'brand'){
       resultText.innerHTML = '<b>'+esc(state.brand||'')+(state.group === '전체' ? '' : ' · '+esc(state.group))+'</b>';
       countText.textContent = feedShownText();
@@ -4562,6 +4570,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     pushCatHash('replace');
     if(state.mode === 'search'){ drawSearchResults(); return; }
     if(state.mode === 'wish'){ showWish(); return; }
+    if(state.mode === 'chk'){ chkSort(); return; }
     if(state.mode === 'shared'){
       state.items = state.items.slice().reverse();
       grid.innerHTML = state.items.map(function(p,i){ return cardHTML(p, i); }).join('');
@@ -4739,7 +4748,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   }
   function loadNext(){
     if(!META || state.busy || state.done) return;
-    if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared') return;
+    if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared' || state.mode === 'chk') return;
     if(seasonOn() && state.mode === 'feed'){ loadNextSeason(); return; }
     if(state.mode === 'acc'){ loadNextAcc(); return; }
     var total = chunkCount();
@@ -4799,7 +4808,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   }
   function loadMoreFill(){
     setTimeout(function(){
-      if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared') return;
+      if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared' || state.mode === 'chk') return;
       if(state.items.length < 12 && !state.done) loadNext();
     }, 120);
   }
@@ -4885,6 +4894,8 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
       }
       return;
     }
+    var ckBtn = e.target.closest ? e.target.closest('[data-ckopen]') : null;
+    if(ckBtn){ e.preventDefault(); chkOpen(); return; }
     var sq = e.target.closest('[data-sq]');
     if(!sq) return;
     var w = sq.getAttribute('data-sq') || '';
@@ -5246,7 +5257,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
       var si = indexOfId(searchHits, iid);
       if(si >= 0) return {type:'list', list:searchHits, idx:si};
     }
-    if((state.mode === 'wish' || state.mode === 'shared') && state.items){
+    if((state.mode === 'wish' || state.mode === 'shared' || state.mode === 'chk') && state.items){
       var wi = indexOfId(state.items, iid);
       if(wi >= 0) return {type:'list', list:state.items, idx:wi};
     }
@@ -7655,7 +7666,473 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     syncToastTop();
     window.addEventListener('resize', syncToastTop);
     window.addEventListener('orientationchange', function(){ setTimeout(syncToastTop, 250); });
+    /* 2026-12-14 개선안 3: 관리자 «데이터 점검» — 관리자(?admin=1)에서만 버튼·패널을 만든다 */
+    try{ adminChkBoot(); }catch(e){}
   }
+  /* ---------------- 관리자 «데이터 점검» (2026-12-14 개선안 3) ----------------
+     지은님이 오늘 일일 점검 개선안 3번만 적용하기로 확정했다.
+     손님 화면에는 절대 나오지 않고, ?admin=1 관리자 모드에서만 버튼·패널을 만든다.
+     ① 이름은 «가방»인데 지갑 탭 ② 이름은 «지갑»인데 가방 탭 ③ 카테고리 칸이 브랜드명
+     ④ 가방 사진 5장 이하 ⑤ 상품번호 비어 있음 — 다섯 가지를 지금 데이터로 그때그때 세고,
+     [목록 보기]를 누르면 그 상품만 목록에 그려 카드의 초록 [수정]·노란 [이동]으로 바로 고친다.
+     · ①②③⑤는 검색 색인(data/s-*.json)만 받아 센다(이름·브랜드·카테고리·상품번호가 다 들어 있다).
+     · ④는 사진 장수가 색인에 없어 가방 청크(data/c/)를 한 번 훑는다. 13MB라 결과(21건)만
+       브라우저에 저장해 두고, data/meta.json 의 updated(캐시 키)가 바뀌면 다시 센다. */
+  var CHK_KEY = 'vivid_admin_chk_v1';
+  var CHK_DEFS = [
+    {k:'bagname',    t:'이름은 «가방»인데 지갑 탭에 있음'},
+    {k:'walletname', t:'이름은 «지갑»인데 가방 탭에 있음'},
+    {k:'catbrand',   t:'카테고리 칸이 브랜드명으로 들어감'},
+    {k:'fewphoto',   t:'가방 사진 5장 이하 (규칙 위반)'},
+    {k:'nocode',     t:'상품번호 비어 있음'}
+  ];
+  var CHK = {res:null, ver:null, busy:null, ph:null, phBusy:null, phA:0, phB:0, gen:0, fresh:false,
+             panel:null, body:null, stat:null, qbtn:null, btn:null};
+
+  function chkP2(n){ return (n < 10 ? '0' : '') + n; }
+  function chkNow(){
+    var d = new Date(Date.now() + 9 * 3600 * 1000);
+    return chkP2(d.getUTCHours()) + ':' + chkP2(d.getUTCMinutes());
+  }
+  function chkDayKST(){
+    var d = new Date(Date.now() + 9 * 3600 * 1000);
+    return d.getUTCFullYear() + '-' + chkP2(d.getUTCMonth() + 1) + '-' + chkP2(d.getUTCDate());
+  }
+  /* data/meta.json 의 updated(UTC) → 한국 시간 'MM-DD HH:MM' — 이 숫자가 언제 자료인지 밝힌다 */
+  function chkMetaAt(){
+    try{
+      var t = Date.parse(META && META.updated ? META.updated : '');
+      if(!t) return '';
+      var d = new Date(t + 9 * 3600 * 1000);
+      return chkP2(d.getUTCMonth() + 1) + '-' + chkP2(d.getUTCDate()) + ' ' +
+             chkP2(d.getUTCHours()) + ':' + chkP2(d.getUTCMinutes());
+    }catch(e){ return ''; }
+  }
+  function chkDef(k){
+    for(var i = 0; i < CHK_DEFS.length; i++){ if(CHK_DEFS[i].k === k) return CHK_DEFS[i]; }
+    return null;
+  }
+  /* 슬러그(chanel·w-chanel·bv…) → 대분류 키(bag·wallet…), 대분류 키 → 한글 이름 */
+  function chkSlugGroup(){
+    var m = {};
+    try{
+      (META.categories || []).forEach(function(c){ if(c && c.slug) m[String(c.slug)] = String(c.group || ''); });
+    }catch(e){}
+    return m;
+  }
+  function chkGroupLab(){
+    var m = {};
+    try{
+      (META.groups || []).forEach(function(g){ if(g && g.key) m[String(g.key)] = g.label || String(g.key); });
+    }catch(e){}
+    return m;
+  }
+  /* 「많은 것부터」 보조 설명 — 예: «샤넬 가방» 107 · «루이비통 가방» 41 */
+  function chkTop(list, f, n){
+    var m = {}, ord = [];
+    list.forEach(function(e){
+      var v = f(e);
+      if(!v) return;
+      if(m[v] == null){ m[v] = 0; ord.push(v); }
+      m[v]++;
+    });
+    ord.sort(function(a, b){ return m[b] - m[a]; });
+    return ord.slice(0, n).map(function(v){ return v + ' ' + m[v]; }).join(' · ');
+  }
+  /* 사진(④) 캐시 키 — 이름·사진만 고친 수정에는 그대로 쓰고, 전체·가방 건수가 바뀌면(이동·신상) 새로 센다 */
+  function chkVer(){
+    var bag = 0;
+    try{ (META.groups || []).forEach(function(g){ if(g && g.key === 'bag') bag = g.count || 0; }); }catch(e){}
+    return String(META && META.total || 0) + '-' + bag;
+  }
+  /* 관리자 점검용 내려받기 — [↻ 다시 계산] 직후에는 브라우저 캐시를 건너뛴다 */
+  function chkFetch(path){
+    if(CHK.fresh){
+      return fetchRetry(path + (path.indexOf('?') >= 0 ? '&' : '?') + 'cb=' + Date.now(), null, 0);
+    }
+    return fetchJSON(path);
+  }
+  /* ①②③⑤ — 검색 색인 8개(약 3.5MB)만 받아 전수 집계. 결과는 DATA_V(데이터 버전)별로 기억한다 */
+  function chkCompute(){
+    if(CHK.res && CHK.ver === (DATA_V || '')) return Promise.resolve(CHK.res);
+    if(CHK.busy) return CHK.busy;
+    var sg = chkSlugGroup(), gl = chkGroupLab();
+    var keys = (META && META.groups && META.groups.length)
+      ? META.groups.map(function(g){ return String(g.key); })
+      : ['bag', 'clothes', 'shoes', 'wallet', 'watch', 'jewelry', 'hat', 'belt'];
+    CHK.busy = Promise.all(keys.map(function(k){
+      return chkFetch('data/s-' + k + '.json').catch(function(){ return []; });
+    })).then(function(parts){
+      var byId = {}, lists = {bagname:[], walletname:[], catbrand:[], nocode:[]}, total = 0;
+      parts.forEach(function(list){
+        (list || []).forEach(function(r){
+          if(!r || !r.length) return;
+          var e = {
+            i: String(r[5] == null ? '' : r[5]), n: String(r[0] == null ? '' : r[0]),
+            b: String(r[1] == null ? '' : r[1]), c: String(r[2] == null ? '' : r[2]),
+            d: String(r[3] == null ? '' : r[3]), x: String(r[4] == null ? '' : r[4]),
+            k: (parseInt(r[6], 10) || 0)
+          };
+          e.g = sg[e.x] || '';
+          e.gl = gl[e.g] || e.g;
+          total++;
+          if(e.i && !byId[e.i]) byId[e.i] = e;
+          if(e.g === 'wallet' && (e.n.indexOf('가방') >= 0 || e.n.indexOf('백') >= 0)) lists.bagname.push(e);
+          if(e.g === 'bag' && e.n.indexOf('지갑') >= 0) lists.walletname.push(e);
+          if(e.c && e.b && sNorm(e.c) === sNorm(e.b)) lists.catbrand.push(e);
+          if(!e.d.replace(/\s/g, '')) lists.nocode.push(e);
+        });
+      });
+      var ds = {};
+      ds.bagname = chkTop(lists.bagname, function(e){ return '«' + e.n + '»'; }, 2);
+      ds.walletname = chkTop(lists.walletname, function(e){ return e.b; }, 2);
+      ds.catbrand = chkTop(lists.catbrand, function(e){ return e.b; }, 3);
+      ds.nocode = chkTop(lists.nocode, function(e){ return e.gl; }, 2);
+      CHK.res = {v: (DATA_V || ''), at: chkNow(), total: total, byId: byId, lists: lists, ds: ds};
+      CHK.ver = DATA_V || '';
+      CHK.busy = null;
+      return CHK.res;
+    }).catch(function(){ CHK.busy = null; return null; });
+    return CHK.busy;
+  }
+  /* ④ 가방 사진 5장 이하 — 사진 장수는 색인에 없어 가방 청크를 4개씩 나눠 훑는다 */
+  function chkPhotoStart(){
+    if(!CHK.panel) return;
+    if(CHK.ph || CHK.phBusy){ chkRender(); return; }
+    try{
+      var o = JSON.parse(localStorage.getItem(CHK_KEY) || 'null');
+      if(o && o.v === chkVer() && o.ids && typeof o.ids.length === 'number'){
+        CHK.ph = {list: o.ids.map(function(id){
+          var e = CHK.res && CHK.res.byId[String(id)];
+          return {i: String(id), x: e ? e.x : '', k: e ? e.k : 0};
+        }), six: (o.six || 0), at: o.at || ''};
+        chkRender();
+        return;
+      }
+    }catch(e){}
+    var cats = ((META && META.categories) || []).filter(function(c){ return c && c.group === 'bag' && c.slug && c.chunks; });
+    var tasks = [];
+    cats.forEach(function(c){
+      var n = parseInt(c.chunks, 10) || 0;
+      for(var i = 0; i < n; i++) tasks.push([String(c.slug), i]);
+    });
+    if(!tasks.length){ CHK.ph = {list: [], six: 0}; chkRender(); return; }
+    var gen = (CHK.gen = (CHK.gen || 0) + 1);
+    var at = 0, doneN = 0, list = [], six = 0, failN = 0;
+    CHK.phA = 0; CHK.phB = tasks.length;
+    CHK.phBusy = new Promise(function(res){
+      var running = 0;
+      function step(){
+        if(at >= tasks.length && running === 0){ res(); return; }
+        while(running < 4 && at < tasks.length){
+          (function(t){
+            running++;
+            chkFetch('data/c/' + t[0] + '-' + t[1] + '.json').then(function(arr){
+              (arr || []).forEach(function(p){
+                if(!p || !p.i) return;
+                var c = (p.m || []).length;
+                if(c <= 6) six++;
+                if(c <= 5) list.push({i: String(p.i), x: t[0], k: t[1], p: p});
+              });
+            }).catch(function(){ failN++; }).then(function(){
+              running--; doneN++; CHK.phA = doneN;
+              /* 그리는 데서 오류가 나도 남은 청크 세기는 계속 간다 */
+              try{ if(gen === CHK.gen) chkRender(); }catch(e){}
+              step();
+            });
+          })(tasks[at++]);
+        }
+      }
+      step();
+    }).then(function(){
+      if(gen !== CHK.gen) return;
+      CHK.ph = {list: list, six: six, at: chkNow(), fail: failN};
+      CHK.phBusy = null;
+      /* 일부 파일을 못 읽었으면 저장하지 않는다 — 다음에 열 때 다시 센다(0건으로 굳지 않게) */
+      if(!failN){
+        try{
+          localStorage.setItem(CHK_KEY, JSON.stringify({v: chkVer(), at: chkNow(), six: six,
+            ids: list.map(function(x){ return x.i; })}));
+        }catch(e){}
+      }
+      chkRender();
+    });
+  }
+  function chkList(k){
+    if(k === 'fewphoto') return CHK.ph ? CHK.ph.list : [];
+    return (CHK.res && CHK.res.lists[k]) ? CHK.res.lists[k] : [];
+  }
+  function chkCount(k){
+    if(k === 'fewphoto') return CHK.ph ? CHK.ph.list.length : null;
+    return CHK.res ? chkList(k).length : null;
+  }
+  function chkDesc(k){
+    if(k === 'fewphoto'){
+      if(CHK.ph) return '6장 이하까지 ' + CHK.ph.six + '건' + (CHK.ph.fail ? ' · ' + CHK.ph.fail + '개 못 읽음' : '');
+      if(CHK.phB) return '사진 수 확인 중 ' + CHK.phA + '/' + CHK.phB;
+      return '사진 수 확인 준비 중';
+    }
+    return (CHK.res && CHK.res.ds[k]) ? CHK.res.ds[k] : '';
+  }
+  /* 패널·버튼은 관리자 모드에서 한 번만 만든다 */
+  function adminChkBoot(){
+    if(!ADMIN || CHK.panel) return;
+    var st = document.createElement('style');
+    st.textContent = '#adminBar #admChkBtn{background:#2c2c2c;color:#f0c419;font-weight:600}'+
+      '#adminBar .ab-chkquick{display:none}'+
+      '#adminBar.ab-min .ab-chkquick{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 12px;border:0;border-radius:17px;background:rgba(21,21,21,.92);color:#f0c419;font:600 10.5px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 3px 12px rgba(0,0,0,.32);touch-action:manipulation;white-space:nowrap}'+
+      '#adminBar.ab-min .ab-chkquick:active{background:#000}'+
+      '#admChk{position:fixed;inset:0;z-index:100002;display:none;background:rgba(6,6,6,.72);padding:14px 12px;box-sizing:border-box;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}'+
+      '#admChk.on{display:flex;align-items:flex-start;justify-content:center}'+
+      '#admChk .ck-bx{width:100%;max-width:600px;max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);display:flex;flex-direction:column;background:#161616;color:#f2f2f2;border:1px solid #2c2c2c;border-radius:10px;font:13px/1.5 system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.55);overflow:hidden;transform:translateY(8px);transition:transform .16s}'+
+      '#admChk.on .ck-bx{transform:none}'+
+      '#admChk .ck-hd{display:flex;align-items:flex-start;gap:10px;padding:16px 16px 10px;border-bottom:1px solid #262626}'+
+      '#admChk .ck-t{font-size:15px;font-weight:700;letter-spacing:-.01em}'+
+      '#admChk .ck-sub{font-size:11px;color:#8f8f8f;margin-top:3px}'+
+      '#admChk .ck-x{margin-left:auto;width:34px;height:34px;flex:none;border:0;border-radius:8px;background:#262626;color:#ddd;font-size:15px;font-weight:600;line-height:1}'+
+      '#admChk .ck-st{display:flex;align-items:center;gap:8px;padding:9px 16px 4px;font-size:10.5px;color:#9a9a9a}'+
+      '#admChk .ck-rf{margin-left:auto;border:1px solid #3a3a3a;background:#202020;color:#ddd;border-radius:5px;font-size:10.5px;padding:6px 9px;font-weight:500}'+
+      '#admChk .ck-bd{overflow:auto;-webkit-overflow-scrolling:touch;padding:2px 10px 12px;flex:1 1 auto;min-height:0}'+
+      '#admChk .ck-r{display:flex;align-items:center;gap:9px;padding:12px 6px;border-bottom:1px solid #232323}'+
+      '#admChk .ck-r:last-child{border-bottom:0}'+
+      '#admChk .ck-i{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:9px}'+
+      '#admChk .ck-lb{font-size:12.5px;font-weight:600;color:#f2f2f2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+      '#admChk .ck-ds{font-size:10.5px;color:#8a8a8a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+      '#admChk .ck-n{flex:none;font-size:12px;font-weight:700;color:#e8c35a;white-space:nowrap}'+
+      '#admChk .ck-go{flex:none;border:1px solid #3a3a3a;border-radius:5px;background:#202020;color:#e9e9e9;font-size:11px;font-weight:600;padding:8px 10px;touch-action:manipulation}'+
+      '#admChk .ck-go:active{background:#f0c419;color:#151515;border-color:#f0c419}'+
+      '#admChk .ck-go[disabled]{opacity:.38}'+
+      '#admChk .ck-ft{padding:10px 16px 14px;border-top:1px solid #262626;font-size:10.5px;color:#8a8a8a;line-height:1.65}'+
+      '@media (max-width:560px){#admChk .ck-ds{display:none}#admChk .ck-lb{white-space:normal}}'+
+      'body.admchk-open{overflow:hidden}';
+    document.head.appendChild(st);
+
+    /* 관리자 바: 펼친 상태에는 [🔎 데이터 점검] 버튼(일괄 버튼 줄에 한 칸),
+       접힌 상태에는 「🔎 점검」 알약 — 관리자 바 높이를 더 늘리지 않는다 */
+    if(adminBar){
+      var slot = adminBar.querySelector('.ab-bulk-btns');
+      var b2 = document.createElement('button');
+      b2.id = 'admChkBtn'; b2.type = 'button'; b2.className = 'ghost';
+      b2.textContent = '🔎 데이터 점검';
+      if(slot) slot.appendChild(b2);
+      else{
+        var row = document.createElement('div');
+        row.className = 'ab-row';
+        row.appendChild(b2);
+        adminBar.appendChild(row);
+      }
+      CHK.btn = b2;
+      b2.addEventListener('click', function(e){ e.preventDefault(); dismissKeyboard(); chkOpen(); });
+      var q = document.createElement('button');
+      q.id = 'admChkQuick'; q.type = 'button'; q.className = 'ab-chkquick';
+      q.setAttribute('aria-label', '데이터 점검 열기');
+      q.textContent = '🔎 점검';
+      adminBar.insertBefore(q, adminBar.firstChild);
+      CHK.qbtn = q;
+      q.addEventListener('click', function(e){ e.preventDefault(); chkOpen(); });
+    }
+
+    var rows = CHK_DEFS.map(function(d){
+      return '<div class="ck-r" data-ck="' + d.k + '">' +
+          '<div class="ck-i"><span class="ck-lb">' + esc(d.t) + '</span><span class="ck-ds" data-ds="' + d.k + '"></span></div>' +
+          '<span class="ck-n" data-n="' + d.k + '">…</span>' +
+          '<button type="button" class="ck-go" data-go="' + d.k + '" disabled>목록 보기</button>' +
+        '</div>';
+    }).join('');
+    var box = document.createElement('div');
+    box.id = 'admChk';
+    box.innerHTML = '<div class="ck-bx" role="dialog" aria-modal="true" aria-label="관리자 데이터 점검">' +
+        '<div class="ck-hd"><div><div class="ck-t">데이터 점검</div><div class="ck-sub" id="ckSub">불러오는 중…</div></div>' +
+          '<button type="button" class="ck-x" id="ckClose" aria-label="닫기">✕</button></div>' +
+        '<div class="ck-st"><span id="ckStat">계산 중…</span><button type="button" class="ck-rf" id="ckRefresh">↻ 다시 계산</button></div>' +
+        '<div class="ck-bd" id="ckBody">' + rows + '</div>' +
+        '<div class="ck-ft">※ 관리자(?admin=1)에서만 열립니다. [목록 보기]를 누르면 그 상품만 목록에 뜨고, 카드의 초록 [수정]·노란 [이동]으로 바로 고칩니다.</div>' +
+      '</div>';
+    document.body.appendChild(box);
+    CHK.panel = box;
+    CHK.body = box.querySelector('#ckBody');
+    CHK.stat = box.querySelector('#ckStat');
+    box.addEventListener('click', function(e){
+      if(e.target === box){ chkClose(); return; }
+      var near = e.target.closest ? e.target.closest('[data-go], #ckClose, #ckRefresh') : null;
+      if(near){
+        e.preventDefault(); e.stopPropagation();
+        if(near.id === 'ckClose'){ chkClose(); return; }
+        if(near.id === 'ckRefresh'){ chkRefresh(); return; }
+        chkShow(near.getAttribute('data-go'));
+        return;
+      }
+      /* 폰에서는 줄 아무 데나 눌러도 그 목록으로 (건수를 아직 못 세었으면 넘어간다) */
+      var row = e.target.closest ? e.target.closest('.ck-r') : null;
+      if(!row) return;
+      if(row.querySelector('[data-go][disabled]')) return;
+      e.preventDefault(); e.stopPropagation();
+      chkShow(row.getAttribute('data-ck'));
+    });
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && CHK.panel && CHK.panel.classList.contains('on')) chkClose();
+    });
+  }
+  function chkOpen(){
+    if(!ADMIN) return;
+    CHK.fresh = false;
+    adminChkBoot();
+    if(!CHK.panel) return;
+    CHK.panel.classList.add('on');
+    document.body.classList.add('admchk-open');
+    var sub = CHK.panel.querySelector('#ckSub');
+    if(sub) sub.textContent = '지금 데이터 기준 · ' + chkDayKST();
+    if(CHK.res && CHK.ver === (DATA_V || '')){ chkRender(); chkPhotoStart(); return; }
+    if(!META){ chkWaitMeta(); return; }
+    chkRun();
+  }
+  function chkClose(){
+    if(!CHK.panel) return;
+    CHK.panel.classList.remove('on');
+    document.body.classList.remove('admchk-open');
+  }
+  function chkWaitMeta(){
+    var n = 0;
+    var t = setInterval(function(){
+      n++;
+      if(META){ clearInterval(t); chkRun(); return; }
+      if(n > 40){
+        clearInterval(t);
+        if(CHK.stat) CHK.stat.textContent = '상품 목록(meta)을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.';
+      }
+    }, 300);
+  }
+  function chkRefresh(){
+    CHK.res = null; CHK.ver = null; CHK.busy = null;
+    CHK.ph = null; CHK.phBusy = null; CHK.gen = (CHK.gen || 0) + 1;
+    CHK.fresh = true;
+    try{ localStorage.removeItem(CHK_KEY); }catch(e){}
+    chkRun();
+  }
+  function chkRun(){
+    if(!CHK.panel) return;
+    if(CHK.stat) CHK.stat.textContent = '계산 중…';
+    CHK_DEFS.forEach(function(d){
+      var nEl = CHK.panel.querySelector('[data-n="' + d.k + '"]');
+      var gEl = CHK.panel.querySelector('[data-go="' + d.k + '"]');
+      if(nEl && d.k !== 'fewphoto') nEl.textContent = '…';
+      if(gEl) gEl.setAttribute('disabled', 'disabled');
+    });
+    chkCompute().then(function(res){
+      if(!CHK.panel) return;
+      if(!res){
+        if(CHK.stat) CHK.stat.textContent = '데이터를 불러오지 못했습니다. [↻ 다시 계산]을 눌러 주세요.';
+        return;
+      }
+      if(CHK.stat){
+        var mt = chkMetaAt();
+        CHK.stat.textContent = res.total.toLocaleString('en-US') + '건 확인 · ' + res.at + ' 계산' +
+          (mt ? ' · 데이터 갱신 ' + mt : '');
+      }
+      chkRender();
+      chkPhotoStart();
+    });
+  }
+  function chkRender(){
+    if(!CHK.panel) return;
+    if(CHK.res){
+      var sub = CHK.panel.querySelector('#ckSub');
+      if(sub) sub.textContent = '지금 데이터 ' + CHK.res.total.toLocaleString('en-US') + '건 기준 · ' + chkDayKST();
+    }
+    CHK_DEFS.forEach(function(d){
+      var nEl = CHK.panel.querySelector('[data-n="' + d.k + '"]');
+      var dEl = CHK.panel.querySelector('[data-ds="' + d.k + '"]');
+      var gEl = CHK.panel.querySelector('[data-go="' + d.k + '"]');
+      var c = chkCount(d.k);
+      if(nEl) nEl.textContent = (c == null) ? '확인 중' : c.toLocaleString('en-US') + '건';
+      if(dEl) dEl.textContent = chkDesc(d.k);
+      if(gEl){
+        if(c) gEl.removeAttribute('disabled');
+        else gEl.setAttribute('disabled', 'disabled');
+      }
+    });
+  }
+  /* [목록 보기] — 그 상품만 상품 목록에 그린다(카드의 삭제·이동·수정 버튼 그대로 사용) */
+  function chkResolve(items){
+    var groups = {}, order = [], allHaveP = true;
+    items.forEach(function(it){
+      if(!it.p) allHaveP = false;
+      if(it.p || !it.x) return;
+      var key = it.x + '-' + it.k;
+      if(!groups[key]){ groups[key] = 1; order.push(key); }
+    });
+    if(allHaveP) return Promise.resolve(items.map(function(it){ return it.p; }));
+    return Promise.all(order.map(function(key){
+      var ix = key.split('-'), k = parseInt(ix.pop(), 10) || 0, x = ix.join('-');
+      return chkFetch('data/c/' + x + '-' + k + '.json').catch(function(){ return []; });
+    })).then(function(lists){
+      var maps = {};
+      order.forEach(function(key, i){
+        var m = {};
+        (lists[i] || []).forEach(function(p){ if(p && p.i) m[String(p.i)] = p; });
+        maps[key] = m;
+      });
+      var out = [];
+      items.forEach(function(it){
+        if(it.p){ out.push(it.p); return; }
+        var m = maps[it.x + '-' + it.k];
+        if(m && m[String(it.i)]) out.push(m[String(it.i)]);
+      });
+      return out;
+    });
+  }
+  function chkShow(k){
+    var def = chkDef(k);
+    if(!def) return;
+    var list = chkList(k);
+    if(!list.length){ showToast('해당 상품이 없습니다'); return; }
+    chkClose();
+    state.mode = 'chk'; state.chkKey = k; state.chkTitle = def.t;
+    state.q = ''; state.sGroup = null; state.sBrand = null;
+    state.winter = false; state.holiday = false; state.week = false;
+    state.group = '전체'; state.cat = null; state.brand = null; state.queue = null;
+    state.done = true; state.busy = false; state.items = []; state.page = 0;
+    try{ if(detail && !detail.hidden) closeDetail(); }catch(e){}
+    if(sentinel) sentinel.style.display = 'none';
+    var cn = el('catName'); if(cn) cn.textContent = 'DATA CHECK';
+    setCatCount(list.length);
+    renderTabs(); renderCatMenu(); renderBrands(); renderSeason();
+    grid.innerHTML = '<div class="empty"><div class="big">Check</div><p>' + esc(def.t) + '<br>' + list.length + '개를 불러오는 중입니다…</p></div>';
+    updateLine();
+    try{ window.scrollTo({top: 0, behavior: 'auto'}); }catch(e){}
+    adminMsg('데이터 점검 · ' + def.t + ' — 목록을 불러오는 중…');
+    chkResolve(list).then(function(items){
+      if(state.mode !== 'chk' || state.chkKey !== k) return;
+      state.items = items;
+      if(!items.length){
+        grid.innerHTML = '<div class="empty"><div class="big">Empty</div><p>상품을 찾지 못했습니다.<br>[↻ 다시 계산] 후 다시 눌러 주세요.</p></div>';
+        updateLine();
+        return;
+      }
+      grid.innerHTML = items.map(function(p, i){ return cardHTML(p, i); }).join('');
+      updateLine();
+      adminMsg('데이터 점검 · ' + def.t + ' · ' + items.length + '개' +
+        (items.length < list.length ? ' (목록 ' + list.length + '개 중 ' + items.length + '개를 찾았습니다)' : '') +
+        ' — 카드의 초록 [수정]·노란 [이동]으로 고치고, 다 고친 뒤 [↻ 다시 계산]을 누르면 건수가 줄어듭니다.');
+    }).catch(function(){
+      if(state.mode !== 'chk' || state.chkKey !== k) return;
+      grid.innerHTML = '<div class="empty"><div class="big">Check</div><p>목록을 불러오지 못했습니다.<br>잠시 뒤 다시 눌러 주세요.</p></div>';
+      updateLine();
+    });
+  }
+  /* 점검 목록에서 정렬을 눌러도 상품 목록을 새로 부르지 않고 지금 목록만 다시 세운다 */
+  function chkSort(){
+    if(state.mode !== 'chk') return;
+    var t = function(p){
+      if(p && p.t) return p.t;
+      return parseInt(String((p && p.d) || '').replace(/[^0-9]/g, ''), 10) || 0;
+    };
+    var old = (state.sort === 'old');
+    state.items = state.items.slice().sort(function(a, b){ return old ? (t(a) - t(b)) : (t(b) - t(a)); });
+    grid.innerHTML = state.items.map(function(p, i){ return cardHTML(p, i); }).join('');
+    updateLine();
+  }
+
   function admToken(){
     try{ return (localStorage.getItem('vivid_admin_pat') || '').trim(); }catch(e){ return ''; }
   }
@@ -7688,8 +8165,10 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     var ct = el('countText');
     if(ct && state.items){
       state.items = state.items.filter(function(p){ return p.i !== id; });
-      ct.textContent = (state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared')
-        ? state.items.length + ' items' : feedShownText();
+      ct.textContent = (state.mode === 'chk')
+        ? state.items.length + '개'
+        : ((state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared')
+          ? state.items.length + ' items' : feedShownText());
     }
     if(!silent) showToast(msg || '게시글을 삭제했습니다');
   }
@@ -8655,6 +9134,19 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     var oldGroupKey = (p.s === 'jewelry') ? 'watch' : (p.s || '');
     var dstS = (dstSlug === 'jewelry') ? 'jewelry' : (cat.group || 'etc');
     var dstC = cat.label || '', dstG = cat.gl || '';
+    /* 2026-12-14 데이터 점검 ③: 게시판(브랜드 칸)으로 옮기면 카테고리 칸에 브랜드명이 그대로 들어가
+       상세에 «카테고리 CHANEL»처럼 브랜드가 한 번 더 찍혔다(오늘 ③ 27건이 전부 이 경로).
+       이름과 대분류로 품목을 다시 잡아, 이동이 ③을 새로 만들지 않게 한다. */
+    if(dstC && p.b && sNorm(dstC) === sNorm(p.b)){
+      var nmv = String(p.n || ''), prevC = String(p.c || '').trim(), guess = '';
+      if(dstS === 'bag' && (nmv.indexOf('가방') >= 0 || nmv.indexOf('백') >= 0)) guess = '가방';
+      else if(dstS === 'wallet' && nmv.indexOf('파우치') >= 0) guess = '파우치';
+      else if(dstS === 'wallet' && nmv.indexOf('지갑') >= 0) guess = '지갑';
+      else if(prevC && sNorm(prevC) !== sNorm(p.b)) guess = prevC;
+      if(!guess) guess = ({bag:'가방', wallet:'지갑', clothes:'의류', shoes:'신발', hat:'모자',
+                           watch:'시계', jewelry:'주얼리', belt:'벨트'})[dstS] || dstC;
+      dstC = guess;
+    }
 
     var moved = {};
     for(var k in p){ if(Object.prototype.hasOwnProperty.call(p, k)) moved[k] = p[k]; }
@@ -8766,6 +9258,8 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
         });
       }
       hideCard(p.i, '게시판을 옮겼습니다 · ' + dstC, quiet);
+      /* 2026-12-14: 옮긴 뒤 관리자 «데이터 점검» 숫자가 옛 값으로 남지 않게 다시 세게 한다 */
+      try{ CHK.res = null; CHK.ver = null; }catch(e){}
       say('이동 완료 · ' + dstC + ' (다른 기기·방문자는 새로고침하면 반영됩니다)');
       tip('이동 완료 · ' + dstC);
       return { ok: true, to: dstC };
