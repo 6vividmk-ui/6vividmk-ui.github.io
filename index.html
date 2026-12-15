@@ -184,6 +184,7 @@ a{color:inherit;text-decoration:none}
 .notice .nt{display:block;font-size:11.5px;font-weight:500;letter-spacing:.01em}
 .notice .nd{display:block;font-size:9.5px;color:var(--muted);margin-top:3px;line-height:1.6;font-weight:300}
 .notice .na{flex:none;white-space:nowrap;font-size:9px;font-weight:700;letter-spacing:.14em;color:var(--kakao);background:var(--kakao-bg);border-radius:0;padding:8px 11px;padding-left:calc(11px + .14em)}
+.notice .nt-short{display:none}
 @media(min-width:900px){
   .notice{margin:0 auto;max-width:1240px;padding:13px 40px;border-bottom:1px solid var(--line);border-top:1px solid var(--line-soft);margin-top:0}
 }
@@ -1206,6 +1207,98 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
 .sn-list{margin:7px 0 0;padding:0;list-style:none;display:none}
 .sn-list.on{display:block}
 .sn-list li{font-size:10px;color:var(--muted);letter-spacing:.02em;line-height:1.9}
+
+/* ===== 2026-12-15 개선 (지은님 승인 7건 중 우리 몫) =====
+   ① TODAY UPDATE 아래 '오늘 신상 브랜드별 빠른 칩'  ② 모바일 하단 고정 4버튼 바
+   ③ '이번 주 신상' 날짜별 묶어 보기  ④ 모바일 첫 화면 안내 중복 정리
+   ⑤ 상세 대표 사진 위아래 빈 검정 없애기  ⑦ 햄버거 '찜한 상품' 개수 표시
+   색은 이 사이트의 테마 변수(--paper·--line·--accent·--gold·--ink·--muted)만 쓴다. */
+
+/* ① 오늘 신상 브랜드 칩 — TODAY UPDATE 머리글 바로 아래, 옆으로 밀어 보는 한 줄 */
+.today-brands{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:11px 20px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.today-brands::-webkit-scrollbar{display:none}
+.today-brands.hide{display:none}
+.today-brands .tb-lbl{flex:none;font-family:"Cormorant Garamond",Georgia,serif;font-size:11px;letter-spacing:.18em;color:var(--accent);text-transform:uppercase;padding-right:3px}
+.today-brands .tchip{flex:none;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px;background:var(--paper);
+  border:1px solid rgba(201,169,110,.42);color:#DCDCE2;font-size:10.5px;letter-spacing:.05em;white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;transition:background .15s,color .15s,border-color .15s}
+.today-brands .tchip .n{font-size:9.5px;color:#9A9AA5;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.today-brands .tchip.on{background:var(--gold);border-color:var(--gold);color:#0B0B0D;font-weight:600}
+.today-brands .tchip.on .n{color:#3A2F19}
+@media(min-width:900px){ .today-brands{padding:15px 0 2px} }
+@media(max-width:768px){ .today-brands{padding:8px 20px 0} .today-brands .tchip{height:30px} }
+
+/* ③ 이번 주 신상 — 날짜 칩 줄과 목록 안 날짜 구분선 */
+.weekdays{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:11px 20px 1px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.weekdays::-webkit-scrollbar{display:none}
+.weekdays.hide{display:none}
+.weekdays .wchip{flex:none;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;background:var(--paper);border:1px solid var(--line);
+  color:#DCDCE2;font-size:10.5px;letter-spacing:.04em;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.weekdays .wchip .n{font-size:9.5px;color:#9A9AA5;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.weekdays .wchip.on{background:#12161B;border-color:rgba(201,169,110,.62);color:#F0E2C4;font-weight:600}
+.weekdays .wchip.on .n{color:#C9AE7C}
+.weekdays .wchip.rest{color:#9A9AA5}
+.daysep{grid-column:1/-1;display:flex;align-items:baseline;gap:9px;padding:22px 2px 2px;margin-top:2px;
+  border-top:1px solid var(--line-soft);font-size:11.5px;color:#EDEDF0;letter-spacing:.06em}
+.daysep:first-child{border-top:0;padding-top:6px}
+.daysep .dd{font-family:"Cormorant Garamond",Georgia,serif;font-size:15px;letter-spacing:.1em;color:var(--gold-hi)}
+.daysep .dw{font-size:10.5px;color:#B7B7C0;letter-spacing:.08em}
+.daysep .dn{margin-left:auto;font-size:9.5px;color:#8E8E98;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+@media(min-width:900px){ .weekdays{padding:12px 0 1px} .daysep{padding:26px 0 2px} }
+
+/* ④ 모바일 첫 화면 — 상단 띠와 같은 문구를 두 번 띄우지 않고, 첫 상품이 화면 위로 올라오게 */
+@media(max-width:768px){
+  .notice{padding:9px 14px;gap:10px;min-height:40px}
+  .notice .ni{width:22px;height:22px}
+  .notice .ni svg{width:12px;height:12px}
+  .notice .nt{display:none}
+  .notice .nt-short{display:block;font-size:11px;font-weight:500;letter-spacing:.01em;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .notice .nd{display:none}
+  .notice .na{display:none}
+  .hero-inner{padding:12px 20px 10px}
+  .hero-copy h1{margin:6px 0 5px}
+  .hero-copy p{line-height:1.5}
+  .isearch{padding:10px 20px 2px}
+  .today{padding:12px 0 8px}
+  .today-head{padding:0 20px 10px}
+}
+
+/* ⑤ 상세 대표 사진 — 고정 3:4 상자에 가두지 않고 사진 실제 비율대로 (위아래 빈 검정 없앰) */
+.gal-track{align-items:flex-start}
+.gal-track figure{aspect-ratio:auto;max-height:none;background:transparent}
+.gal-track img{width:100%;height:auto;max-height:min(78vh,720px);object-fit:contain}
+@media(min-width:900px){ .gal-track figure{aspect-ratio:auto;max-height:none} }
+
+/* ② 모바일 하단 고정 4버튼 바 — 홈 · 검색 · 찜 · 카톡 문의 */
+.mbar{display:none}
+@media(max-width:768px){
+  .mbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:88;
+    background:rgba(11,11,13,.97);border-top:1px solid rgba(201,169,110,.3);
+    padding:0 4px env(safe-area-inset-bottom);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+  .mbar .mb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:54px;
+    background:none;border:0;color:#B7B7C0;font-size:10px;letter-spacing:.04em;text-decoration:none;-webkit-tap-highlight-color:transparent}
+  .mbar .mb svg{width:19px;height:19px;stroke-width:1.5;fill:none;stroke:currentColor}
+  .mbar .mb .mbn{display:inline;min-width:0;height:auto;padding:0;margin:0 0 0 1px;background:none;color:inherit;font-size:10px;font-weight:600;font-variant-numeric:tabular-nums;vertical-align:0}
+  .mbar .mb.on{color:var(--gold-hi)}
+  .mbar .mb-k{flex:1.35;flex-direction:row;gap:7px;height:44px;margin:5px 4px 5px 2px;background:var(--kakao-bg);color:var(--kakao);
+    font-size:11px;font-weight:700;letter-spacing:.02em}
+  .mbar .mb-k svg{width:17px;height:17px;fill:currentColor;stroke:none}
+  /* 본문·푸터가 바에 가리지 않게 아래 여백을 준다 */
+  body{padding-bottom:calc(54px + env(safe-area-inset-bottom))}
+  /* 바가 보일 때는 플로팅 카톡 버튼을 숨겨 겹치지 않게 한다 */
+  .fab{display:none}
+  .toTop{bottom:calc(68px + env(safe-area-inset-bottom))}
+  body.detail-open .toTop{bottom:calc(160px + env(safe-area-inset-bottom))}
+}
+/* 상세 화면·라이트박스·모달·검색·서랍이 열리면 4버튼 바를 숨긴다 */
+body.detail-open .mbar{display:none}
+body.promo-open .mbar{display:none}
+@supports selector(body:has(a)){
+  body:has(.lb:not([hidden])) .mbar,
+  body:has(.qr:not([hidden])) .mbar,
+  body:has(.sp.on) .mbar,
+  body:has(.drawer.on) .mbar{display:none}
+}
 </style>
 </head>
 <body>
@@ -1289,6 +1382,8 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     <span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="M4 17l4.5-4.2L13 17l2.6-2.3L20 18"/></svg></span>
     <span class="nb">
       <span class="nt">사이트에 없는 상품도 사진만 주시면 찾아드립니다</span>
+      <!-- 2026-12-15 개선 #4: 모바일에서는 상단 띠와 같은 문구를 두 번 띄우지 않고 한 줄 링크로 남긴다 -->
+      <span class="nt-short">찾는 상품이 없으시면 카톡으로 문의해 주세요 →</span>
       <span class="nd">찾으시는 상품 사진을 카카오톡으로 보내주시면 최상급으로 바로 찾아드립니다.</span>
     </span>
     <span class="na">카톡 문의</span>
@@ -1322,6 +1417,8 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
       </div>
       <span class="more" id="todayDate">방금 업데이트</span>
     </div>
+    <!-- 2026-12-15 개선 #1: 오늘 신상 브랜드별 빠른 칩 (TODAY UPDATE 머리글 바로 아래) -->
+    <div class="today-brands hide" id="todayBrands" role="group" aria-label="오늘 신상 브랜드별로 보기"></div>
     <div class="today-grid" id="todayGrid"></div>
     <div class="today-more"><a href="#catalog" id="todayMore">전체 상품 보기 <span>→</span></a></div>
   </section>
@@ -1339,6 +1436,8 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
         <span class="season-hint hide" id="winterHint">다시 누르면 전체 상품</span>
         <span class="season-hint hide" id="holidayHint">다시 누르면 전체 상품</span>
       </nav>
+      <!-- 2026-12-15 개선 #3: '이번 주 신상'을 골랐을 때만 나오는 날짜 칩 줄 -->
+      <div class="weekdays hide" id="weekDays" role="group" aria-label="이번 주 신상 날짜별로 보기"></div>
       <div class="brands hide" id="brands" aria-label="브랜드"></div>
       <div class="brands sfilters hide" id="searchFilters" aria-label="검색 필터"></div>
       <button type="button" class="cat-hint hide" id="walletHint" aria-label="지갑 상품은 지갑·잡화 탭으로 이동"></button>
@@ -1440,6 +1539,27 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   </div>
 </div>
 
+<!-- 2026-12-15 개선 #2: 모바일 하단 고정 4버튼 바 (홈 · 검색 · 찜 · 카톡 문의).
+     769px 이하에서만 보이고, 상세·라이트박스·모달·검색창·서랍이 열리면 CSS 로 숨긴다. -->
+<nav class="mbar" id="mBar" aria-label="빠른 메뉴">
+  <button type="button" class="mb" data-mb="home" aria-label="홈으로">
+    <svg viewBox="0 0 24 24"><path d="M4 11.2 12 4.5l8 6.7V20a.8.8 0 0 1-.8.8h-4.6v-6h-5.2v6H4.8A.8.8 0 0 1 4 20z"/></svg>
+    <span>홈</span>
+  </button>
+  <button type="button" class="mb" data-mb="search" aria-label="상품 검색">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+    <span>검색</span>
+  </button>
+  <button type="button" class="mb" data-mb="wish" aria-label="찜한 상품">
+    <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-9.3A4 4 0 0 1 12 7.6 4 4 0 0 1 19 10.7C19 15.6 12 20 12 20z"/></svg>
+    <span>찜 (<b class="mbn" id="mBarWish">0</b>)</span>
+  </button>
+  <a class="mb mb-k" href="https://vividmk.shop/kakao/" target="_blank" rel="noopener noreferrer" aria-label="카카오톡 문의">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.2l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.4.1.9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.5S17.1 3 12 3z"/></svg>
+    <span>카톡 문의</span>
+  </a>
+</nav>
+
 <script>
 (function(){
   "use strict";
@@ -1469,7 +1589,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   var GAL_MAX = 3;
   var META = null, CATS = {}, GRP = {};
   var state = {group:'전체', cat:null, brand:null, queue:null, q:'', mode:'feed', page:0, items:[], busy:false, done:false, sort:'new',
-               sGroup:null, sBrand:null, gen:0, winter:false, holiday:false, week:false, sview:'list'};   /* winter: ❄️ 겨울 모아보기 (2026-12-10 개선 #3) · holiday: 🎁 12/25 홀리데이 할인 (2026-12-11) · sview: 검색 결과 보기 'list' 목록 / 'photo' 사진 (2026-12-14 개선 #1) */
+               sGroup:null, sBrand:null, gen:0, winter:false, holiday:false, week:false, weekDay:0, sview:'list'};   /* weekDay: '이번 주 신상' 날짜 칩(0=전체, 20261214 형식) — 2026-12-15 개선 #3 */
   /* 지갑·모자·스카프·벨트·시계·주얼리는 브랜드가 아니라 품목이므로 '전체' 브랜드 칩 집계에서 뺀다 */
   var ITEMTYPE = {wallet:1, hat:1, scarf:1, belt:1, jewelry:1, watch:1};
 
@@ -2095,9 +2215,16 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   }
   function renderWishBadge(){
     var b = el('wishCount');
-    if(!b) return;
-    b.textContent = wish.length;
-    b.classList.toggle('on', wish.length > 0);
+    if(b){
+      b.textContent = wish.length;
+      b.classList.toggle('on', wish.length > 0);
+    }
+    /* 2026-12-15 개선 #7: 햄버거 메뉴 '찜한 상품' 숫자와 모바일 하단 바 찜 개수를
+       헤더 하트 배지와 같은 값으로 맞춘다(담은 뒤 메뉴에 0으로 남아 있던 문제). */
+    var dn = document.querySelectorAll('[data-wish-n]');
+    for(var i=0;i<dn.length;i++) dn[i].textContent = wish.length;
+    var mbn = el('mBarWish');
+    if(mbn) mbn.textContent = wish.length;
   }
   function syncHearts(){
     var hs = grid.querySelectorAll('.heart');
@@ -2204,6 +2331,9 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
      삭제 목록과 meta 를 동시에 요청하고, 화면은 meta 가 오는 즉시 그린다.
      삭제 목록은 도착하면 그때 목록에서 삭제분을 걸러 다시 그린다(applyDeletedView). */
   loadWish();
+  /* 2026-12-15 개선 #6: 브라우저의 자동 스크롤 복원과 우리 복원이 서로 밀어내지 않게
+     자동 복원을 끄고, 상세를 닫을 때 우리가 직접 보던 자리로 돌린다. */
+  try{ if('scrollRestoration' in history) history.scrollRestoration = 'manual'; }catch(e){}
   loadDeleted().then(function(){ applyDeletedView(); }).catch(function(){});
   bootMeta();
   /* 손님 화면: 첫 화면을 다 그린 뒤 8초에 한 번, 복구용 원본을 브라우저 캐시로 조용히 맞춘다.
@@ -2273,7 +2403,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     var html = '';
     html += '<div class="drawer-sec">Shop</div>';
     html += '<a class="dl top" href="#" data-group="전체">전체 상품 <span class="n">'+META.total.toLocaleString('en-US')+'</span></a>';
-    html += '<a class="dl top" href="#" data-wish="1">찜한 상품 <span class="n">'+wish.length+'</span></a>';
+    html += '<a class="dl top" href="#" data-wish="1">찜한 상품 <span class="n" data-wish-n="1">'+wish.length+'</span></a>';
     html += '<a class="dl" href="#" data-wish-share="1"><span>찜 목록 공유 링크 복사</span><span class="n">SHARE</span></a>';
     html += '<div class="drawer-sec">Category</div>';
     var topKeys = ['bag', 'clothes', 'shoes'];
@@ -2324,7 +2454,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   }
 
   /* ---------------- drawer events ---------------- */
-  function openDrawer(){ el('drawer').classList.add('on'); el('drawerBg').classList.add('on'); }
+  function openDrawer(){ el('drawer').classList.add('on'); el('drawerBg').classList.add('on'); renderWishBadge(); }
   function closeDrawer(){ el('drawer').classList.remove('on'); el('drawerBg').classList.remove('on'); }
   el('menuBtn').addEventListener('click', openDrawer);
   /* 2026-12-06: 상세 화면 상단 삼선(≡) — 위임 방식이라 상세가 다시 그려져도 항상 동작한다 */
@@ -3400,6 +3530,10 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
       /* 2026-12-13 개선 #1: BEST TOP 12 를 12건이 안 될 때 채우는 데 같은 목록을 다시 쓰지 않는다 */
       bestSeed = list;
       paintToday();
+      /* 2026-12-15 개선 #1: 오늘 올라온 신상 전체를 브랜드별로 집계해 칩에 적는다 */
+      todayBuild().then(function(){
+        paintToday();
+      }).catch(function(){});
       if(!todayBound){
         todayBound = true;
         el('todayGrid').addEventListener('click', function(e){
@@ -3441,7 +3575,92 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
       }
     }).catch(function(){});
   }
-  function todayById(id){ var L = (TODAY_TAB === 'best' && bestItems) ? bestItems.concat(todayItems) : todayItems; for(var i=0;i<L.length;i++){ if(L[i].i === id) return L[i]; } var w = findLoaded(id); if(w) return w; for(var j=0;j<wish.length;j++){ if(wish[j].i === id) return wish[j]; } return null; }
+  function todayById(id){ var L = (TODAY_TAB === 'best' && bestItems) ? bestItems.concat(todayItems) : todayItems; for(var i=0;i<L.length;i++){ if(L[i].i === id) return L[i]; } if(todayAll){ for(var j2=0;j2<todayAll.length;j2++){ if(todayAll[j2].i === id) return todayAll[j2]; } } var w = findLoaded(id); if(w) return w; for(var j=0;j<wish.length;j++){ if(wish[j].i === id) return wish[j]; } return null; }
+
+  /* ---------------- 2026-12-15 개선 #1: TODAY UPDATE 아래 '오늘 신상 브랜드별 빠른 칩' ----------------
+     손님은 TODAY UPDATE 12칸만 보고는 오늘 무슨 브랜드가 들어왔는지 알 수 없다. 가장 최근 업데이트 날짜
+     (한국 기준)에 올라온 신상 전체를 피드에서 세어 브랜드별 건수를 칩으로 보여 주고, 칩을 누르면 그 브랜드의
+     오늘 신상만 12칸에 남긴다. '전체'를 누르면 원래대로 돌아온다. */
+  var todayAll = null, todayBrandP = null, todayBrand = '';
+  function todayDayStart(){
+    var latest = (META && META.latest) || 0;
+    if(!latest) return 0;
+    var d = new Date(latest * 1000);
+    return Math.floor(new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() / 1000);
+  }
+  function todayBuild(){
+    if(todayBrandP) return todayBrandP;
+    if(!META) return Promise.resolve(todayAll || []);
+    var start = todayDayStart(), total = (META && META.feed && META.feed.all) || 1;
+    var p = new Promise(function(resolve){
+      var out = [], stop = false, i = 0;
+      function step(){
+        if(stop || i >= total){ resolve(out); return; }
+        var idx = i++;
+        (idx === 0 ? firstChunk() : fetchJSON('data/n/all-' + idx + '.json')).then(function(list){
+          list = list || [];
+          var oldest = 0;
+          for(var k=0;k<list.length;k++){
+            var q = list[k] || {}, t = Number(q.t || 0);
+            if(t && (!oldest || t < oldest)) oldest = t;
+            if(!start || t < start || isDeleted(q)) continue;
+            out.push(q);
+          }
+          if(oldest && oldest < start) stop = true;
+          step();
+        }).catch(function(){ stop = true; resolve(out); });
+      }
+      step();
+    }).then(function(out){ todayAll = out; return out; });
+    todayBrandP = p;
+    p.catch(function(){ if(todayBrandP === p) todayBrandP = null; });
+    return p;
+  }
+  function todayBrandChips(){
+    var src = todayAll || [], agg = {}, order = [];
+    for(var i=0;i<src.length;i++){
+      var b = String(src[i].b || '').trim();
+      if(!b) continue;
+      if(!agg[b]){ agg[b] = {label:b, count:0}; order.push(b); }
+      agg[b].count++;
+    }
+    order.sort(function(a,b){ return agg[b].count - agg[a].count; });
+    return order.map(function(l){ return agg[l]; });
+  }
+  /* 칩이 없거나 BEST 탭이면 숨기고, 있으면 '전체 N · 브랜드 N' 을 그린다 */
+  function renderTodayBrands(){
+    var box = el('todayBrands');
+    if(!box) return;
+    if(TODAY_TAB !== 'today' || !todayAll || !todayAll.length){ box.classList.add('hide'); box.innerHTML = ''; return; }
+    var chips = todayBrandChips();
+    if(!chips.length){ box.classList.add('hide'); box.innerHTML = ''; return; }
+    var html = '<span class="tb-lbl">Today Brand</span>';
+    html += '<button type="button" class="tchip'+(!todayBrand ? ' on' : '')+'" data-tb="" aria-pressed="'+(todayBrand?'false':'true')+'">전체<span class="n">'+todayAll.length.toLocaleString('en-US')+'</span></button>';
+    html += chips.map(function(c){
+      return '<button type="button" class="tchip'+(todayBrand === c.label ? ' on' : '')+'" data-tb="'+esc(c.label)+'" aria-pressed="'+(todayBrand === c.label ? 'true' : 'false')+'">'+esc(c.label)+'<span class="n">'+c.count.toLocaleString('en-US')+'</span></button>';
+    }).join('');
+    if(box.innerHTML !== html) box.innerHTML = html;
+    box.classList.remove('hide');
+  }
+  /* 지금 TODAY 12칸에 그릴 목록 — 브랜드 칩이 켜져 있으면 그 브랜드만 12개 */
+  function todayView(){
+    var base = (todayAll && todayAll.length) ? todayAll : todayItems;
+    if(!todayBrand) return base.slice(0, 12);
+    var out = [];
+    for(var i=0;i<base.length && out.length<12;i++){ if(String(base[i].b || '') === todayBrand) out.push(base[i]); }
+    return out;
+  }
+  (function(){
+    var box = el('todayBrands');
+    if(!box) return;
+    box.addEventListener('click', function(e){
+      var b = e.target && e.target.closest ? e.target.closest('[data-tb]') : null;
+      if(!b) return;
+      e.preventDefault();
+      todayBrand = b.getAttribute('data-tb') || '';
+      paintToday();
+    });
+  })();
   /* ---------------- 2026-12-13 개선 #1: 홈 'BEST TOP 12' 랭킹 탭 ----------------
      TODAY UPDATE 머리글을 [TODAY UPDATE | BEST TOP 12] 탭으로 바꾸고, BEST 를 누르면 같은 12칸 그리드에
      인기 상품을 1위~12위 뱃지와 함께 보여 준다. 카드 누르기·찜 하트·관리자 버튼은 TODAY UPDATE 와 똑같이 동작한다.
@@ -3452,6 +3671,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   function paintToday(){
     var box = el('todayGrid'); if(!box) return;
     var lab = el('todayDate');
+    renderTodayBrands();
     if(TODAY_TAB === 'best'){
       if(bestItems && bestItems.length){
         box.innerHTML = bestItems.map(function(p,i){ return cardHTML(p,i,i+1); }).join('');
@@ -3467,8 +3687,10 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
       }
       return;
     }
-    box.innerHTML = todayItems.map(function(p,i){ return cardHTML(p,i); }).join('');
+    box.innerHTML = todayView().map(function(p,i){ return cardHTML(p,i); }).join('');
+    renderTodayBrands();
     if(!lab) return;
+    if(todayBrand){ lab.textContent = todayBrand + ' · 오늘 신상 ' + todayView().length + '개'; return; }
     var t = todayItems.length ? (todayItems[0].t || 0) : 0;
     var d = t ? new Date(t*1000) : null;
     lab.textContent = d ? ((d.getMonth()+1)+'.'+d.getDate()+' 업데이트 · 최신순') : '최신순';
@@ -3915,6 +4137,8 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
      비어 버리므로 그때는 마지막 업데이트(latest) 기준 7일로 센다. */
   var WEEK_SPAN = 7 * 86400;
   var weekSet = null, weekCount = 0, weekP = null, weekReady = false;
+  /* 2026-12-15 개선 #3: 이번 주 신상을 등록일(t)로 나눈 날짜 묶음 — {20261214:{n:387, latest:계}} */
+  var weekDays = null, weekLastDay = 0;
   function weekCutoff(){
     var cut = Math.floor(Date.now() / 1000) - WEEK_SPAN;
     var latest = (META && META.latest) || 0;
@@ -3932,7 +4156,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     /* meta.json 이 오기 전(첫 화면 부팅 중)에는 세지 않는다 — 그때 세면 0으로 굳어 칩에 숫자가 안 나온다 */
     if(!META) return Promise.resolve({});
     var cut = weekCutoff(), total = (META && META.feed && META.feed.all) || 0;
-    var acc = {set:{}, n:0};
+    var acc = {set:{}, n:0, days:{}};
     var p = new Promise(function(resolve){
       var stop = false;
       function step(i){
@@ -3945,7 +4169,13 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
             if(t && (!oldest || t < oldest)) oldest = t;
             if(!(t >= cut) || isDeleted(p)) continue;
             var id = String(p.i || '');
-            if(id && !acc.set[id]){ acc.set[id] = 1; acc.n++; }
+            if(id && !acc.set[id]){
+              acc.set[id] = 1; acc.n++;
+              var dk = dayKey(t);
+              if(!acc.days[dk]) acc.days[dk] = {n:0, latest:0};
+              acc.days[dk].n++;
+              if(t > acc.days[dk].latest) acc.days[dk].latest = t;
+            }
           }
           /* 이 조각의 가장 오래된 상품이 기준보다 오래됬으면 다음 조각은 전부 그 이전 것이다 */
           if(oldest && oldest < cut) stop = true;
@@ -3954,7 +4184,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
       }
       step(0);
     }).then(function(set){
-      weekSet = set || acc.set; weekCount = acc.n; weekReady = true;
+      weekSet = set || acc.set; weekCount = acc.n; weekReady = true; weekDays = acc.days;
       return weekSet;
     });
     weekP = p;
@@ -4011,14 +4241,65 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     }
     var hhint = el('holidayHint');
     if(hhint){ if(state.holiday) hhint.classList.remove('hide'); else hhint.classList.add('hide'); }
+    /* 2026-12-15 개선 #3: '이번 주 신상'을 골랐을 때만 날짜 칩 줄을 보여 준다 */
+    if(!state.week) state.weekDay = 0;
+    renderWeekDays();
     paintFadeStrip(bar);
   }
+  /* ---------------- 2026-12-15 개선 #3: '이번 주 신상' 날짜별 묶어 보기 ----------------
+     최근 7일 신상이 한 덩어리로만 보여서는 언제 올라온 상품인지 알 수 없다. 등록일(t)로 나눠
+     날짜 칩(전체 N · 12.14 N · 12.13 N …)과 목록 안 날짜 구분선(12.14 화요일)을 보여 주고,
+     날짜 칩을 누르면 그날 올라온 상품만 모아 본다. */
+  function weekDayLabel(dk){ var m = Math.floor(dk/100)%100, d = dk%100; return m + '.' + d; }
+  function weekDayCount(){ return (state.weekDay && weekDays && weekDays[state.weekDay]) ? weekDays[state.weekDay].n : weekCount; }
+  function renderWeekDays(){
+    var box = el('weekDays');
+    if(!box) return;
+    if(!state.week || state.mode !== 'feed' || !weekDays){ box.classList.add('hide'); box.innerHTML = ''; return; }
+    var keys = Object.keys(weekDays).map(Number).sort(function(a,b){ return b - a; });
+    if(!keys.length){ box.classList.add('hide'); box.innerHTML = ''; return; }
+    var html = '<button type="button" class="wchip'+(!state.weekDay ? ' on' : '')+'" data-wd="0" aria-pressed="'+(!state.weekDay?'true':'false')+'">전체 <span class="n">'+weekCount.toLocaleString('en-US')+'</span></button>';
+    html += keys.map(function(dk){
+      return '<button type="button" class="wchip'+(state.weekDay === dk ? ' on' : '')+'" data-wd="'+dk+'" aria-pressed="'+(state.weekDay === dk ? 'true' : 'false')+'">'+weekDayLabel(dk)+' <span class="n">'+weekDays[dk].n.toLocaleString('en-US')+'</span></button>';
+    }).join('');
+    if(box.innerHTML !== html) box.innerHTML = html;
+    box.classList.remove('hide');
+  }
+  /* 목록 안 날짜 구분선 — 색은 테마 변수만 쓴다 */
+  function daySepHTML(dk){
+    var y = Math.floor(dk/10000), m = Math.floor(dk/100)%100, d = dk%100;
+    var wd = ['일','월','화','수','목','금','토'][new Date(y, m-1, d).getDay()];
+    var info = weekDays && weekDays[dk], tm = '';
+    if(info && info.latest){
+      var dt = new Date(info.latest*1000);
+      tm = ' · ' + (dt.getHours()<10?'0':'') + dt.getHours() + ':' + (dt.getMinutes()<10?'0':'') + dt.getMinutes() + ' 업데이트';
+    }
+    return '<div class="daysep" data-day="'+dk+'"><span class="dd">'+m+'.'+d+'</span><span class="dw">'+wd+'요일</span>'+
+      (info ? '<span class="dn">'+info.n.toLocaleString('en-US')+'건'+tm+'</span>' : '')+'</div>';
+  }
+  /* 날짜 칩을 누를 때 — 그날 상품만 다시 모아 그린다(전체 칩이면 state.weekDay=0) */
+  function setWeekDay(dk){
+    if(!state.week) return;
+    state.weekDay = dk || 0;
+    renderWeekDays(); weekHead();
+    reset(); updateLine(); loadNext(); loadMoreFill();
+  }
+  (function(){
+    var box = el('weekDays');
+    if(!box) return;
+    box.addEventListener('click', function(e){
+      var b = e.target && e.target.closest ? e.target.closest('[data-wd]') : null;
+      if(!b) return;
+      e.preventDefault();
+      setWeekDay(Number(b.getAttribute('data-wd')) || 0);
+    });
+  })();
   /* 2026-12-14 개선 #3: ● 이번 주 신상 칩 켜고 끄기. 켜면 대분류·브랜드·검색을 모두 풀고
      최근 7일 신상만 최신순으로 모아 보여 준다(목록 읽기는 loadNextSeason 을 그대로 쓴다). */
   function weekHead(){
     if(!META) return;
-    el('catName').textContent = '● 이번 주 신상';
-    setCatCount(weekCount || 0);
+    el('catName').textContent = state.weekDay ? ('● 이번 주 신상 · ' + weekDayLabel(state.weekDay)) : '● 이번 주 신상';
+    setCatCount(weekDayCount() || 0);
   }
   function setWeek(on){
     if(!META) return;
@@ -4030,6 +4311,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     state.winter = false;
     state.holiday = false;
     state.week = true;
+    state.weekDay = 0;
     state.mode = 'feed'; state.group = '전체'; state.cat = null; state.brand = null;
     state.q = ''; state.sGroup = null; state.sBrand = null; state.queue = null;
     clearSearchHash(); clearSearchInput();
@@ -4150,8 +4432,16 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
         if(state.mode !== reqMode || (state.gen || 0) !== reqGen || !seasonOn()){ state.busy = false; return; }
         state.page++;
         var add = keepLive(list).filter(seasonHit);
+        /* 2026-12-15 개선 #3: 날짜 칩을 골랐으면 그날 올라온 상품만 남긴다 */
+        if(state.week && state.weekDay) add = add.filter(function(p){ return dayKey(p.t || 0) === state.weekDay; });
         if(state.sort === 'old') add = add.slice().reverse();
         if(add.length) appendCards(add);
+        /* 고른 날짜보다 오래된 조각까지 왔으면 더 읽지 않는다 */
+        if(state.week && state.weekDay){
+          var oldestT = 0;
+          for(var oi=0;oi<list.length;oi++){ var ot = Number((list[oi]||{}).t || 0); if(ot && (!oldestT || ot < oldestT)) oldestT = ot; }
+          if(oldestT && dayKey(oldestT) < state.weekDay) state.done = true;
+        }
         if(state.items.length >= 60 || state.page >= total){
           state.busy = false;
           if(state.page >= total){
@@ -4440,6 +4730,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   function reset(){
     state.items = []; state.page = 0; state.busy = false; state.done = false;
     state.gen = (state.gen || 0) + 1;   /* 늦게 온 목록이 다른 화면에 붙지 않게 하는 세대 번호 */
+    weekLastDay = 0;                     /* 2026-12-15 개선 #3: 날짜 구분선을 처음부터 다시 */
     grid.innerHTML = ''; sentinel.style.display = 'flex';
     if(state.mode === 'acc') accReset();
   }
@@ -4501,7 +4792,7 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     if(linkCopyBtn) linkCopyBtn.hidden = (state.mode === 'wish' || state.mode === 'shared' || state.mode === 'chk');
     renderViewTog();
     if(state.week && state.mode === 'feed'){
-      resultText.innerHTML = '<b>● 이번 주 신상</b> · 최근 7일';
+      resultText.innerHTML = '<b>● 이번 주 신상</b> · 최근 7일' + (state.weekDay ? ' · ' + weekDayLabel(state.weekDay) : '');
       countText.textContent = feedShownText();
       return;
     }
@@ -4873,7 +5164,18 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
     var wrap = document.createElement('div');
     /* 이어 붙이는 조각에서도 전체 순서로 상단 6장을 가려낸다 */
     var base = state.items.length;
-    wrap.innerHTML = list.map(function(p,i){ return cardHTML(p, base + i); }).join('');
+    var html = '', lastDay = weekLastDay;
+    for(var i=0;i<list.length;i++){
+      var p = list[i];
+      /* 2026-12-15 개선 #3: '이번 주 신상' 목록에는 날짜가 바뀔 때 구분선을 넣는다 */
+      if(state.week && state.mode === 'feed'){
+        var dk = dayKey(p.t || 0);
+        if(dk !== lastDay){ html += daySepHTML(dk); lastDay = dk; }
+      }
+      html += cardHTML(p, base + i);
+    }
+    if(state.week && state.mode === 'feed') weekLastDay = lastDay;
+    wrap.innerHTML = html;
     while(wrap.firstChild){ frag.appendChild(wrap.firstChild); }
     grid.appendChild(frag);
     state.items = state.items.concat(list);
@@ -5124,35 +5426,61 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
   function captureListScroll(){
     var y = window.pageYOffset || document.documentElement.scrollTop || 0;
     var rec = {y:y, id:null, top:0};
-    var cards = grid ? grid.querySelectorAll('.card, .srow') : [];
+    /* 지금 화면에 걸린 첫 카드를 기준점으로 삼는다 — '최근 본 상품' 줄이 새로 생기거나
+       칩이 바뀌어도 그 카드가 있던 자리로 정확히 돌아가게 하기 위해서다.
+       (TODAY 줄 카드에서 상세를 열어도 기준을 잡도록 오늘 줄까지 본다) */
+    var cards = document.querySelectorAll('#grid .card, #grid .srow, #todayGrid .card');
     for(var i=0;i<cards.length;i++){
       var r = cards[i].getBoundingClientRect();
       if(r.bottom > 0 && r.top < window.innerHeight){ rec.id = cards[i].getAttribute('data-id'); rec.top = r.top; break; }
     }
     return rec;
   }
+  /* 2026-12-15 개선 #6: 목록을 보다가 상세로 들어간 뒤 뒤로 나올 때 보던 자리로 정확히 돌아온다.
+     - 기준은 '지금 화면에 걸린 첫 카드'로 잡아, '최근 본 상품' 줄이 새로 생기거나 목록 높이가
+       바뀌어도 그 카드가 있던 자리 그대로 돌아온다.
+     - 사진·청크 로딩으로 레이아웃이 몇 번 더 바뀌고, 브라우저가 자기 기억으로 스크롤을 되돌리기도
+       해서, 한 번만 옮기지 않고 0·60·160·320·600·900·1300ms 에 다시 맞춘 뒤 2초 동안은
+       밖에서 다른 자리로 옮겨지면 제자리로 되돌린다. */
   function restoreListScroll(){
     var rec = savedScroll; if(!rec) return;
-    var target = null;                      /* 되돌릴 위치는 한 번만 계산해 두고 그대로 적용한다 */
-    var apply = function(){
-      if(target === null){
-        target = rec.y;
-        if(rec.id){
-          var sel = '[data-id="' + String(rec.id).replace(/["\\]/g, '\\$&') + '"]';
-          var el2 = grid ? grid.querySelector(sel) : null;
-          if(el2){
-            var d = el2.getBoundingClientRect().top - rec.top;
-            if(Math.abs(d) > 0.5) target = (window.pageYOffset || 0) + d;
-          }
+    var target = null, guardOn = false;
+    var htmlEl = document.documentElement;
+    var prevAnchor = htmlEl.style.overflowAnchor;
+    htmlEl.style.overflowAnchor = 'none';
+    function calc(){
+      var t = rec.y;
+      if(rec.id){
+        var sel = '[data-id="' + String(rec.id).replace(/["\\]/g, '\\$&') + '"]';
+        /* '최근 본 상품' 줄에도 같은 상품번호가 있어서 목록(#grid)을 먼저, 없으면 오늘 줄을 본다 */
+        var el2 = document.querySelector('#grid ' + sel) || document.querySelector('#todayGrid ' + sel);
+        if(el2){
+          t = (window.pageYOffset || document.documentElement.scrollTop || 0) + (el2.getBoundingClientRect().top - rec.top);
         }
-        target = Math.max(0, Math.round(target));
       }
+      return Math.max(0, Math.round(t));
+    }
+    function apply(){
+      target = calc();
+      guardOn = true;
       try{ window.scrollTo(0, target); }catch(e){}
-    };
+    }
+    function guard(){
+      if(!guardOn || target == null) return;
+      var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+      if(Math.abs(y - target) > 3){
+        try{ window.scrollTo(0, target); }catch(e){}
+      }
+    }
     apply();
-    requestAnimationFrame(apply);
-    setTimeout(apply, 90);
-    setTimeout(apply, 260);
+    var waits = [60, 160, 320, 600, 900, 1300];
+    for(var i=0;i<waits.length;i++) setTimeout(apply, waits[i]);
+    window.addEventListener('scroll', guard, {passive:true});
+    setTimeout(function(){
+      guardOn = false;
+      window.removeEventListener('scroll', guard);
+      htmlEl.style.overflowAnchor = prevAnchor;
+    }, 2000);
   }
   /* ---------------- 2026-12-11 개선 #1: 상세 이전/다음 — 카테고리 전체 기준 ----------------
      예전에는 화면에 불러온 목록(state.items, 첫 청크 418건)이 기준이라 가방 15,233건 중 418번째에서
@@ -9744,6 +10072,41 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
       return ok;
     }catch(err){ return false; }
   }
+  /* ---------------- 2026-12-15 개선 #2: 모바일 하단 고정 4버튼 바 (홈 · 검색 · 찜 · 카톡 문의) ----------------
+     카톡 문의는 링크 그대로 두고, 나머지 셋은 손님이 이미 쓰는 길로 바로 보낸다. */
+  (function(){
+    var bar = el('mBar');
+    if(!bar) return;
+    bar.addEventListener('click', function(e){
+      var b = e.target && e.target.closest ? e.target.closest('[data-mb]') : null;
+      if(!b) return;
+      var k = b.getAttribute('data-mb');
+      if(k === 'home'){
+        e.preventDefault();
+        if(detail && !detail.hidden){ detailGoHome(); return; }
+        closeSearch();
+        clearSearchHash();
+        if(state.mode !== 'feed' || state.group !== '전체' || state.cat || state.brand || seasonOn()){
+          state.group = '전체'; state.cat = null; state.brand = null; state.queue = null;
+          state.winter = false; state.holiday = false; state.week = false; state.weekDay = 0;
+          selectGroup('전체');
+        } else {
+          showHome();
+        }
+        setTimeout(function(){ try{ window.scrollTo({top:0, behavior:'smooth'}); }catch(err){ window.scrollTo(0,0); } }, 60);
+      } else if(k === 'search'){
+        e.preventDefault();
+        openSearch();
+      } else if(k === 'wish'){
+        e.preventDefault();
+        if(detail && !detail.hidden){ detailGoHome(); }
+        setTimeout(function(){ goWish(); }, 40);
+      }
+    });
+    /* 첫 화면에서 찜 숫자를 바로 맞춘다 */
+    renderWishBadge();
+  })();
+
 })();
 </script>
 
