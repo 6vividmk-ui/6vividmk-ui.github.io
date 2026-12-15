@@ -145,6 +145,29 @@
   var pid = '';
   if(m){ try{ pid = decodeURIComponent(m[1] || '').split('?')[0].split('#')[0]; }catch(e){ pid = m[1] || ''; } }
 
+  /* 이 상품이 아직 살아 있으면(스텁이 늦게 올라왔거나 옛 주소로 들어온 경우) 상세 해시 주소로 바로 넘긴다.
+     상품 위치 색인 data/pi/*.json 은 살아 있는 상품 id 를 전부 담고 있어, 조각 하나(20KB 남짓)만 받으면 판별된다.
+     2026-12-15: 미리보기용 /p/{id}/ 스텁이 없는 신상품 링크가 404 로 떨어지던 문제의 안전망. */
+  var imul32 = Math.imul || function(a, b){
+    var ah = (a >>> 16) & 0xffff, al = a & 0xffff, bh = (b >>> 16) & 0xffff, bl = b & 0xffff;
+    return ((al * bl + (((ah * bl + al * bh) << 16) >>> 0)) | 0);
+  };
+  function piHash(s){
+    /* 홈 index.html 의 piHash() 와 같은 값(UTF-8 바이트 FNV-1a)으로 64조각 중 하나를 고른다 */
+    var enc = encodeURIComponent(String(s || '')), h = 2166136261, i, b;
+    for(i=0;i<enc.length;i++){
+      if(enc.charAt(i) === '%'){ b = parseInt(enc.substr(i+1,2),16); i += 2; }
+      else b = enc.charCodeAt(i);
+      h ^= b; h = (imul32(h, 16777619) >>> 0);
+    }
+    return h % 64;
+  }
+  function piShard(key){
+    return fetch('/data/pi/' + piHash(key) + '.json', {cache:'force-cache'}).then(function(r){
+      if(!r.ok) throw 0; return r.json();
+    }).then(function(o){ return o || {}; }).catch(function(){ return {}; });
+  }
+
   /* 검색: 홈의 검색 결과 화면(#/s/검색어)으로 넘긴다 */
   var form = document.getElementById('find'), q = document.getElementById('q');
   if(form){
@@ -222,7 +245,19 @@
   }
   if(document.readyState === 'complete') later(start);
   else window.addEventListener('load', function(){ later(start); });
-  function start(){ if(pid) lookupDeleted(pid); loadNew(); }
+  /* 살아 있는 상품이면 상세로 보내고, 아니면 지금처럼 정리 안내를 채운다 */
+  function routeProduct(id){
+    piShard(id).then(function(m){
+      if(m && m[id]){ location.replace('/#/p/' + encodeURIComponent(id)); return; }
+      var digits = String(id).replace(/[^0-9]/g, '');
+      if(!digits || digits !== String(id)) return lookupDeleted(id);
+      piShard('c' + digits).then(function(m2){
+        if(m2 && m2['c' + digits]){ location.replace('/#/p/' + encodeURIComponent(id)); return; }
+        lookupDeleted(id);
+      });
+    });
+  }
+  function start(){ if(pid) routeProduct(pid); loadNew(); }
 })();
 </script>
 </body>
