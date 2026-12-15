@@ -245,15 +245,33 @@
   }
   if(document.readyState === 'complete') later(start);
   else window.addEventListener('load', function(){ later(start); });
-  /* 살아 있는 상품이면 상세로 보내고, 아니면 지금처럼 정리 안내를 채운다 */
+  /* 살아 있는 상품이면 상세로 보내고, 아니면 지금처럼 정리 안내를 채운다.
+     위치 색인에는 지운 상품 번호도 남아 있을 수 있어(852건), 청크를 한 번 더 읽어 그 상품이 있는지 확인한 뒤 넘긴다. */
+  function verifyAlive(loc, id, code){
+    if(!loc || !loc[0] || loc[1] == null){ lookupDeleted(id); return; }
+    fetch('/data/c/' + loc[0] + '-' + loc[1] + '.json', {cache:'force-cache'}).then(function(r){
+      if(!r.ok) throw 0; return r.json();
+    }).then(function(list){
+      list = list || [];
+      for(var i=0;i<list.length;i++){
+        var q = list[i] || {};
+        if(String(q.i) === String(id) || (code && String(q.d || '').trim() === code && q.i)){
+          location.replace('/#/p/' + encodeURIComponent(q.i)); return;
+        }
+      }
+      lookupDeleted(id);
+    }).catch(function(){ lookupDeleted(id); });
+  }
   function routeProduct(id){
     piShard(id).then(function(m){
-      if(m && m[id]){ location.replace('/#/p/' + encodeURIComponent(id)); return; }
+      var loc = (m && m[id]) || null;
+      if(loc){ verifyAlive(loc, id); return; }
       var digits = String(id).replace(/[^0-9]/g, '');
-      if(!digits || digits !== String(id)) return lookupDeleted(id);
+      if(!digits || digits !== String(id)){ lookupDeleted(id); return; }
       piShard('c' + digits).then(function(m2){
-        if(m2 && m2['c' + digits]){ location.replace('/#/p/' + encodeURIComponent(id)); return; }
-        lookupDeleted(id);
+        var loc2 = (m2 && m2['c' + digits]) || null;
+        if(!loc2){ lookupDeleted(id); return; }
+        verifyAlive(loc2, id, digits);
       });
     });
   }
