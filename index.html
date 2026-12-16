@@ -150,6 +150,9 @@ a{color:inherit;text-decoration:none}
 .sp-close:active{background:#25252C}
 .sp-res{max-height:62vh;overflow-y:auto;margin-top:10px}
 .sp-hint{font-size:11px;color:var(--muted);padding:12px 2px}
+/* 2026-12-16 개선 #3: 320~375px 좁은 폰에서 검색창 닫기(X)가 화면 밖으로 밀리지 않게 */
+.sp input{min-width:0}
+@media(max-width:400px){.sp{padding-left:12px;padding-right:12px}.sp-row{gap:8px}}
 
 /* ---------------- hero ---------------- */
 /* 2026-12-14 개선 #4: 지은님 요청("메인에 사진 빼줘")으로 히어로 사진(assets/hero.jpg → .hero-media)을 뺐다.
@@ -442,7 +445,7 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .d-spec .d-copy-no{display:inline-flex;align-items:center;margin-left:9px;padding:3px 8px;border:1px solid var(--line);background:var(--paper);
   color:#B6B6C0;font-size:9px;font-weight:400;letter-spacing:.08em;line-height:1.4;vertical-align:1px}
 .d-spec .d-copy-no:active{background:var(--accent-soft);border-color:#3A3A44}
-.d-note{margin:26px 0 0;background:var(--accent-soft);border:1px solid var(--line-soft);border-radius:0;padding:16px 16px;font-size:10.5px;line-height:2;color:#A2A2AD;font-weight:300}
+.d-note{margin:20px 0 0;background:var(--accent-soft);border:1px solid var(--line-soft);border-radius:0;padding:12px 14px;font-size:10.5px;line-height:1.75;color:#A2A2AD;font-weight:300}
 .d-note b{color:#DCDCE2;font-weight:500}
 .d-guide{margin:22px 0 0;border:1px solid var(--line);padding:15px 16px 16px;background:var(--paper)}
 .d-guide .gl{display:block;font-size:8.5px;letter-spacing:.28em;color:var(--accent);font-weight:500;text-transform:uppercase;padding-left:.28em;margin-bottom:9px}
@@ -690,7 +693,9 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .topnote{display:flex;align-items:center;justify-content:center;gap:9px;height:var(--tn);padding:0 14px;background:#101014;color:#fff;
   font-size:10.5px;letter-spacing:.02em;line-height:1.4;text-align:center}
 .topnote .tn-dot{width:4px;height:4px;border-radius:50%;background:var(--kakao-bg);flex:none}
-.topnote .tn-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:none;min-width:0;font-weight:300}
+.topnote .tn-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:none;min-width:0;font-weight:300;transition:opacity .22s ease,transform .22s ease}
+/* 2026-12-16 개선 #1: 상단 띠 안내를 4초 간격으로 교대 — 카톡 친구 추가 1만원 할인을 사이트에서도 알린다 */
+.topnote .tn-t.tn-out{opacity:0;transform:translateY(-3px)}
 /* 2026-12-15 지은님 지적: 화살표만 있어 어느 버튼인지 모르겠다 → 노란 카톡 말풍선 배지로 */
 .topnote .tn-a{flex:none;display:inline-flex;align-items:center;gap:4px;height:21px;padding:0 8px 0 6px;border-radius:999px;
   background:var(--kakao-bg);color:var(--kakao);font-weight:700;font-size:10px;letter-spacing:.01em;line-height:1}
@@ -1230,7 +1235,14 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
 .today-brands .tchip .n{font-size:9.5px;color:#9A9AA5;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .today-brands .tchip.on{background:var(--gold);border-color:var(--gold);color:#0B0B0D;font-weight:600}
 .today-brands .tchip.on .n{color:#3A2F19}
-@media(min-width:900px){ .today-brands{padding:15px 0 2px} }
+/* 2026-12-16 개선 #5: 브랜드 칩을 고르면 그 브랜드 오늘 신상 전체 보기 버튼 */
+.today-brand-all{padding:7px 20px 0}
+.today-brand-all.hide{display:none}
+.today-brand-all button{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;background:transparent;
+  border:1px solid rgba(201,169,110,.55);color:#F0E2C4;font-size:10.5px;letter-spacing:.04em;white-space:nowrap;
+  -webkit-tap-highlight-color:transparent}
+.today-brand-all button b{font-weight:600;color:var(--gold)}
+@media(min-width:900px){ .today-brands{padding:15px 0 2px} .today-brand-all{padding:8px 0 0} }
 @media(max-width:768px){ .today-brands{padding:8px 20px 0} .today-brands .tchip{height:30px} }
 
 /* ③ 이번 주 신상 — 날짜 칩 줄과 목록 안 날짜 구분선 */
@@ -1326,7 +1338,7 @@ body.promo-open .mbar{display:none}
 <div class="topbar" id="topbar">
 <a class="topnote" href="https://vividmk.shop/kakao/" target="_blank" rel="noopener noreferrer">
   <span class="tn-dot"></span>
-  <span class="tn-t">사이트에 없는 상품도 사진만 주시면 찾아드립니다</span>
+  <span class="tn-t" id="tnMsg" data-alt="카톡 친구 추가하면 1만원 할인">사이트에 없는 상품도 사진만 주시면 찾아드립니다</span>
   <span class="tn-a"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.2l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.4.1.9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.5S17.1 3 12 3z"/></svg><span>카톡 문의</span></span>
 </a>
 
@@ -1418,6 +1430,8 @@ body.promo-open .mbar{display:none}
     </div>
     <!-- 2026-12-15 개선 #1: 오늘 신상 브랜드별 빠른 칩 (TODAY UPDATE 머리글 바로 아래) -->
     <div class="today-brands hide" id="todayBrands" role="group" aria-label="오늘 신상 브랜드별로 보기"></div>
+    <!-- 2026-12-16 개선 #5: 고른 브랜드의 오늘 신상 전체 보기 버튼 -->
+    <div class="today-brand-all hide" id="todayBrandAll"></div>
     <div class="today-grid" id="todayGrid"></div>
     <div class="today-more"><a href="#catalog" id="todayMore">전체 상품 보기 <span>→</span></a></div>
   </section>
@@ -1566,6 +1580,18 @@ body.promo-open .mbar{display:none}
   /* PC에서 이 QR 링크는 카카오 소개 페이지로 넘어간다(2026-12-01 점검 #1).
      모바일은 지금처럼 카카오톡으로 바로 보내고, PC는 화면에 뜨는 QR로 연결한다. */
   var IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+  /* 2026-12-16 개선 #1: 상단 띠 문구를 4초 간격으로 부드럽게 교대 표시(1줄 높이 유지) */
+  (function tnRotate(){
+    var t = document.getElementById('tnMsg'); if(!t) return;
+    var alt = t.getAttribute('data-alt') || ''; if(!alt) return;
+    var first = t.textContent, second = alt, on = false;
+    setInterval(function(){
+      if(document.hidden) return;
+      on = !on;
+      t.classList.add('tn-out');
+      setTimeout(function(){ t.textContent = on ? second : first; t.classList.remove('tn-out'); }, 230);
+    }, 4000);
+  })();
   function qrOpen(){
     var m = document.getElementById('qrModal'); if(!m) return;
     m.hidden = false;
@@ -1577,8 +1603,15 @@ body.promo-open .mbar{display:none}
     m.classList.remove('on');
     setTimeout(function(){ if(!m.classList.contains('on')) m.hidden = true; }, 180);
   }
-  function openKakao(){
-    window.open(KAKAO, '_blank', 'noopener');
+  /* 2026-12-16 개선 #2: 카톡 문의 페이지에 상품 문의 문구를 ?m= 으로 함께 넘긴다.
+     손님이 카톡 페이지에서 아이디를 복사해도 문의 문구가 사라지지 않고 그대로 다시 복사할 수 있다. */
+  function openKakao(msg){
+    var u = KAKAO;
+    if(msg){
+      var m = String(msg).slice(0, 400);
+      u += (u.indexOf('?') < 0 ? '?' : '&') + 'm=' + encodeURIComponent(m);
+    }
+    window.open(u, '_blank', 'noopener');
   }
   /* 신발 게시물 고정 안내 문구(지은님 지시 2026-11-29). data 상품의 `u` 값이 있으면 그 값을 쓴다. */
   var SHOE_GUIDE = ['사이즈35~40(225~250)', '40(250) 사이즈 특수제작 교환,환불×', '굽 높이 문의주세요'].join('\n');
@@ -3640,6 +3673,20 @@ body.promo-open .mbar{display:none}
     }).join('');
     if(box.innerHTML !== html) box.innerHTML = html;
     box.classList.remove('hide');
+    /* 2026-12-16 개선 #5: 고른 브랜드에 12건 넘게 남아 있으면 전체 보기 버튼을 붙인다 */
+    var allBox = el('todayBrandAll');
+    if(allBox){
+      var sel = null;
+      chips.forEach(function(c){ if(c.label === todayBrand) sel = c; });
+      if(sel){
+        allBox.innerHTML = '<button type="button" data-tball="1">' + esc(sel.label) + ' 오늘 신상 <b>' +
+          sel.count.toLocaleString('en-US') + '건</b> 전체 보기 →</button>';
+        allBox.classList.remove('hide');
+      } else {
+        allBox.innerHTML = '';
+        allBox.classList.add('hide');
+      }
+    }
   }
   /* 지금 TODAY 12칸에 그릴 목록 — 브랜드 칩이 켜져 있으면 그 브랜드만 12개 */
   function todayView(){
@@ -3659,7 +3706,44 @@ body.promo-open .mbar{display:none}
       todayBrand = b.getAttribute('data-tb') || '';
       paintToday();
     });
+    var allBar = el('todayBrandAll');
+    if(allBar) allBar.addEventListener('click', function(e){
+      var b = e.target && e.target.closest ? e.target.closest('[data-tball]') : null;
+      if(!b) return;
+      e.preventDefault();
+      openTodayBrand(todayBrand);
+    });
   })();
+  /* 2026-12-16 개선 #5: TODAY 브랜드 칩 → 그 브랜드의 그날 신상 전체 목록.
+     '이번 주 신상'(loadNextSeason) 틀을 그대로 쓰고 브랜드·날짜만 걸러 낸다. */
+  function openTodayBrand(b){
+    if(!META) return;
+    b = b || todayBrand;
+    if(!b) return;
+    var dk = dayKey((META && META.latest) || 0);
+    state.winter = false;
+    state.holiday = false;
+    state.week = true;
+    state.weekBrand = b;
+    state.weekDay = dk;
+    state.mode = 'feed'; state.group = '전체'; state.cat = null; state.brand = null;
+    state.q = ''; state.sGroup = null; state.sBrand = null; state.queue = null;
+    clearSearchHash(); clearSearchInput();
+    if(isInput){ isInput.value = ''; isSync(); }
+    renderTabs(); renderCatMenu(); renderBrands(); renderSeason();
+    weekHead();
+    pushCatHash('replace');
+    reset(); updateLine(); loadNext(); loadMoreFill();
+    if(!weekSet){
+      weekBuild().then(function(){
+        if(!state.week) return;
+        weekHead(); renderSeason();
+        reset(); updateLine(); loadNext(); loadMoreFill();
+      });
+    }
+    var cat = document.getElementById('catalog');
+    if(cat && cat.getBoundingClientRect().top < 0) scrollCatalogIntoView();
+  }
   /* ---------------- 2026-12-13 개선 #1: 홈 'BEST TOP 12' 랭킹 탭 ----------------
      TODAY UPDATE 머리글을 [TODAY UPDATE | BEST TOP 12] 탭으로 바꾸고, BEST 를 누르면 같은 12칸 그리드에
      인기 상품을 1위~12위 뱃지와 함께 보여 준다. 카드 누르기·찜 하트·관리자 버튼은 TODAY UPDATE 와 똑같이 동작한다.
@@ -4297,8 +4381,23 @@ body.promo-open .mbar{display:none}
      최근 7일 신상만 최신순으로 모아 보여 준다(목록 읽기는 loadNextSeason 을 그대로 쓴다). */
   function weekHead(){
     if(!META) return;
+    if(state.weekBrand){
+      el('catName').textContent = '● ' + state.weekBrand + ' 신상' + (state.weekDay ? ' · ' + weekDayLabel(state.weekDay) : '');
+      setCatCount(weekBrandCount(state.weekBrand, state.weekDay));
+      return;
+    }
     el('catName').textContent = state.weekDay ? ('● 이번 주 신상 · ' + weekDayLabel(state.weekDay)) : '● 이번 주 신상';
     setCatCount(weekDayCount() || 0);
+  }
+  /* 고른 브랜드의 그날 신상 수 — 오늘(TODAY 기준일)이면 오늘 신상 목록에서 센다 */
+  function weekBrandCount(b, dk){
+    var t = (META && META.latest) || 0;
+    if(b && t && dk && dayKey(t) === dk && todayAll){
+      var c = 0;
+      for(var i=0;i<todayAll.length;i++){ if(String(todayAll[i].b || '') === b) c++; }
+      return c;
+    }
+    return 0;
   }
   function setWeek(on){
     if(!META) return;
@@ -4311,6 +4410,7 @@ body.promo-open .mbar{display:none}
     state.holiday = false;
     state.week = true;
     state.weekDay = 0;
+    state.weekBrand = '';
     state.mode = 'feed'; state.group = '전체'; state.cat = null; state.brand = null;
     state.q = ''; state.sGroup = null; state.sBrand = null; state.queue = null;
     clearSearchHash(); clearSearchInput();
@@ -4433,6 +4533,8 @@ body.promo-open .mbar{display:none}
         var add = keepLive(list).filter(seasonHit);
         /* 2026-12-15 개선 #3: 날짜 칩을 골랐으면 그날 올라온 상품만 남긴다 */
         if(state.week && state.weekDay) add = add.filter(function(p){ return dayKey(p.t || 0) === state.weekDay; });
+        /* 2026-12-16 개선 #5: 브랜드를 골라 들어왔으면 그 브랜드만 */
+        if(state.week && state.weekBrand) add = add.filter(function(p){ return String(p.b || '') === state.weekBrand; });
         if(state.sort === 'old') add = add.slice().reverse();
         if(add.length) appendCards(add);
         /* 고른 날짜보다 오래된 조각까지 왔으면 더 읽지 않는다 */
@@ -6207,7 +6309,7 @@ body.promo-open .mbar{display:none}
       '<div class="gal">'+
         '<div class="gal-track" id="galTrack">'+gal+'</div>'+
         sideNavHTML()+
-        (imgs.length ? '<span class="gal-count" id="galCount">총 '+imgs.length+'장</span>' : '')+
+        /* 2026-12-16 개선 #6: 사진 장수 표기는 DETAIL 머리 한 곳으로 모은다 */
         '<div class="gal-tools">'+
           '<button id="galSave" aria-label="사진 저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4v11"/><path d="M8 11.5l4 4 4-4"/><path d="M5 19h14"/></svg></button>'+
           '<button id="galShare" aria-label="사진 공유"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 15V4"/><path d="M8.5 7.5L12 4l3.5 3.5"/><path d="M5 13v6h14v-6"/></svg></button>'+
@@ -6224,7 +6326,7 @@ body.promo-open .mbar{display:none}
         /* 2026-12-10 개선 #2: 사진 장수 + [대표 사진 저장] — 길게 누르지 않고 한 번에 대표(첫) 사진 저장 */
         '<div class="d-photo-row">'+
           '<button type="button" class="d-savebtn" id="dSaveCover" aria-label="대표 사진 저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 4v11"/><path d="M8 11.5l4 4 4-4"/><path d="M5 19h14"/></svg>대표 사진 저장</button>'+
-          (imgs.length ? '<span class="d-photo-n">사진 <b>'+imgs.length+'</b>장 · 1번이 대표</span>' : '')+
+          '<span class="d-photo-n">1번이 대표 사진</span>'+
         '</div>'+
         '<dl class="d-specs">'+specs.map(function(s){
           var dd;
@@ -6242,18 +6344,18 @@ body.promo-open .mbar{display:none}
         vsSizeHTML(p)+
         guideHTML(p)+
       '</div>'+
+      /* 2026-12-16 개선 #1·#6: 카톡 문의 줄에 '친구 추가 1만원 할인'을 넣고, 안내는 한 줄로 줄여
+         첫 상세 사진이 더 위에서 보이게 한다. */
       '<div class="d-note">'+
-        '<b>상품사진 + 카톡 문의</b><br>'+
-        '아래 버튼을 누르면 <b>보고 계신 상품 사진</b>을 저장하거나 공유할 수 있고, 상품번호·상품명과 <b>상품 링크</b>가 복사되며 카카오톡 상담창이 열립니다.<br>'+
-        '복사된 문의 문구를 그대로 붙여넣고 <b>사진을 함께 보내주시면</b> 재고·사이즈·가격을 빠르게 안내해 드립니다.'+
+        '<b>카톡 친구 추가하면 1만원 할인</b> · 사진 함께 문의해 주세요'+
       '</div>'+
       '</div>'+
       (stackImgs.length ?
-      '<div class="d-gallery-head"><h3>DETAIL · 전체 '+imgs.length+'컷</h3>'+
+      '<div class="d-gallery-head"><h3>DETAIL · 사진 '+imgs.length+'컷</h3>'+
       (imgs.length > 1 ?
         '<div class="d-viewseg" role="group" aria-label="사진 보기 방식">'+
           '<button type="button" class="dvs-b on" id="dViewList" aria-pressed="true">스크롤 보기</button>'+
-          '<button type="button" class="dvs-b" id="dViewGrid" aria-pressed="false"><span class="sq" aria-hidden="true">■</span>바둑판 모아보기<b>'+imgs.length+'</b></button>'+
+          '<button type="button" class="dvs-b" id="dViewGrid" aria-pressed="false"><span class="sq" aria-hidden="true">■</span>바둑판 모아보기</button>'+
         '</div>' : '')+
       '</div>'+
       dThumbsHTML(stackImgs)+
@@ -6512,12 +6614,13 @@ body.promo-open .mbar{display:none}
       var text = askMessage(p);
       copyText(text, function(ok){
         if(ok){
-          showToastBig('문의 문구 복사 완료!', '카톡 대화창에 붙여넣어 주세요');
+          showToastBig('문의 문구 복사 완료!', '카톡 페이지에서 아이디를 복사한 뒤 문의 문구를 붙여넣어 주세요');
         } else {
           showToastBig('카카오톡으로 문의해 주세요', '상품번호와 상품명을 함께 보내주시면 빠르게 안내해 드립니다');
         }
         if(IS_MOBILE && ok) kakaoReturnAt = Date.now();
-        openKakao();
+        /* 2026-12-16 개선 #2: 문의 문구를 카톡 페이지로 함께 넘겨 아이디 복사 뒤에도 사라지지 않게 */
+        openKakao(text);
       });
     });
     var rgrid = el('relGrid');
@@ -6648,9 +6751,12 @@ body.promo-open .mbar{display:none}
       wrap.hidden = false;
       var shown = relDiverse(relItems).slice(0, relShown);
       var note = el('relNote');
-      if(note) note.textContent = (shown.length < relItems.length)
-        ? (shown.length + ' / ' + relItems.length + ' items')
-        : (relItems.length + ' items');
+      /* 2026-12-16 개선 #4: 읽어 둔 조각만 세지 않고 그 브랜드·카테고리 전체 수(meta 기준)를 적는다 */
+      var catN = (CATS[p.x] && CATS[p.x].count) || 0;
+      var totalN = Math.max(catN, relItems.length);
+      if(note) note.textContent = (shown.length < totalN)
+        ? (shown.length.toLocaleString('en-US') + ' / ' + totalN.toLocaleString('en-US') + ' items')
+        : (totalN.toLocaleString('en-US') + ' items');
       var html = shown.map(function(o){
         return '<button class="rel-card" data-rel="'+esc(o.i)+'">'+
           '<div class="ph"><img loading="lazy" decoding="async" alt="'+esc(o.n)+'" src="'+esc(thumb(covOf(o)))+'" onload="this.classList.add(\'loaded\')" onerror="retryImg(this)"></div>'+
@@ -6659,8 +6765,7 @@ body.promo-open .mbar{display:none}
       }).join('');
       /* 더 남았으면 제한 없이 계속 볼 수 있도록 [더 보기]를 둔다 */
       if(shown.length < relItems.length || relNext > 0){
-        html += '<button class="rel-more" data-rel-more="1">더 보기<span>'+
-          shown.length.toLocaleString('en-US') + ' / ' + relItems.length.toLocaleString('en-US') + '</span></button>';
+        html += '<button class="rel-more" data-rel-more="1">더 보기<span>다음 ' + relStep + '건</span></button>';
       }
       rgrid.innerHTML = html;
     }
