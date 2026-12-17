@@ -6736,6 +6736,9 @@ body.promo-open .mbar{display:none}
     function add(list){
       (list || []).forEach(function(o){
         if(!o || !o.i || o.i === p.i) return;
+        /* 2026-12-17 개선 #2: 지은님이 지운 상품은 연관상품에서 빼고 다음 정상 상품으로 채운다.
+           청크(data/c)에는 삭제된 행이 남아 있어, 거르지 않으면 [더 보기]에 지운 상품이 섞인다. */
+        if(isDeleted(o)) return;
         if(!o.m || !o.m.length || !o.m[0]) return;
         if(o.b !== p.b || o.c !== p.c) return;
         if(seen[o.i]) return;
