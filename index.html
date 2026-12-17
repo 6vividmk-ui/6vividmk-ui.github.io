@@ -560,7 +560,9 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
   .season .chip.season-chip{min-width:0;width:100%;justify-content:center;padding:0 8px;font-size:9.5px;letter-spacing:0;white-space:nowrap;overflow:hidden}
   .season .chip.season-chip .snow,.season .chip.season-chip .gift{font-size:10px;margin-right:4px}
   .season .chip.holiday-chip .hn{margin-left:5px;padding-left:5px;font-size:9px;letter-spacing:0;white-space:nowrap}
-  .season .chip.holiday-chip .hol-word,.season .chip.holiday-chip .hn-cat{display:none}
+  .season .chip.holiday-chip .hol-txt{display:none}
+  .season .chip.holiday-chip .hol-txt-short{display:inline}
+  .season .chip.holiday-chip .hn-cat{display:none}
   .season-hint{grid-column:1/-1;justify-self:center;align-self:center}
 }
 @media(max-width:340px){
@@ -568,6 +570,9 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 }
 /* 2026-12-11 개선 #1: 🎁 12/25 홀리데이 10% 할인 모아보기 칩 (가방·신발) */
 .chip.holiday-chip{background:#12161B;border-color:rgba(201,169,110,.62);color:#F0E2C4}
+/* 2026-12-17 개선 #1: flex 칸 사이 공백이 사라져 '12/25홀리데이10% 할인'처럼 붙던 것을 한 덩어리 글자로 유지 */
+.chip.holiday-chip .hol-txt-short{display:none}
+.chip.holiday-chip .hn-cat{margin-right:4px}
 .chip.holiday-chip .gift{font-size:11px;margin-right:5px;line-height:1}
 .chip.holiday-chip .hn{margin-left:7px;padding-left:7px;border-left:1px solid rgba(201,169,110,.38);font-size:9.5px;letter-spacing:.04em;color:#C9AE7C}
 .chip.holiday-chip .hn b{font-weight:600;color:#F3E4C6;font-variant-numeric:tabular-nums}
@@ -615,6 +620,8 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .rec-card .ph{display:block;width:76px;aspect-ratio:3/4;overflow:hidden;background:#16161A;border:1px solid var(--line-soft)}
 .rec-card .ph img{width:100%;height:100%;object-fit:cover}
 .rec-card .nm{display:block;font-size:9.5px;line-height:1.5;margin-top:6px;color:#B6B6C0;font-weight:300;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 2026-12-17 개선 #3: 같은 이름 상품도 구분되게 최근 본 상품 카드에 상품번호를 함께 적는다 */
+.rec-card .no{display:block;margin-top:2px;font-size:8.5px;line-height:1.4;letter-spacing:.04em;color:#8A8A94;font-weight:400;font-variant-numeric:tabular-nums}
 @media(min-width:900px){
   .recent{padding:20px 0 4px}
   .recent-head{padding:0 40px 12px}
@@ -694,8 +701,10 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
   font-size:10.5px;letter-spacing:.02em;line-height:1.4;text-align:center}
 .topnote .tn-dot{width:4px;height:4px;border-radius:50%;background:var(--kakao-bg);flex:none}
 .topnote .tn-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:none;min-width:0;font-weight:300;transition:opacity .22s ease,transform .22s ease}
-/* 2026-12-16 개선 #1: 상단 띠 안내를 4초 간격으로 교대 — 카톡 친구 추가 1만원 할인을 사이트에서도 알린다 */
-.topnote .tn-t.tn-out{opacity:0;transform:translateY(-3px)}
+/* 2026-12-17 개선 #1: 상단 띠 문구가 바뀔 때 글자가 비어 보이던 전환 공백을 없앤다.
+   글자는 먼저 바꾸고(빈 순간 0) 살짝 떠오르며 밝아지기만 한다. */
+.topnote .tn-t.tn-in{animation:tnIn .26s ease}
+@keyframes tnIn{from{opacity:.55;transform:translateY(2px)}to{opacity:1;transform:none}}
 /* 2026-12-15 지은님 지적: 화살표만 있어 어느 버튼인지 모르겠다 → 노란 카톡 말풍선 배지로 */
 .topnote .tn-a{flex:none;display:inline-flex;align-items:center;gap:4px;height:21px;padding:0 8px 0 6px;border-radius:999px;
   background:var(--kakao-bg);color:var(--kakao);font-weight:700;font-size:10px;letter-spacing:.01em;line-height:1}
@@ -1444,7 +1453,7 @@ body.promo-open .mbar{display:none}
       <nav class="season hide" id="seasonBar" aria-label="빠른 모아보기">
         <button type="button" class="chip week-chip" id="weekChip" aria-pressed="false" aria-label="최근 7일 안에 올라온 신상품만 모아보기"><span class="wk-dot" aria-hidden="true"></span>이번 주 신상<span class="n" id="weekN"></span></button>
         <button type="button" class="chip season-chip" id="winterChip" aria-pressed="false"><span class="snow" aria-hidden="true">❄️</span>겨울 모아보기<span class="n" id="winterN"></span></button>
-        <button type="button" class="chip season-chip holiday-chip" id="holidayChip" aria-pressed="false" aria-label="12월 25일까지 가방·신발 10% 할인 상품 모아보기"><span class="gift" aria-hidden="true">🎁</span>12/25 <span class="hol-word">홀리데이 </span>10% 할인<span class="hn"><span class="hn-cat">가방·신발 </span><b id="holidayN"></b></span></button>
+        <button type="button" class="chip season-chip holiday-chip" id="holidayChip" aria-pressed="false" aria-label="12월 25일까지 가방·신발 10% 할인 상품 모아보기"><span class="gift" aria-hidden="true">🎁</span><span class="hol-txt">12/25 홀리데이 10% 할인</span><span class="hol-txt-short">12/25 10% 할인</span><span class="hn"><span class="hn-cat">가방·신발</span><b id="holidayN"></b></span></button>
         <span class="season-hint hide" id="weekHint">다시 누르면 전체 상품</span>
         <span class="season-hint hide" id="winterHint">다시 누르면 전체 상품</span>
         <span class="season-hint hide" id="holidayHint">다시 누르면 전체 상품</span>
@@ -1588,8 +1597,11 @@ body.promo-open .mbar{display:none}
     setInterval(function(){
       if(document.hidden) return;
       on = !on;
-      t.classList.add('tn-out');
-      setTimeout(function(){ t.textContent = on ? second : first; t.classList.remove('tn-out'); }, 230);
+      /* 2026-12-17 개선 #1: 글자를 먼저 바꾼 뒤 밝아지기만 해서, 바뀌는 순간 비어 보이지 않는다 */
+      t.textContent = on ? second : first;
+      t.classList.remove('tn-in');
+      void t.offsetWidth;
+      t.classList.add('tn-in');
     }, 4000);
   })();
   function qrOpen(){
@@ -2330,7 +2342,8 @@ body.promo-open .mbar{display:none}
     recentTrack.innerHTML = items.map(function(r){
       return '<button type="button" class="rec-card" data-rec="'+esc(r.i)+'" aria-label="'+esc(r.n || '')+'">'+
         '<span class="ph">'+(r.t ? '<img loading="lazy" decoding="async" alt="'+esc(r.n || '')+'" src="'+esc(thumb(r.t))+'" onerror="retryImg(this)">' : '')+'</span>'+
-        '<span class="nm">'+esc(r.n || '')+'</span></button>';
+        '<span class="nm">'+esc(r.n || '')+'</span>'+
+        (r.d ? '<span class="no">No.'+esc(String(r.d))+'</span>' : '')+'</button>';
     }).join('');
   }
   function openRecent(id){
