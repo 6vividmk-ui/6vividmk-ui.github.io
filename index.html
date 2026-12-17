@@ -352,7 +352,14 @@ body.admin-on .card .new-badge{top:46px}
 .srow .heart svg{width:17px;height:17px;stroke-width:1.4}
 .srow .heart.on{color:#b4574e}
 .srow .heart:active{background:var(--accent-soft)}
-@media(min-width:900px){ .srow{padding:12px 40px} .srow .st{width:64px;height:64px} .srow .sn{font-size:13px} .srow .heart:hover{color:#9A9AA5} .srow .heart.on:hover{color:#b4574e} }
+/* 2026-12-17 개선 #1: 검색 결과 '목록' 보기 글씨 확대 — 손님은 상품번호로 카톡 문의를 하므로
+   번호·브랜드를 읽을 수 있게 키운다. 배치·모양은 그대로 두고 크기만(썸네일 56→72px, 줄 여백 1px) */
+.srow{padding:11px 20px}
+.srow .st{width:72px;height:72px}
+.srow .sn{font-size:13.5px}
+.srow .sc{font-size:12px}
+.srow .sb{font-size:10.5px;letter-spacing:.14em}
+@media(min-width:900px){ .srow{padding:12px 40px} .srow .st{width:72px;height:72px} .srow .sn{font-size:13.5px} .srow .heart:hover{color:#9A9AA5} .srow .heart.on:hover{color:#b4574e} }
 .grid > .search-more{grid-column:1/-1}
 /* 2026-12-14 개선 #1: 검색 결과 사진 보기 — 모바일 2열 / PC 4열 카드. 안쪽은 목록(.grid)과 같은 카드 모양이라
    사진·브랜드 배지·이름·상품번호가 그대로 보인다. 목록 보기(.srows)는 손대지 않는다. */
@@ -834,6 +841,19 @@ body.detail-open .toTop{bottom:calc(94px + env(safe-area-inset-bottom))}
 @media(min-width:900px){ .cat-hint{padding-left:40px;padding-right:40px} }
 @media(min-width:900px){ .brands{flex-wrap:wrap;overflow:visible;row-gap:8px;padding-bottom:16px} }
 
+/* ---------------- 2026-12-17 개선 #2: 찜 목록은 카테고리 탭을 접는다 ----------------
+   찜 화면에서는 대분류·세부 탭이 찜 목록을 거르지 않고 다른 화면으로 넘어가는 길이라,
+   열자마자 첫 상품이 보이도록 「카테고리로 골라보기」 버튼으로 접어 두고 누르면 펼친다. */
+.catfold{display:none;padding:0 20px 12px}
+body.wish-view .catfold{display:block}
+body.wish-view.wish-catfold #tabs,
+body.wish-view.wish-catfold #subTabs{display:none}
+.catfold-btn{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border:1px solid #3A3A42;background:#151518;
+  color:#D8D8DE;font-size:12px;letter-spacing:.02em;font-weight:300;-webkit-tap-highlight-color:transparent}
+.catfold-btn .ar{font-size:10px;color:#9A9AA5}
+.catfold-btn:active{background:#1D1D22}
+@media(min-width:900px){ .catfold{padding:0 40px 14px} .catfold-btn{font-size:12.5px} }
+
 /* ---------------- 찜한 상품 한꺼번에 카톡 문의 ---------------- */
 .wishbar{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--paper)}
 /* 상단 고정 헤더(공지 띠+로고+카테고리 줄) 아래에 붙어 있어, 스크롤해도 찜 목록 버튼이 헤더에 가리지 않게 한다 */
@@ -1039,7 +1059,8 @@ body{background:var(--bg);color:var(--ink)}
 
 /* ---- 검색 결과 줄 ---- */
 .srow .st{background:#16161A}
-.srow .sc,.srow .sz{color:#8A8A94}
+.srow .sc{color:#B9B9C2}   /* 2026-12-17 개선 #1: 상품번호를 밝게 — 손님이 번호로 카톡 문의를 한다 */
+.srow .sz{color:#8A8A94}
 .srow .heart{color:#8E8E98}
 .srow .heart:active{background:#1C1C21}
 .more-btn{background:transparent;border:1px solid var(--line);color:#E6E6EA}
@@ -1447,6 +1468,9 @@ body.promo-open .mbar{display:none}
   <section class="catalog" id="catalog">
     <div class="cat-head">
       <div class="cat-title"><h2 id="catName">ALL ITEMS</h2><span class="c" id="catCount"></span></div>
+      <div class="catfold" id="catFoldWrap">
+        <button type="button" class="catfold-btn" id="catFoldBtn" aria-expanded="false" aria-controls="tabs">카테고리로 골라보기 <span class="ar" aria-hidden="true">▾</span></button>
+      </div>
       <nav class="tabs" id="tabs" aria-label="대분류"></nav>
       <nav class="tabs subtabs hide" id="subTabs" aria-label="세부 품목"></nav>
       <nav class="season hide" id="seasonBar" aria-label="빠른 모아보기">
@@ -4847,7 +4871,21 @@ body.promo-open .mbar{display:none}
     grid.innerHTML = ''; sentinel.style.display = 'flex';
     if(state.mode === 'acc') accReset();
   }
-  function updateLine(){ syncSharedView(); updateLineRaw(); renderSearchNote(); renderWishBar(); renderRecent(); syncDocTitle(); }
+  function updateLine(){ syncSharedView(); syncWishView(); updateLineRaw(); renderSearchNote(); renderWishBar(); renderRecent(); syncDocTitle(); }
+  /* 2026-12-17 개선 #2: 찜 화면에서만 「카테고리로 골라보기」 버튼을 보여 주고, 접힌 상태면 탭을 감춘다.
+     찜 화면에 들어올 때는 항상 접힌 채로 시작해 첫 상품이 바로 보이게 한다. */
+  var wishCatFold = true;
+  function syncWishView(){
+    if(!document.body) return;
+    var on = (state.mode === 'wish');
+    document.body.classList.toggle('wish-view', on);
+    document.body.classList.toggle('wish-catfold', on && wishCatFold);
+    var b = el('catFoldBtn');
+    if(b){
+      b.setAttribute('aria-expanded', (on && !wishCatFold) ? 'true' : 'false');
+      var ar = b.querySelector('.ar'); if(ar) ar.textContent = wishCatFold ? '▾' : '▴';
+    }
+  }
   /* 2026-12-09 개선 #3: 공유받은 찜 목록 화면에서는 body 에 shared-view 를 붙여
      홈 기능(탭·검색창·브랜드 칩·정렬·링크 복사)을 CSS 로 감춘다. */
   function syncSharedView(){
@@ -4929,7 +4967,7 @@ body.promo-open .mbar{display:none}
     }
     if(state.mode === 'wish'){
       resultText.innerHTML = '<b>찜한 상품</b>';
-      countText.textContent = state.items.length + ' items';
+      countText.textContent = '';   /* 2026-12-17 개선 #2: 위 'WISH LIST 4 ITEMS'와 같은 숫자를 두 번 적지 않는다 */
       return;
     }
     if(state.mode === 'shared'){
@@ -5380,6 +5418,7 @@ body.promo-open .mbar{display:none}
     clearSearchHash(); clearSearchInput();
     state.sGroup = null; state.sBrand = null;
     state.winter = false; state.holiday = false; state.week = false;
+    if(state.mode !== 'wish') wishCatFold = true;   /* 찜 화면으로 새로 들어올 때는 탭을 접은 채로 */
     state.mode = 'wish'; state.q = ''; state.items = wishShown(); state.done = true;
     renderRecent();
     state.brand = null; state.cat = null; state.queue = null;
@@ -5485,6 +5524,10 @@ body.promo-open .mbar{display:none}
     scrollCatalogIntoView();
   }
   el('wishBtn').addEventListener('click', goWish);
+  var catFoldBtn = el('catFoldBtn');
+  if(catFoldBtn) catFoldBtn.addEventListener('click', function(){
+    wishCatFold = !wishCatFold; syncWishView();
+  });
   function showHome(){
     clearSearchHash(); clearSearchInput();
     state.mode = 'feed'; state.q = ''; state.group = '전체'; state.cat = null;
