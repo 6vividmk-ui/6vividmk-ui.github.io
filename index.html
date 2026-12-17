@@ -572,7 +572,6 @@ footer .copy{margin-top:34px;padding-top:18px;border-top:1px solid var(--line-so
 .chip.holiday-chip{background:#12161B;border-color:rgba(201,169,110,.62);color:#F0E2C4}
 /* 2026-12-17 개선 #1: flex 칸 사이 공백이 사라져 '12/25홀리데이10% 할인'처럼 붙던 것을 한 덩어리 글자로 유지 */
 .chip.holiday-chip .hol-txt-short{display:none}
-.chip.holiday-chip .hn-cat{margin-right:4px}
 .chip.holiday-chip .gift{font-size:11px;margin-right:5px;line-height:1}
 .chip.holiday-chip .hn{margin-left:7px;padding-left:7px;border-left:1px solid rgba(201,169,110,.38);font-size:9.5px;letter-spacing:.04em;color:#C9AE7C}
 .chip.holiday-chip .hn b{font-weight:600;color:#F3E4C6;font-variant-numeric:tabular-nums}
@@ -1453,7 +1452,7 @@ body.promo-open .mbar{display:none}
       <nav class="season hide" id="seasonBar" aria-label="빠른 모아보기">
         <button type="button" class="chip week-chip" id="weekChip" aria-pressed="false" aria-label="최근 7일 안에 올라온 신상품만 모아보기"><span class="wk-dot" aria-hidden="true"></span>이번 주 신상<span class="n" id="weekN"></span></button>
         <button type="button" class="chip season-chip" id="winterChip" aria-pressed="false"><span class="snow" aria-hidden="true">❄️</span>겨울 모아보기<span class="n" id="winterN"></span></button>
-        <button type="button" class="chip season-chip holiday-chip" id="holidayChip" aria-pressed="false" aria-label="12월 25일까지 가방·신발 10% 할인 상품 모아보기"><span class="gift" aria-hidden="true">🎁</span><span class="hol-txt">12/25 홀리데이 10% 할인</span><span class="hol-txt-short">12/25 10% 할인</span><span class="hn"><span class="hn-cat">가방·신발</span><b id="holidayN"></b></span></button>
+        <button type="button" class="chip season-chip holiday-chip" id="holidayChip" aria-pressed="false" aria-label="12월 25일까지 가방·신발 10% 할인 상품 모아보기"><span class="gift" aria-hidden="true">🎁</span><span class="hol-txt">12/25 홀리데이 10% 할인</span><span class="hol-txt-short">12/25 10% 할인</span><span class="hn"><span class="hn-cat">가방·신발 </span><b id="holidayN"></b></span></button>
         <span class="season-hint hide" id="weekHint">다시 누르면 전체 상품</span>
         <span class="season-hint hide" id="winterHint">다시 누르면 전체 상품</span>
         <span class="season-hint hide" id="holidayHint">다시 누르면 전체 상품</span>
