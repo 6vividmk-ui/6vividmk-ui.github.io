@@ -339,7 +339,7 @@ body.admin-on .card .new-badge{top:46px}
 .sortb.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:500}
 @media(min-width:900px){.sortb{font-size:10px;letter-spacing:.03em}.sortb:hover{color:#F2F2F5}}
 @media(min-width:900px){.result-line{padding:20px 40px 0}}
-.sentinel{display:flex;justify-content:center;padding:26px 0 46px}
+.sentinel{display:flex;justify-content:center;padding:26px 0 46px;overflow-anchor:none}
 .dots-load{display:flex;gap:5px}
 .dots-load i{width:4px;height:4px;border-radius:50%;background:#3A3A42;animation:pulse 1s infinite}
 .dots-load i:nth-child(2){animation-delay:.15s}.dots-load i:nth-child(3){animation-delay:.3s}
@@ -402,7 +402,7 @@ body.admin-on .card .new-badge{top:46px}
 .more-btn:active{background:var(--accent-soft)}
 
 /* ---------------- footer ---------------- */
-footer{margin-top:56px;padding:44px 22px 44px;background:var(--paper);border-top:1px solid var(--line);color:#A9A9B4}
+footer{margin-top:56px;padding:44px 22px 44px;background:var(--paper);border-top:1px solid var(--line);color:#A9A9B4;overflow-anchor:none}
 footer .fmark{font-family:"Cormorant Garamond",Georgia,serif;font-size:19px;letter-spacing:.5em;padding-left:.5em;color:#F5F5F7}
 footer .fsub{font-size:8px;letter-spacing:.34em;color:var(--accent);text-transform:uppercase;margin:8px 0 30px}
 footer .cols{display:grid;gap:26px}
@@ -1750,6 +1750,9 @@ body.promo-open .mbar{display:none}
   var META = null, CATS = {}, GRP = {};
   var state = {group:'전체', cat:null, brand:null, queue:null, q:'', mode:'feed', page:0, items:[], busy:false, done:false, sort:'new',
                sGroup:null, sBrand:null, gen:0, winter:false, holiday:false, week:false, weekDay:0, sview:'list'};   /* weekDay: '이번 주 신상' 날짜 칩(0=전체, 20261214 형식) — 2026-12-15 개선 #3 */
+  /* 2026-12-18 성능: 큰 청크(all-0.json 등)를 한 번에 다 그리지 않고 60장씩 나눠 그린다.
+     아직 그리지 않은 카드는 pendingCards 에 쌓아 두고 스크롤(sentinel)·loadNext() 때 이어 그린다. */
+  var CARD_BATCH = 60, pendingCards = [];
   /* 지갑·모자·스카프·벨트·시계·주얼리는 브랜드가 아니라 품목이므로 '전체' 브랜드 칩 집계에서 뺀다 */
   var ITEMTYPE = {wallet:1, hat:1, scarf:1, belt:1, jewelry:1, watch:1};
 
@@ -2596,6 +2599,8 @@ body.promo-open .mbar{display:none}
     if(linkEntry) setTimeout(loadRails, 2600); else loadRails();
     /* 2026-12-18 개선 #2: 첫 화면을 다 그린 뒤, 최근 본 상품·찜 목록의 옛 이름/없는 상품을 정리한다 */
     setTimeout(function(){ try{ catRefreshStored(); }catch(e){} }, 2200);
+    /* 2026-12-18 성능: 첫 화면이 안정된 뒤 검색 색인(약 2.8MB)을 뒤에서 조용히 미리 받아 둔다 */
+    setTimeout(function(){ loadSearchIndex().catch(function(){}); }, 1500);
   }).catch(function(){
     grid.innerHTML = '<div class="empty"><div class="big">연결이 잠시 끊겼어요</div>' +
       '<p>상품 목록을 불러오지 못했습니다.<br>잠시 후 다시 시도해 주세요.</p>' +
@@ -2619,6 +2624,10 @@ body.promo-open .mbar{display:none}
         }
         paintToday();
       }
+    }
+    if(pendingCards.length){
+      var plive = keepLive(pendingCards);
+      if(plive.length !== pendingCards.length) pendingCards = plive;
     }
     if(state.items && state.items.length){
       var live = keepLive(state.items);
@@ -2826,6 +2835,8 @@ body.promo-open .mbar{display:none}
     if(sp) sp.classList.add('on');
     /* 2026-12-18 개선 #2: 검색어가 비어 있으면 인기·최근 검색어를 보여 준다 */
     if(input && input.value.trim()) showSug(false); else { renderSug(); showSug(true); }
+    /* 2026-12-18 성능: 검색창을 여는 순간 검색 색인을 미리 받기 시작한다 */
+    loadSearchIndex().catch(function(){});
     setTimeout(function(){ input.focus(); }, 240);
   }
   function closeSearch(){
@@ -2917,6 +2928,7 @@ body.promo-open .mbar{display:none}
   }
   if(isInput){
     isInput.addEventListener('input', isSync);
+    isInput.addEventListener('focus', function(){ loadSearchIndex().catch(function(){}); });
     isInput.addEventListener('keydown', function(e){
       if(e.key === 'Escape'){
         if(state.mode === 'search'){ exitSearchToFeed(); return; }
@@ -3116,7 +3128,8 @@ body.promo-open .mbar{display:none}
       return;
     }
     showSug(false);
-    searchTimer = setTimeout(function(){ runSearch(q); }, 170);
+    /* 2026-12-18 성능: 타이핑 중 33,939건 전체 검색이 반복되지 않게 디바운스를 340ms 로 둔다 */
+    searchTimer = setTimeout(function(){ runSearch(q); }, 340);
   });
   input.addEventListener('keydown', function(e){
     if(e.key === 'Enter'){
@@ -3352,6 +3365,7 @@ body.promo-open .mbar{display:none}
     renderRecent();
     renderTabs(); renderCatMenu(); renderBrands();
     state.items = []; state.done = true;
+    pendingCards = [];
     searchAll = []; searchHits = []; searchShown = 0;
     el('catName').textContent = 'SEARCH';
     grid.innerHTML = '<div class="empty"><div class="big">Search</div><p>검색 중입니다…</p></div>';
@@ -3485,7 +3499,7 @@ body.promo-open .mbar{display:none}
     state.winter = false; state.holiday = false; state.week = false;
     state.cat = null; state.brand = null; state.queue = null;
     state.sGroup = null; state.sBrand = null;
-    state.items = []; state.done = true; state.page = 0;
+    state.items = []; state.done = true; state.page = 0; pendingCards = [];
     renderTabs(); renderCatMenu(); renderBrands(); updateLine(); renderRecent();
     el('catName').textContent = 'SHARED';
     setCatCount(ids.length);
@@ -4885,7 +4899,7 @@ body.promo-open .mbar{display:none}
         /* 2026-12-16 개선 #5: 브랜드를 골라 들어왔으면 그 브랜드만 */
         if(state.week && state.weekBrand) add = add.filter(function(p){ return String(p.b || '') === state.weekBrand; });
         if(state.sort === 'old') add = add.slice().reverse();
-        if(add.length) appendCards(add);
+        if(add.length) enqueueCards(add);
         /* 고른 날짜보다 오래된 조각까지 왔으면 더 읽지 않는다 */
         if(state.week && state.weekDay){
           var oldestT = 0;
@@ -4894,7 +4908,7 @@ body.promo-open .mbar{display:none}
         }
         if(state.items.length >= 60 || state.page >= total){
           state.busy = false;
-          if(state.page >= total){
+          if(state.page >= total && !pendingCards.length){
             state.done = true; sentinel.style.display = 'none';
             if(!state.items.length) feedFail();
           } else if(sentinel.getBoundingClientRect().top < window.innerHeight + 700){
@@ -4907,11 +4921,12 @@ body.promo-open .mbar{display:none}
         if(state.mode !== reqMode || (state.gen || 0) !== reqGen || !seasonOn()){ state.busy = false; return; }
         state.page++;
         fails++;
-        if(state.page >= total || fails >= 4){
+        if((state.page >= total || fails >= 4) && !pendingCards.length){
           state.busy = false; state.done = true; sentinel.style.display = 'none';
           if(!state.items.length) feedFail();
           return;
         }
+        if(state.page >= total || fails >= 4){ state.busy = false; return; }
         step();
       });
     })();
@@ -5179,6 +5194,7 @@ body.promo-open .mbar{display:none}
 
   function reset(){
     state.items = []; state.page = 0; state.busy = false; state.done = false;
+    pendingCards = [];
     state.gen = (state.gen || 0) + 1;   /* 늦게 온 목록이 다른 화면에 붙지 않게 하는 세대 번호 */
     weekLastDay = 0;                     /* 2026-12-15 개선 #3: 날짜 구분선을 처음부터 다시 */
     grid.innerHTML = ''; sentinel.style.display = 'flex';
@@ -5495,7 +5511,7 @@ body.promo-open .mbar{display:none}
         return;
       }
       state.page++;
-      appendCards(batch);
+      enqueueCards(batch);
       state.busy = false;
       if(!state.done && sentinel.getBoundingClientRect().top < window.innerHeight + 700) loadNextAcc();
     });
@@ -5503,6 +5519,14 @@ body.promo-open .mbar{display:none}
   function loadNext(){
     if(!META || state.busy || state.done) return;
     if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared' || state.mode === 'chk') return;
+    /* 2026-12-18 성능: 대기열에 남은 카드가 있으면 다음 청크를 받기 전에 60장 먼저 이어 그린다.
+       (스크롤 앵커링으로 sentinel 이 화면에 고정되지 않게 CSS overflow-anchor:none 을 두어서
+        한 묶음 그리면 sentinel 이 내려가 멈춘다 — 화면이 아직 짧아 sentinel 이 가까울 때만 계속 채운다.) */
+    if(pendingCards.length){
+      flushPendingCards(CARD_BATCH);
+      if(!state.busy && !state.done && sentinel.getBoundingClientRect().top < window.innerHeight + 700) loadNext();
+      return;
+    }
     if(seasonOn() && state.mode === 'feed'){ loadNextSeason(); return; }
     if(state.mode === 'acc'){ loadNextAcc(); return; }
     var total = chunkCount();
@@ -5540,7 +5564,7 @@ body.promo-open .mbar{display:none}
       }
       state.page++;
       if(state.sort === 'old') list = list.slice().reverse();
-      appendCards(list);
+      enqueueCards(list);
       /* 2026-12-18 개선 #3: 왼쪽 메뉴에서 숨긴 0개 브랜드에 주소(#/c/브랜드)로 직접 들어온 경우
          사진 없는 빈 화면 대신 “준비 중” 안내를 한 줄 보여 준다(끝 청크까지 비었을 때만). */
       if(reqMode === 'cat' && !state.items.length && state.page >= chunkCount()){
@@ -5631,6 +5655,21 @@ body.promo-open .mbar{display:none}
       img.src = src;
     }, 400 + n*600);
   };
+  /* 2026-12-18 성능: 청크 크기와 상관없이 카드를 CARD_BATCH장씩만 그린다.
+     나머지는 pendingCards 에 남겨 두었다가 스크롤(sentinel)·loadNext() 때 이어 그린다.
+     상품 순서·개수·카드 생김새는 그대로다. */
+  function enqueueCards(list){
+    list = keepLive(list || []);
+    if(!list.length) return;
+    pendingCards = pendingCards.length ? pendingCards.concat(list) : list.slice();
+    flushPendingCards(CARD_BATCH);
+  }
+  function flushPendingCards(n){
+    if(!pendingCards.length) return 0;
+    var take = Math.min(n || CARD_BATCH, pendingCards.length);
+    appendCards(pendingCards.splice(0, take));
+    return take;
+  }
   function appendCards(list){
     list = keepLive(list);
     var frag = document.createDocumentFragment();
@@ -5741,7 +5780,7 @@ body.promo-open .mbar{display:none}
     state.sGroup = null; state.sBrand = null;
     state.winter = false; state.holiday = false; state.week = false;
     if(state.mode !== 'wish') wishCatFold = true;   /* 찜 화면으로 새로 들어올 때는 탭을 접은 채로 */
-    state.mode = 'wish'; state.q = ''; state.items = wishShown(); state.done = true;
+    state.mode = 'wish'; state.q = ''; state.items = wishShown(); state.done = true; pendingCards = [];
     renderRecent();
     state.brand = null; state.cat = null; state.queue = null;
     renderBrands();
@@ -8920,7 +8959,7 @@ body.promo-open .mbar{display:none}
     state.q = ''; state.sGroup = null; state.sBrand = null;
     state.winter = false; state.holiday = false; state.week = false;
     state.group = '전체'; state.cat = null; state.brand = null; state.queue = null;
-    state.done = true; state.busy = false; state.items = []; state.page = 0;
+    state.done = true; state.busy = false; state.items = []; state.page = 0; pendingCards = [];
     try{ if(detail && !detail.hidden) closeDetail(); }catch(e){}
     if(sentinel) sentinel.style.display = 'none';
     var cn = el('catName'); if(cn) cn.textContent = 'DATA CHECK';
