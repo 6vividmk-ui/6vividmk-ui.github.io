@@ -360,6 +360,16 @@ body.admin-on .card .new-badge{top:46px}
 .srow .sc{font-size:12px}
 .srow .sb{font-size:10.5px;letter-spacing:.14em}
 @media(min-width:900px){ .srow{padding:12px 40px} .srow .st{width:72px;height:72px} .srow .sn{font-size:13.5px} .srow .heart:hover{color:#9A9AA5} .srow .heart.on:hover{color:#b4574e} }
+/* 2026-12-18 개선 #3: PC(넓은 화면) 검색 결과 '목록'을 2단으로 — 한 화면에 6줄에서 12줄로.
+   썸네일 72px·상품번호 12px·브랜드 10.5px(12-17에 키운 값)는 그대로 두고 배치만 바꾼다.
+   휴대폰(390px 등)은 지금처럼 1단. 줄 사이 세로 구분선 하나로 두 단을 나눈다.
+   검색 결과 맨 아래 '사진으로 찾기' 카드(.sfind-wrap)·[더 보기](.search-more)는 .grid 직계라 전체 폭 그대로. */
+@media(min-width:900px){
+  .grid > .srows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+  .grid > .srows > .srow{padding:12px 22px;min-width:0}
+  .grid > .srows > .srow:nth-child(odd){border-right:1px solid var(--line-soft)}
+  .grid > .srows > .srow:last-child:nth-child(odd){border-right:0}
+}
 .grid > .search-more{grid-column:1/-1}
 /* 2026-12-14 개선 #1: 검색 결과 사진 보기 — 모바일 2열 / PC 4열 카드. 안쪽은 목록(.grid)과 같은 카드 모양이라
    사진·브랜드 배지·이름·상품번호가 그대로 보인다. 목록 보기(.srows)는 손대지 않는다. */
@@ -2336,7 +2346,7 @@ body.promo-open .mbar{display:none}
     var i = wishIdx(p.i);
     if(i >= 0){ wish.splice(i,1); showToast('찜에서 뺐습니다'); }
     else {
-      wish.unshift({i:p.i, n:p.n, b:p.b, c:p.c, x:p.x, d:p.d, s:p.s, z:p.z, k:p.k, t:p.t || 0, m:(p.m||[]).slice(0,12)});
+      wish.unshift({i:p.i, n:p.n, b:p.b, c:p.c, x:p.x, d:p.d, s:p.s, z:p.z, k:p.k, t:p.t || 0, v:catVer(), m:(p.m||[]).slice(0,12)});
       /* 2026-12-11 개선 #3: 담은 뒤 바로 찜 목록으로 갈 수 있게 토스트에 바로가기를 붙인다 */
       showToast('찜한 상품에 담았습니다', '찜 목록 보기 →', function(){ goWish(); });
     }
@@ -2410,7 +2420,7 @@ body.promo-open .mbar{display:none}
   }
   function recentRecord(p){
     if(!p || !p.i) return;
-    var rec = { i:String(p.i), n:p.n || '', b:p.b || '', d:p.d || '', t:covOf(p) };
+    var rec = { i:String(p.i), n:p.n || '', b:p.b || '', d:p.d || '', t:covOf(p), v:catVer() };
     recent = recent.filter(function(r){ return String(r.i) !== rec.i; });
     recent.unshift(rec);
     saveRecent();
@@ -2458,6 +2468,77 @@ body.promo-open .mbar{display:none}
   }
   loadRecent();
 
+  /* ---------------- 2026-12-18 개선 #2 ----------------
+     최근 본 상품·찜 목록은 담을 때의 이름·번호를브라우저에 저장해 두고 그대로 그려서,
+     표기가 정정돼도(몽클레르→몽클레어, 켈리 당스→켈리 단스) 옛 이름이 남고, 지운 상품은 눌러도
+     열리지 않았다. 화면을 다 그린 뒤 카탈로그 색인(data/s-*.json)에서 같은 상품을 다시 찾아
+     최신 이름·브랜드·상품번호로 바꿔 저장하고, 지금 데이터에 없는 상품은 목록에서 뺀다.
+     · 색인이 전부(meta.total 과 같은 수) 받아졌을 때만 '없는 상품'으로 판단한다 — 일부 파일이
+       실패한 경우에 정상 상품까지 지우지 않게. (찾아진 상품의 이름 갱신은 그때도 한다)
+     · 확인한 항목에는 카탈로그 버전(meta.updated)을 적어 두어, 다음 업데이트 전에는 다시 받지 않는다.
+     · 삭제 목록(deleted.json)에 올라온 상품은 예전처럼 바로 뺀다. */
+  var CAT_FIX_BUSY = false;
+  function catVer(){ return String((META && META.updated) || ''); }
+  function catSetRec(o, e, ver){
+    o.n = e.n || '';
+    o.b = e.b || '';
+    o.d = e.d || '';
+    if(e.c) o.c = e.c;
+    if(e.x) o.x = e.x;
+    o.v = ver;
+  }
+  function catDrop(list, ids){
+    if(!ids.length) return list;
+    return list.filter(function(o){ return ids.indexOf(String(o && o.i)) < 0; });
+  }
+  /* force=true 면 모바일 데이터 절약 설정(saveData)도 무시하고 받는다(찜 목록을 열었을 때) */
+  function catRefreshStored(force){
+    if(CAT_FIX_BUSY || !META) return;
+    var ver = catVer(); if(!ver) return;
+    if(!force){ try{ if(navigator.connection && navigator.connection.saveData) return; }catch(e){} }
+    var todo = [], seen = {};
+    function add(o){
+      if(!o || !o.i) return;
+      if(String(o.v || '') === ver) return;      /* 이번 카탈로그에서 이미 확인한 상품 */
+      var id = String(o.i);
+      if(seen[id]) return; seen[id] = 1; todo.push(o);
+    }
+    recent.forEach(add); wish.forEach(add);
+    if(!todo.length) return;
+    CAT_FIX_BUSY = true;
+    loadSearchIndex().then(function(arr){
+      arr = arr || [];
+      var idx = {}, i, e;
+      for(i=0;i<arr.length;i++){ e = arr[i]; if(e && e.i != null) idx[String(e.i)] = e; }
+      var total = (META && META.total) || 0;
+      var complete = !total || arr.length >= total;
+      var gone = [], touched = false;
+      for(i=0;i<todo.length;i++){
+        var o = todo[i], id = String(o.i), hit = idx[id];
+        if(hit){
+          if(DEL[String(hit.d || '').trim()]){ gone.push(id); touched = true; continue; }
+          catSetRec(o, hit, ver);           /* 옛 이름·브랜드·옛 번호를 현재 값으로 */
+          touched = true;
+        } else if(complete){
+          gone.push(id); touched = true;     /* 색인은 전부 받았는데 없다 = 지금 데이터에 없는 상품 */
+        }
+      }
+      if(!touched) return;
+      if(gone.length){
+        recent = catDrop(recent, gone);
+        wish = catDrop(wish, gone);
+        recentSig = null;
+      }
+      saveRecent(); saveWish();
+      try{ renderRecent(true); }catch(e1){}
+      if(state.mode === 'wish'){
+        state.items = wishShown();
+        setCatCount(state.items.length);
+        renderWishList();
+      }
+    }).catch(function(){}).then(function(){ CAT_FIX_BUSY = false; });
+  }
+
   /* ---------------- boot ----------------
      2026-12-03 개선 #3: 첫 화면이 삭제기록을 기다리지 않는다.
      삭제 목록과 meta 를 동시에 요청하고, 화면은 meta 가 오는 즉시 그린다.
@@ -2494,6 +2575,8 @@ body.promo-open .mbar{display:none}
     openFromHash();
     hashBoot = true;
     if(linkEntry) setTimeout(loadRails, 2600); else loadRails();
+    /* 2026-12-18 개선 #2: 첫 화면을 다 그린 뒤, 최근 본 상품·찜 목록의 옛 이름/없는 상품을 정리한다 */
+    setTimeout(function(){ try{ catRefreshStored(); }catch(e){} }, 2200);
   }).catch(function(){
     grid.innerHTML = '<div class="empty"><div class="big">연결이 잠시 끊겼어요</div>' +
       '<p>상품 목록을 불러오지 못했습니다.<br>잠시 후 다시 시도해 주세요.</p>' +
@@ -5552,6 +5635,7 @@ body.promo-open .mbar{display:none}
     setCatCount(wish.length);
     sentinel.style.display = 'none';
     renderWishList();
+    catRefreshStored(true);   /* 2026-12-18 개선 #2: 찜 목록을 열면 저장된 옛 이름·없는 상품을 바로 정리 */
     updateLine();
   }
   /* ---------------- 찜한 상품 한꺼번에 카톡 문의 ----------------
