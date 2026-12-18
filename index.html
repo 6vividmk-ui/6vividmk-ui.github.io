@@ -2648,7 +2648,8 @@ body.promo-open .mbar{display:none}
      상세(z90)·하단 카톡바(z95)보다 위에 뜨도록 over-detail 을 붙인다. */
   function openSearch(overDetail){
     var sp = el('searchPanel');
-    if(sp) sp.classList.toggle('over-detail', !!overDetail);
+    /* 이벤트 객체가 그대로 들어오는 호출(상단 검색 버튼)을 상세용으로 오해하지 않게 true 만 본다 */
+    if(sp) sp.classList.toggle('over-detail', overDetail === true);
     if(sp) sp.classList.add('on');
     setTimeout(function(){ input.focus(); }, 240);
   }
