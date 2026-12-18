@@ -1339,6 +1339,70 @@ body.promo-open .mbar{display:none}
   body:has(.sp.on) .mbar,
   body:has(.drawer.on) .mbar{display:none}
 }
+
+/* ===== 2026-12-18 개선안 3가지 (지은님 "123 다" 승인) =====
+   ① 상세 상단 돋보기  ② 검색 결과 끝·0건 '사진으로 찾아드려요' 카톡 카드
+   ③ 사이즈 버튼 시인성 + '카톡 친구 추가하면 1만원 할인' 안내 클릭
+   색은 이 사이트의 테마 변수(--paper·--line·--accent·--gold·--ink·--muted)만 쓴다. */
+
+/* ① 상세 상단 돋보기 — 검색창(.sp)이 상세(z90)·하단 카톡바(z95)보다 위에 뜨게 한다 */
+.sp.over-detail{z-index:120;box-shadow:0 18px 40px rgba(0,0,0,.72)}
+.d-hdr #dSearch{color:#E9E6E0}
+
+/* ② 검색 결과 맨 아래·0건에 붙는 카톡 카드 — 일반 피드 목록에는 넣지 않는다 */
+.grid > .sfind-wrap{grid-column:1/-1;display:block}
+.sfind{display:flex;align-items:center;gap:13px;margin:22px 20px 28px;padding:15px 16px;
+  background:#141417;border:1px solid rgba(201,169,110,.45);border-left:3px solid var(--gold);
+  text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent;
+  transition:border-color .15s,background .15s}
+.sfind:hover{border-color:var(--gold);background:#191920}
+.sfind .sfi{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(201,169,110,.14);border:1px solid rgba(201,169,110,.5);color:var(--gold-hi)}
+.sfind .sfi svg{width:20px;height:20px;fill:currentColor}
+.sfind .sfb{flex:1;min-width:0}
+.sfind .sft{display:block;font-size:12.5px;font-weight:600;color:#F1ECE1;letter-spacing:.01em}
+.sfind .sfd{display:block;margin-top:5px;font-size:10.5px;line-height:1.7;color:#A2A2AD;font-weight:300}
+.sfind .sfa{flex:none;white-space:nowrap;font-size:9.5px;font-weight:700;letter-spacing:.1em;
+  color:var(--kakao);background:var(--kakao-bg);padding:9px 12px}
+.empty .sfind{margin:20px auto 0;max-width:460px;text-align:left}
+@media(min-width:900px){ .sfind{margin:26px 40px 34px} }
+@media(max-width:420px){
+  .sfind{gap:10px;padding:13px 12px}
+  .sfind .sft{font-size:11.5px}
+  .sfind .sfd{font-size:10px}
+  .sfind .sfa{font-size:9px;padding:8px 9px;letter-spacing:.04em}
+}
+/* 상세 상단 버튼이 늘어난 만큼(돋보기 + 수정·이동·삭제), 좁은 폰에서도 한 줄에 들어가게 한다.
+   지은님은 관리자 화면을 폰으로도 보므로 넘쳐서 버튼이 잘리면 안 된다. */
+@media(max-width:520px){
+  body.admin-on .d-hdr .ic{width:36px}
+  body.admin-on .d-hdr .logo{font-size:15px;letter-spacing:.18em}
+}
+@media(max-width:400px){
+  body.admin-on .d-hdr .logo{display:none}
+}
+
+/* ③-1 사이즈 선택 — 어두운 바탕에 묻히지 않게 금색 테두리·밝은 바탕·굵은 글씨 */
+.vs-pick{border-color:rgba(201,169,110,.42);background:#17171C}
+.vs-pick .vs-t{color:var(--gold);font-weight:600}
+.vs-pick .vs-sub{color:#ADADB8}
+.vs-chip{min-height:44px;padding:0 17px;border:1px solid rgba(201,169,110,.62);background:#212129;
+  color:#F4EFE4;font-size:13px;font-weight:600;letter-spacing:.04em;box-shadow:0 1px 2px rgba(0,0,0,.45)}
+.vs-chip:hover{border-color:var(--gold-hi);background:#2A2A33;color:#FFFFFF}
+.vs-chip:active{border-color:var(--gold-hi);background:#2A2A33}
+.vs-chip.on{background:var(--gold);border-color:var(--gold-hi);color:#0B0B0D;font-weight:700;
+  box-shadow:0 0 0 2px rgba(201,169,110,.32)}
+
+/* ③-2 '카톡 친구 추가하면 1만원 할인' 안내 — 누를 수 있는 버튼으로 */
+.d-note{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
+  font-family:inherit;text-align:left;cursor:pointer;border:1px solid rgba(201,169,110,.45);background:#191920;
+  transition:border-color .15s,background .15s}
+.d-note .dn-t{min-width:0;line-height:1.75}
+.d-note .dn-a{flex:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;
+  font-size:9.5px;font-weight:700;letter-spacing:.06em;color:var(--gold)}
+.d-note .dn-a svg{width:11px;height:11px;stroke-width:2.2}
+.d-note:hover,.d-note:focus-visible{outline:0;border-color:var(--gold);background:#22222A}
+.d-note:active{background:#282832}
 </style>
 </head>
 <body>
@@ -2580,8 +2644,20 @@ body.promo-open .mbar{display:none}
   }
 
   /* ---------------- search ---------------- */
-  function openSearch(){ el('searchPanel').classList.add('on'); setTimeout(function(){ input.focus(); }, 240); }
-  function closeSearch(){ el('searchPanel').classList.remove('on'); }
+  /* 2026-12-18 개선 #1: 상세 화면 상단 돋보기에서도 같은 검색창을 연다.
+     상세(z90)·하단 카톡바(z95)보다 위에 뜨도록 over-detail 을 붙인다. */
+  function openSearch(overDetail){
+    var sp = el('searchPanel');
+    if(sp) sp.classList.toggle('over-detail', !!overDetail);
+    if(sp) sp.classList.add('on');
+    setTimeout(function(){ input.focus(); }, 240);
+  }
+  function closeSearch(){
+    var sp = el('searchPanel');
+    if(!sp) return;
+    sp.classList.remove('on');
+    sp.classList.remove('over-detail');
+  }
   el('searchBtn').addEventListener('click', openSearch);
   el('spClose').addEventListener('click', closeSearch);
 
@@ -2855,7 +2931,23 @@ body.promo-open .mbar{display:none}
     searchTimer = setTimeout(function(){ runSearch(q); }, 170);
   });
   input.addEventListener('keydown', function(e){
-    if(e.key === 'Enter'){ var q = input.value.trim(); if(q){ closeSearch(); inlineSearch(q); } }
+    if(e.key === 'Enter'){
+      var q = input.value.trim();
+      if(!q) return;
+      /* 2026-12-18 개선 #1: 상세 화면에서 연 검색은 상세를 확실히 닫고 결과 목록으로 간다.
+         ( closeDetail 은 pushedId 가 있으면 history.back() 에 맡기는데, 바로 뒤에 검색 주소를
+           pushState 해서 돌아가기가 취소되면 상세가 화면에 남는 경우가 있었다. ) */
+      if(detail && !detail.hidden){
+        pushedId = null;
+        hideDetail();
+        var h = location.hash || '';
+        if(h.indexOf('#/p/') === 0){
+          try{ history.replaceState(null, '', location.pathname + location.search); }catch(err){}
+        }
+      }
+      closeSearch();
+      inlineSearch(q);
+    }
   });
 
   /* 자동완성 드롭다운도 개수 상한 없이 매칭된 상품 전량을 보여준다(2026-12-01 지은님 "응").
@@ -2981,6 +3073,34 @@ body.promo-open .mbar{display:none}
     if(shown >= total) return total.toLocaleString('en-US') + '개 전체 표시';
     return total.toLocaleString('en-US') + '개 중 ' + shown.toLocaleString('en-US') + '개 표시';
   }
+  /* 2026-12-18 개선 #2: 검색 결과 맨 아래 '사진으로 상품 찾기' 카톡 카드.
+     검색으로 원하는 상품을 못 찾은 손님이 홈까지 올라가지 않고 바로 카톡으로 사진을 보낼 수 있게 한다.
+     검색 모드에서만 그리고, 일반 피드·카테고리 목록에는 넣지 않는다. */
+  function sFindCardHTML(){
+    return '<a class="sfind" href="'+KAKAO+'" target="_blank" rel="noopener noreferrer">'+
+      '<span class="sfi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.2l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.4.1.9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.5S17.1 3 12 3z"/></svg></span>'+
+      '<span class="sfb">'+
+        '<span class="sft">사진으로 상품 찾기</span>'+
+        '<span class="sfd">찾으시는 상품이 없으시면 사진을 카카오톡으로 보내주세요.<br>최상급으로 바로 찾아드립니다.</span>'+
+      '</span>'+
+      '<span class="sfa">카톡 문의</span>'+
+    '</a>';
+  }
+  function showSearchFindCard(){
+    var card = document.getElementById('sFindCard');
+    if(!card){
+      card = document.createElement('div');
+      card.id = 'sFindCard';
+      card.className = 'sfind-wrap';
+      card.innerHTML = sFindCardHTML();
+    }
+    if(card.parentNode !== grid) grid.appendChild(card);
+    card.style.display = 'block';
+  }
+  function hideSearchFindCard(){
+    var card = document.getElementById('sFindCard');
+    if(card) card.style.display = 'none';
+  }
   function renderSearchMore(){
     var wrap = document.getElementById('searchMore');
     if(!wrap){
@@ -2992,8 +3112,10 @@ body.promo-open .mbar{display:none}
     if(searchShown >= searchHits.length){
       wrap.innerHTML = ''; wrap.style.display = 'none';
       sentinel.style.display = 'none';
+      showSearchFindCard();   /* 2026-12-18 개선 #2: 결과를 끝까지 다 보여 준 뒤 카톡 카드 */
       return;
     }
+    hideSearchFindCard();
     wrap.style.display = 'flex';
     if(!wrap.querySelector('[data-more]')){
       wrap.innerHTML = '<button type="button" class="more-btn" data-more="1">더 보기<span class="n">'+
@@ -3102,10 +3224,12 @@ body.promo-open .mbar{display:none}
     updateLine();
     sentinel.style.display = 'flex';
     if(!hits.length){
+      /* 2026-12-18 개선 #2: 0건일 때도 '사진으로 찾아드려요' 카톡 카드를 그대로 띄운다
+         (전에는 글자 링크 하나뿐이라 눈에 잘 띄지 않았다). */
       grid.innerHTML = '<div class="empty"><div class="big">No items</div><p>'+
         (searchAll.length ? '이 조건에 맞는 상품이 없습니다.<br>위의 필터를 해제하거나 다른 카테고리를 눌러 보세요.'
                           : '조건에 맞는 상품이 없습니다.<br>다른 브랜드나 키워드로 찾아보세요.')+'</p>'+
-        '<a class="kakao-cta" href="'+KAKAO+'" target="_blank" rel="noopener noreferrer">찾는 상품 문의하기</a></div>';
+        sFindCardHTML()+'</div>';
       sentinel.style.display = 'none';
       return;
     }
@@ -6353,6 +6477,10 @@ body.promo-open .mbar{display:none}
         (ADMIN ? '<button class="ic adm-edit-ic" id="dEdit" aria-label="게시글 수정">수정</button>'+
                  '<button class="ic adm-move-ic" id="dMove" aria-label="게시판 이동">이동</button>'+
                  '<button class="ic adm-del-ic" id="dDel" aria-label="게시글 삭제">삭제</button>' : '')+
+        /* 2026-12-18 개선 #1: 인스타 등에서 상품 링크로 바로 들어온 손님이 홈으로 나가지 않고
+           다른 상품을 찾을 수 있게, 상단 오른쪽(공유·찜 왼쪽)에 돋보기를 둔다. */
+        '<button class="ic" id="dSearch" aria-label="상품 검색" title="상품 검색">'+
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg></button>'+
         '<button class="ic" id="dCopy" aria-label="상품 링크 복사" title="상품 링크 복사">'+
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.2 13.8a4 4 0 0 0 5.66 0l2.3-2.3a4 4 0 0 0-5.66-5.66l-1.1 1.1"/><path d="M13.8 10.2a4 4 0 0 0-5.66 0l-2.3 2.3a4 4 0 0 0 5.66 5.66l1.1-1.1"/></svg></button>'+
         '<button class="ic" id="dHeart" data-wish="'+esc(p.i)+'" aria-label="찜하기" style="color:'+(w?'#c1534b':'inherit')+'">'+
@@ -6401,9 +6529,12 @@ body.promo-open .mbar{display:none}
       '</div>'+
       /* 2026-12-16 개선 #1·#6: 카톡 문의 줄에 '친구 추가 1만원 할인'을 넣고, 안내는 한 줄로 줄여
          첫 상세 사진이 더 위에서 보이게 한다. */
-      '<div class="d-note">'+
-        '<b>카톡 친구 추가하면 1만원 할인</b> · 사진 함께 문의해 주세요'+
-      '</div>'+
+      /* 2026-12-18 개선 #3: 안내 박스를 눌러도 아무 반응이 없어 할인·문의로 이어지지 않았다.
+         누를 수 있는 버튼으로 바꾸고, 아래 bindDetail 에서 [카톡 문의]와 같은 동작을 건다. */
+      '<button type="button" class="d-note" id="dNote" aria-label="카톡 친구 추가하고 1만원 할인 받기 — 카톡 문의">'+
+        '<span class="dn-t"><b>카톡 친구 추가하면 1만원 할인</b> · 사진 함께 문의해 주세요</span>'+
+        '<span class="dn-a">카톡 문의<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 5l7 7-7 7"/></svg></span>'+
+      '</button>'+
       '</div>'+
       (stackImgs.length ?
       '<div class="d-gallery-head"><h3>DETAIL · 사진 '+imgs.length+'컷</h3>'+
@@ -6504,6 +6635,10 @@ body.promo-open .mbar{display:none}
     }, {passive:true});
 
     el('dBack').addEventListener('click', closeDetail);
+    /* 2026-12-18 개선 #1: 상세 상단 돋보기 → 같은 검색창을 상세 위에 띄운다.
+       검색어를 넣고 실행하면 inlineSearch 가 상세를 닫고 결과 목록을 보여 준다. */
+    var dsearch = el('dSearch');
+    if(dsearch) dsearch.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); openSearch(true); });
     vsBindPick();
     /* 2026-12-06 지은님: 상세 화면에서도 삼선(≡)으로 전체 카테고리 드로어를 연다 */
     var dmenu = el('dMenu');
@@ -6665,7 +6800,9 @@ body.promo-open .mbar{display:none}
        지은님이 카톡으로 받으면 번호로 검색할 필요 없이 링크만 누르면 그 상품 페이지가 열린다. */
     /* 2026-12-10 개선 #1: 카톡 문의를 누르면 '상품번호·상품명'이 들어간 문의 문구가 함께 복사된다.
        (지은님 2026-12-01 "상품번호 말고 링크로 이어지게" — 링크도 둘째 줄로 함께 담는다.) */
-    el('askBtn').addEventListener('click', function(){
+    /* 2026-12-18 개선 #3: [카톡 문의]와 '1만원 할인' 안내 박스가 같은 동작을 쓰도록 하나로 묶는다
+       (문의 문구 복사 → 카톡 페이지 열기) */
+    function kakaoAskProduct(){
       var text = askMessage(p);
       copyText(text, function(ok){
         if(ok){
@@ -6677,7 +6814,10 @@ body.promo-open .mbar{display:none}
         /* 2026-12-16 개선 #2: 문의 문구를 카톡 페이지로 함께 넘겨 아이디 복사 뒤에도 사라지지 않게 */
         openKakao(text);
       });
-    });
+    }
+    el('askBtn').addEventListener('click', kakaoAskProduct);
+    var dnote = el('dNote');
+    if(dnote) dnote.addEventListener('click', function(e){ e.preventDefault(); kakaoAskProduct(); });
     var rgrid = el('relGrid');
     if(rgrid) rgrid.addEventListener('click', function(e){
       if(e.target.closest('[data-rel-more]')){ e.preventDefault(); if(window.relMore) window.relMore(); return; }
