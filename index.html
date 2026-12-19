@@ -387,6 +387,14 @@ body.admin-on .card .new-badge{top:46px}
   .grid > .srows > .srow:nth-child(odd){border-right:1px solid var(--line-soft)}
   .grid > .srows > .srow:last-child:nth-child(odd){border-right:0}
 }
+/* 2026-12-19 개선 ③: PC(넓은 화면) 돋보기 검색 결과(.sp-res .srows)도 위 12-18 2단 규칙과 똑같이 2단 배치.
+   검색창·글씨·데이터는 그대로 두고 배치만 바꾼다(휴대폰은 지금처럼 1단). */
+@media(min-width:900px){
+  .sp-res .srows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+  .sp-res .srows > .srow{padding:12px 22px;min-width:0}
+  .sp-res .srows > .srow:nth-child(odd){border-right:1px solid var(--line-soft)}
+  .sp-res .srows > .srow:last-child:nth-child(odd){border-right:0}
+}
 .grid > .search-more{grid-column:1/-1}
 /* 2026-12-14 개선 #1: 검색 결과 사진 보기 — 모바일 2열 / PC 4열 카드. 안쪽은 목록(.grid)과 같은 카드 모양이라
    사진·브랜드 배지·이름·상품번호가 그대로 보인다. 목록 보기(.srows)는 손대지 않는다. */
@@ -2917,6 +2925,10 @@ body.promo-open .mbar{display:none}
        지난번 검색어가 남아 인기·최근 검색어가 가려지지 않게 한다. */
     if(input && input.value) input.value = '';
     if(spRes) spRes.innerHTML = '';
+    /* 2026-12-19 개선 ①: 닫은 뒤 늦게 도착한 검색 결과가 다시 그려지지 않게 하고
+       돋보기 검색의 나눠 그리기 상태도 비운다. */
+    searchRunSeq = (searchRunSeq || 0) + 1;
+    spHits = []; spShown = 0; spBox = null; spMore = null; spHintEl = null; spRelax = null; spQ = '';
     showSug(true);
   }
   el('searchBtn').addEventListener('click', openSearch);
@@ -3194,6 +3206,7 @@ body.promo-open .mbar{display:none}
       /* 2026-12-18 개선 #2: 검색어를 지우면 다시 인기·최근 검색어로 돌아간다 */
       renderSug(); showSug(true);
       spRes.innerHTML = '<div class="sp-hint">브랜드명·상품명·초성(예: ㅅㄴ)으로 찾을 수 있습니다.</div>';
+      searchRunSeq++; spHits = []; spShown = 0; spBox = null; spMore = null; spHintEl = null; spRelax = null; spQ = '';
       return;
     }
     showSug(false);
@@ -3222,9 +3235,12 @@ body.promo-open .mbar{display:none}
   });
 
   /* 자동완성 드롭다운도 개수 상한 없이 매칭된 상품 전량을 보여준다(2026-12-01 지은님 "응").
-     한 번에 전부 그리면 입력 중 화면이 멈추므로 200개씩 나눠 붙인다 — 나눠 그리는 것은 속도를
-     위한 수단이고 개수 제한이 아니다(끝까지 모두 표시). */
-  var searchRunSeq = 0, AC_BATCH = 200;
+     한 번에 전부 그리면 입력 중 화면이 멈추므로 60개씩 나눠 붙인다 — 나눠 그리는 것은 속도를
+     위한 수단이고 개수 제한이 아니다(끝까지 [더 보기]로 모두 표시).
+     2026-12-19 개선 ①: 200개씩 rAF로 끝까지 그리던 것을 검색 결과 페이지와 같은
+     60줄 먼저 + [더 보기 60 / 전체] 버튼으로 바꿨다(11,379줄 36초 지연 해소). */
+  var searchRunSeq = 0, AC_BATCH = 60;
+  var spHits = [], spShown = 0, spBox = null, spMore = null, spHintEl = null, spRelax = null, spQ = '';
   /* 2026-12-06 개선 #3: 사이즈 표기가 데이터마다 제각각(11×9×2cm, 35 × 37 × 7 CM, 19.5 × 32 ×10cm)이라
      화면에서만 'W × H × D cm' 한 형식으로 맞춰 보여 준다(상품 데이터는 건드리지 않는다).
      숫자·×·cm 만 있는 값만 손대고, 한 치수가 0인 경우(5 × 8 × 0 cm)는 0을 빼 '5 × 8 cm' 로 보여 준다. */
@@ -3291,8 +3307,41 @@ body.promo-open .mbar{display:none}
     var q = function(sel){ var n = card.querySelector(sel); return n ? n.textContent.trim() : ''; };
     return {i:card.dataset.id, n:q('.p-name'), b:q('.brand-badge'), d:q('.p-no').replace(/^No\./, ''), x:card.dataset.slug, k:card.dataset.k, z:'', m:[]};
   }
+  /* 2026-12-19 개선 ①: 돋보기 검색 결과 머리말 — 아직 남은 줄이 있으면 'N개 중 60개 표시',
+     끝까지 다 보여 주면 'N개 전체 표시'(검색 결과 페이지와 같은 말). */
+  function spHeadText(){
+    if(spRelax) return sRelaxText(spRelax);
+    var total = spHits.length, shown = Math.min(spShown, total);
+    if(shown >= total) return total.toLocaleString('en-US') + '개 전체 표시';
+    return total.toLocaleString('en-US') + '개 중 ' + shown.toLocaleString('en-US') + '개 표시';
+  }
+  function spMorePaint(){
+    if(!spMore) return;
+    if(spShown >= spHits.length){ spMore.innerHTML = ''; spMore.style.display = 'none'; return; }
+    var n = Math.min(spShown, spHits.length).toLocaleString('en-US') + ' / ' + spHits.length.toLocaleString('en-US');
+    var btn = spMore.querySelector('.more-btn');
+    spMore.style.display = 'flex';
+    if(!btn){
+      spMore.innerHTML = '<button type="button" class="more-btn" data-spmore="1">더 보기<span class="n">' + n + '</span></button>';
+    } else {
+      btn.querySelector('.n').textContent = n;
+    }
+  }
+  function spAppendBatch(){
+    if(!spBox || spShown >= spHits.length) return;
+    var next = spHits.slice(spShown, spShown + AC_BATCH);
+    var html = '';
+    for(var j=0;j<next.length;j++) html += acRowHTML(next[j]);
+    spBox.insertAdjacentHTML('beforeend', html);
+    spShown += next.length;
+    armThumbs(spBox);
+    if(spHintEl) spHintEl.textContent = spHeadText();
+    spMorePaint();
+  }
   function runSearch(q){
     var runId = ++searchRunSeq;
+    spHits = []; spShown = 0; spBox = null; spMore = null; spHintEl = null; spRelax = null;
+    spQ = String(q || '').trim();
     spRes.innerHTML = '<div class="sp-hint">검색 중…</div>';
     loadSearchIndex().then(function(arr){
       if(runId !== searchRunSeq) return;
@@ -3304,25 +3353,20 @@ body.promo-open .mbar{display:none}
         spRes.innerHTML = '<div class="sp-hint">조건에 맞는 상품이 없습니다.<br>찾으시는 상품 사진을 카카오톡으로 보내주시면 찾아드립니다.</div>';
         return;
       }
-      var head = res.level > 1 ? sRelaxText(res) : hits.length.toLocaleString('en-US') + '개 전체 표시';
-      spRes.innerHTML = '<div class="sp-hint">' + esc(head) + '</div>';
-      var box = document.createElement('div');
-      box.className = 'srows';
-      spRes.appendChild(box);
-      var at = 0;
-      (function acStep(){
-        if(runId !== searchRunSeq) return;
-        var end = Math.min(at + AC_BATCH, hits.length);
-        var html = '';
-        for(var j=at;j<end;j++) html += acRowHTML(hits[j]);
-        box.insertAdjacentHTML('beforeend', html);
-        armThumbs(box);
-        at = end;
-        if(at < hits.length) requestAnimationFrame(acStep);
-      })();
+      spHits = hits; spRelax = res.level > 1 ? res : null;
+      spRes.innerHTML = '<div class="sp-hint"></div>';
+      spHintEl = spRes.querySelector('.sp-hint');
+      spBox = document.createElement('div');
+      spBox.className = 'srows';
+      spRes.appendChild(spBox);
+      spMore = document.createElement('div');
+      spMore.className = 'search-more';
+      spRes.appendChild(spMore);
+      spAppendBatch();
     });
   }
   spRes.addEventListener('click', function(e){
+    if(e.target.closest('[data-spmore]')){ e.preventDefault(); e.stopPropagation(); spAppendBatch(); return; }
     if(ADMIN && SEL_MODE){
       var selRow = e.target.closest('.srow');
       if(selRow){ e.preventDefault(); e.stopPropagation(); selToggleNode(selRow); return; }
@@ -3330,6 +3374,15 @@ body.promo-open .mbar{display:none}
     var h = e.target.closest('.heart');
     if(h){ e.preventDefault(); e.stopPropagation(); toggleWishFor(srowProduct(e.target.closest('.srow'))); return; }
     var row = e.target.closest('.srow'); if(!row) return;
+    /* 2026-12-19 개선 ②: 돋보기 결과에서 상품을 누르면 검색어를 최근 검색어에 남기고,
+       보던 검색 목록을 주소(#/s/검색어)로 남겨 뒤로 오면 그 결과가 그대로 돌아오게 한다.
+       (검색창 정리 전에 검색어와 주소를 먼저 잡아 둔다) */
+    if(spQ){
+      pushRecentQ(spQ);
+      state.sGroup = null; state.sBrand = null; state.cat = null; state.brand = null;
+      state.group = '전체'; state.queue = null;
+      setSearchHash(spQ);
+    }
     closeSearch();
     openFromSearch(row.dataset.slug, row.dataset.id, parseInt(row.dataset.k,10));
   });
