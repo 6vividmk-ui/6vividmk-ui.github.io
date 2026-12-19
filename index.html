@@ -2325,6 +2325,8 @@ body.promo-open .mbar{display:none}
   /* 2026-12-04: 원본 URL에 이미 ? 쿼리가 붙어 있어도 깨지지 않게 기본 주소만 떼어 쓴다. */
   function imgQ(u, w, fmt, q){
     var base = String(u || ''), hash = '';
+    /* 2026-12-19: 관리자 «상품 올리기» 직후 화면에 바로 보여 주는 미리보기(data:/blob:) 주소에는 쿼리를 붙이지 않는다 */
+    if(/^(data|blob):/i.test(base)) return base;
     var hi = base.indexOf('#');
     if(hi >= 0){ hash = base.slice(hi); base = base.slice(0, hi); }
     var qi = base.indexOf('?');
@@ -8588,6 +8590,48 @@ body.promo-open .mbar{display:none}
       '#stBox .sb-rf{background:#f0c419;color:#151515}'+
       '#stBox .sb-cl{background:#f1f1f1;color:#333}';
     document.head.appendChild(st);
+    /* 2026-12-19: 관리자 «상품 올리기» 버튼·모달(#admAdd) 스타일 — #admEdit 와 같은 톤 */
+    var stAdd = document.createElement('style');
+    stAdd.textContent = '#adminBar button.ab-add{background:#1f8a5b;color:#fff;font-weight:700;padding:8px 12px;font-size:11.5px}'+
+      '#adminBar button.ab-add:active{background:#177048}'+
+      '#adminBar .ab-addquick{display:none}'+
+      '#adminBar.ab-min .ab-addquick{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 12px;border:0;border-radius:17px;background:rgba(31,138,91,.96);color:#fff;font:700 10.5px/1 system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 3px 12px rgba(0,0,0,.32);touch-action:manipulation;white-space:nowrap}'+
+      '#admAdd{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);opacity:0;transition:opacity .18s;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));box-sizing:border-box}'+
+      '#admAdd.on{opacity:1}'+
+      '#admAdd .ax-bx{width:100%;max-width:460px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:#fff;color:#111;border-radius:12px;font:13px/1.5 system-ui,sans-serif;transform:translateY(10px) scale(.98);transition:transform .18s;box-shadow:0 18px 48px rgba(0,0,0,.32);overflow:hidden}'+
+      '#admAdd.on .ax-bx{transform:none}'+
+      '#admAdd .ax-hd{display:flex;align-items:flex-start;gap:10px;padding:16px 16px 10px}'+
+      '#admAdd .ax-t{font-size:15px;font-weight:700}'+
+      '#admAdd .ax-s{font-size:11.5px;color:#777;margin-top:3px;word-break:break-all}'+
+      '#admAdd .ax-x{margin-left:auto;width:36px;height:36px;flex:none;border:0;border-radius:8px;background:#f2f2f2;color:#333;font-size:14px;font-weight:600;line-height:1}'+
+      '#admAdd .ax-scroll{overflow:auto;-webkit-overflow-scrolling:touch;padding:0 16px 14px;flex:1 1 auto;min-height:0}'+
+      '#admAdd .ax-lb{display:block;font-size:10px;letter-spacing:.12em;color:#8a8a8a;margin:14px 0 5px;font-weight:600}'+
+      '#admAdd .ax-hint{font-size:10px;color:#b0b0b0;letter-spacing:0;font-weight:400;margin-left:4px}'+
+      '#admAdd input[type=text],#admAdd textarea,#admAdd select{width:100%;box-sizing:border-box;padding:10px 11px;border:1px solid #e2e2e2;border-radius:8px;background:#fafafa;color:#111;font:13px/1.45 system-ui,sans-serif}'+
+      '#admAdd textarea{resize:vertical;min-height:62px}'+
+      '#admAdd input[type=text]:focus,#admAdd textarea:focus,#admAdd select:focus{outline:none;border-color:#1f8a5b;background:#fff}'+
+      '#admAdd .aa-pick{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;border:1.5px dashed #1f8a5b;border-radius:10px;background:#f2fbf6;color:#177048;font-size:13px;font-weight:700;box-sizing:border-box;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}'+
+      '#admAdd .aa-pick:active{background:#e3f5ec}'+
+      '#admAdd .aa-file{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}'+
+      '#admAdd .ax-imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px;margin-top:8px}'+
+      '#admAdd .ax-ph{position:relative;aspect-ratio:1/1;border-radius:8px;overflow:hidden;background:#f2f2f2;cursor:pointer}'+
+      '#admAdd .ax-ph img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}'+
+      '#admAdd .ax-ph.lead{box-shadow:inset 0 0 0 2px #1f8a5b}'+
+      '#admAdd .ax-ph .ax-lead{position:absolute;left:4px;top:4px;background:#1f8a5b;color:#fff;font:600 9px/1 system-ui,sans-serif;letter-spacing:.04em;padding:4px 5px;border-radius:3px}'+
+      '#admAdd .ax-ph button{border:0;border-radius:6px;color:#fff;line-height:1;display:flex;align-items:center;justify-content:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent}'+
+      '#admAdd .ax-ph .ax-pick{position:absolute;left:4px;top:4px;height:24px;padding:0 6px;background:rgba(0,0,0,.62);font:600 9px/1 system-ui,sans-serif;letter-spacing:.04em}'+
+      '#admAdd .ax-ph .ax-rm{position:absolute;right:4px;top:4px;width:26px;height:26px;background:#c0392b;font-size:14px}'+
+      '#admAdd .ax-ph .ax-ord{position:absolute;left:4px;bottom:4px;height:24px;border:0;border-radius:5px;background:rgba(17,17,17,.72);color:#fff;font:700 11px/1 system-ui,sans-serif;padding:0 2px;text-align:center;-webkit-appearance:none;appearance:none}'+
+      '#admAdd .ax-ph.lead .ax-ord{background:#1f8a5b}'+
+      '#admAdd .ax-empty{grid-column:1/-1;padding:14px 0;text-align:center;color:#aaa;font-size:11.5px}'+
+      '#admAdd .aa-count{font-size:10.5px;color:#8a8a8a;margin-top:6px;line-height:1.5}'+
+      '#admAdd .ax-msg{min-height:16px;padding:0 16px 4px;font-size:11px;color:#c0392b}'+
+      '#admAdd .ax-ft{display:flex;gap:8px;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));border-top:1px solid #eee;background:#fff;position:relative;z-index:2}'+
+      '#admAdd .ax-ft button{flex:1;min-height:46px;border:0;border-radius:8px;font-size:13px;font-weight:600}'+
+      '#admAdd .ax-ft button[disabled]{opacity:.55}'+
+      '#admAdd .ax-cancel{background:#f1f1f1;color:#333}'+
+      '#admAdd .ax-save{background:#1f8a5b;color:#fff}';
+    document.head.appendChild(stAdd);
     /* ---------------- 선택 삭제(다중 선택) 스타일·하단 바 (2026-12-04 지은님 요청 #15727) ---------------- */
     var stSel = document.createElement('style');
     stSel.textContent = 'body.admin-selmode .card .adm-del,body.admin-selmode .card .adm-move,body.admin-selmode .card .adm-edit,body.admin-selmode .card .heart,body.admin-selmode .srow .heart{display:none}body.admin-selmode .fab{display:none}body.admin-selmode .card .thumb::after{content:"";position:absolute;top:6px;right:6px;z-index:3;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.92);border:1.5px solid rgba(0,0,0,.22);box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.18)}body.admin-selmode .card.sel-on .thumb{box-shadow:inset 0 0 0 3px #c0392b}body.admin-selmode .card.sel-on .thumb::after{content:"✓";background:#c0392b;border-color:#c0392b;color:#fff;font:700 15px/23px system-ui,sans-serif;text-align:center}body.admin-selmode .card.sel-on .p-name{color:#c0392b}body.admin-selmode .srow::after{content:"";flex:none;width:22px;height:22px;margin-left:6px;border-radius:50%;background:#fff;border:1.5px solid #cfcfcf;box-sizing:border-box}body.admin-selmode .srow.sel-on{background:#fff4f1;box-shadow:inset 3px 0 0 #c0392b}body.admin-selmode .srow.sel-on::after{content:"✓";background:#c0392b;border-color:#c0392b;color:#fff;font:700 13px/19px system-ui,sans-serif;text-align:center}#adminBar button.on{background:#c0392b;color:#fff;font-weight:700}#admSelBar{position:fixed;left:50%;transform:translateX(-50%);width:calc(100% - 16px);max-width:560px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:9998;display:none;align-items:center;gap:5px;padding:7px 8px;background:rgba(21,21,21,.97);color:#fff;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45);font:12px/1.3 system-ui,sans-serif;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}body.admin-selmode #admSelBar{display:flex}#admSelBar .sb-n{flex:none;font-weight:700;white-space:nowrap;letter-spacing:.02em}#admSelBar .sb-n b{color:#ff8f7e;font-size:14px}#admSelBar button{border:0;border-radius:6px;padding:7px 8px;font-size:10.5px;font-weight:700;white-space:nowrap;touch-action:manipulation}#admSelBar .sb-clear{background:#3a3a3a;color:#eee;font-weight:500}#admSelBar .sb-move{background:#f0c419;color:#151515}#admSelBar .sb-move:active{background:#d8ae10}#admSelBar .sb-move[disabled]{opacity:.42}#admSelBar .sb-go{background:#c0392b;color:#fff;margin-left:auto}#admSelBar .sb-go:active{background:#9c2a1e}#admSelBar .sb-go[disabled]{opacity:.42}';
@@ -8618,7 +8662,7 @@ body.promo-open .mbar{display:none}
     adminBar.id = 'adminBar';
     adminBar.setAttribute('role','region');
     adminBar.setAttribute('aria-label','관리자 삭제·이동·수정 모드');
-    adminBar.innerHTML = '<button id="admOpenSel" type="button" class="ab-selquick" aria-pressed="false">☑ 선택</button><button id="admOpen" type="button" class="ab-open" aria-label="관리자 도구 펼치기" aria-expanded="false">관리자 ▾</button>'+
+    adminBar.innerHTML = '<button id="admAddQuick" type="button" class="ab-addquick" aria-label="상품 올리기">＋ 올리기</button><button id="admOpenSel" type="button" class="ab-selquick" aria-pressed="false">☑ 선택</button><button id="admOpen" type="button" class="ab-open" aria-label="관리자 도구 펼치기" aria-expanded="false">관리자 ▾</button>'+
       '<div class="ab-head"><span class="ab-t">ADMIN 삭제·이동·수정 모드</span>'+
         '<button id="admFold" type="button" class="ghost ab-fold" aria-expanded="true" aria-controls="admToken">접기</button></div>'+
       '<div class="ab-row ab-stats">'+
@@ -8637,6 +8681,7 @@ body.promo-open .mbar{display:none}
       '<div class="ab-row ab-bulk">'+
         '<textarea id="admBulk" rows="2" placeholder="상품번호 여러 개 (줄바꿈·쉼표) 예: 500767, 500766" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>'+
         '<div class="ab-bulk-btns">'+
+          '<button id="admAddBtn" type="button" class="ab-add">+ 상품 올리기</button>'+
           '<button id="admBulkPrev" type="button" class="ghost">일괄 삭제·이동 미리보기</button>'+
           '<button id="admSelToggle" type="button" class="ghost" aria-pressed="false">☑ 선택 이동·삭제</button>'+
           '<button id="admDelList" type="button" class="ghost">삭제 목록 / 복구</button>'+
@@ -8686,6 +8731,11 @@ body.promo-open .mbar{display:none}
     if(selQ) selQ.addEventListener('click', selToggleMode);
     var delList = adminBar.querySelector('#admDelList');
     if(delList) delList.addEventListener('click', function(){ dismissKeyboard(); adminDeletedList(); });
+    /* 2026-12-19: 새 상품 올리기 버튼 (펼친 바 + 접힌 알약 버튼 둘 다) */
+    var addBtn = adminBar.querySelector('#admAddBtn');
+    if(addBtn) addBtn.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); dismissKeyboard(); adminAddOpen(); });
+    var addQuick = adminBar.querySelector('#admAddQuick');
+    if(addQuick) addQuick.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); dismissKeyboard(); adminAddOpen(); });
     adminMsg('상품의 빨간 [삭제] · 노란 [이동] · 초록 [수정] 버튼과 상품번호 일괄 삭제·삭제 목록/복구를 쓸 수 있습니다. 토큰은 이 브라우저(localStorage)에만 저장됩니다.');
     /* 지난번에 접어 두었으면 접힌 채(작은 알약 버튼만)로 시작한다 — 새로고침·상세 이동에도 유지 */
     var _folded = false;
@@ -9346,7 +9396,7 @@ body.promo-open .mbar{display:none}
         return Promise.all(part.map(function(f){
           return api('/git/blobs', {
             method: 'POST', headers: ghHeaders(),
-            body: JSON.stringify({ content: b64e(f.content), encoding: 'base64' })
+            body: JSON.stringify({ content: f.b64 ? String(f.content || '') : b64e(f.content), encoding: 'base64' })
           }).then(function(b){ list.push({ path: f.path, mode: '100644', type: 'blob', sha: b.sha }); });
         })).then(batch);
       }
@@ -10741,6 +10791,441 @@ body.promo-open .mbar{display:none}
     }
   }
 
+  /* ---------------- 관리자 «상품 올리기» (?admin=1) — 2026-12-19 지은님 요청 ----------------
+     "내가 직접 사진 올릴수 있게도 만들어줘".
+     폰 갤러리에서 사진을 여러 장 고르면 Canvas 로 최대 변 1200px · JPEG 0.85 로 압축해
+     저장소 img/u/{시각}_{번호}.jpg 로 올리고, 상품 데이터(data/c · data/n · data/s- · data/t ·
+     data/pi · data/nx · data/meta)와 /p/{id}/ 스텁을 한 커밋(ghCommit)으로 함께 올린다. */
+  var AADD_MAXP = 1200, AADD_QUAL = 0.85;
+  var AADD_BASE = 'https://6vividmk-ui.github.io/';
+  var AADD_SUB = { bag: '가방', clothes: '의류', shoes: '신발', wallet: '지갑', watch: '시계',
+                   jewelry: '주얼리', hat: '모자·머플러', belt: '패션잡화' };
+  var aaddSeq = 0;
+
+  function aaddMsg(dlg, t){
+    var m = dlg && dlg.querySelector ? dlg.querySelector('#aaMsg') : null;
+    if(m) m.textContent = t || '';
+  }
+  function aaddRawJson(path){
+    return fetch('https://raw.githubusercontent.com/' + GH_REPO + '/' + GH_BRANCH + '/' + path + '?t=' + Date.now(),
+      { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
+  }
+  /* 폰에서 고른 사진 1장 → 최대 변 1200px JPEG(0.85) base64 */
+  function aaddCompress(file){
+    return new Promise(function(resolve, reject){
+      if(!file || !/^image\//i.test(String(file.type || ''))){ reject(new Error('not image')); return; }
+      var url = '';
+      try{ url = URL.createObjectURL(file); }catch(e){}
+      function finish(src, w, h){
+        try{
+          if(!w || !h) throw new Error('empty image');
+          var sc = Math.min(1, AADD_MAXP / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+          var cv = document.createElement('canvas');
+          cv.width = cw; cv.height = ch;
+          var ctx = cv.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(src, 0, 0, cw, ch);
+          var durl = cv.toDataURL('image/jpeg', AADD_QUAL);
+          resolve({ prev: durl, b64: durl.slice(durl.indexOf(',') + 1), w: cw, h: ch });
+        }catch(err){ reject(err); }
+        if(src && src.close){ try{ src.close(); }catch(e){} }
+        if(url){ try{ URL.revokeObjectURL(url); }catch(e){} }
+      }
+      function fail(){ if(url){ try{ URL.revokeObjectURL(url); }catch(e){} } reject(new Error('load fail')); }
+      if(typeof createImageBitmap === 'function'){
+        createImageBitmap(file, { imageOrientation: 'from-image' }).then(function(bmp){
+          finish(bmp, bmp.width, bmp.height);
+        }).catch(function(){
+          var im = new Image();
+          im.onload = function(){ finish(im, im.naturalWidth, im.naturalHeight); };
+          im.onerror = fail;
+          im.src = url;
+        });
+      } else {
+        var im2 = new Image();
+        im2.onload = function(){ finish(im2, im2.naturalWidth, im2.naturalHeight); };
+        im2.onerror = fail;
+        im2.src = url;
+      }
+    });
+  }
+  function aaddClose(){
+    var dlg = document.getElementById('admAdd');
+    if(!dlg) return;
+    var st = dlg._aadd;
+    if(st && st.busy) return;
+    dlg.classList.remove('on');
+    setTimeout(function(){ if(dlg.parentNode) dlg.parentNode.removeChild(dlg); }, 200);
+  }
+  /* /p/{id}/ 공유 스텁(noindex, nofollow) — 기존 상품 스텁과 같은 틀 */
+  function aaddStubHTML(p, cover){
+    var img = AADD_BASE + String(cover || '').replace(/^\/+/, '');
+    var title = p.n + ' · ' + (p.b || '');
+    var desc = (p.b || '') + ' · ' + (p.c || '') + (p.z ? ' · ' + p.z : '') +
+      '. 비비드 셀렉티드 쇼룸. 사진과 상품번호로 카카오톡 문의 주시면 재고·사이즈·가격을 안내해 드립니다.';
+    var url = AADD_BASE + 'p/' + p.i + '/';
+    var canon = AADD_BASE + '#/p/' + p.i;
+    var st = '<scr' + 'ipt>location.replace("/#/p/' + esc(p.i) + '");</scr' + 'ipt>';
+    return '<!DOCTYPE html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+      '<title>' + esc(title) + '</title>\n' +
+      '<meta name="description" content="' + esc(desc) + '">\n' +
+      '<meta name="robots" content="noindex, nofollow">\n' +
+      '<meta property="og:type" content="product">\n' +
+      '<meta property="og:site_name" content="VIVID 비비드">\n' +
+      '<meta property="og:title" content="' + esc(title) + '">\n' +
+      '<meta property="og:description" content="' + esc(desc) + '">\n' +
+      '<meta property="og:image" content="' + esc(img) + '">\n' +
+      '<meta property="og:image:alt" content="' + esc(title) + '">\n' +
+      '<meta property="og:url" content="' + esc(url) + '">\n' +
+      '<meta name="twitter:card" content="summary_large_image">\n' +
+      '<meta name="twitter:title" content="' + esc(title) + '">\n' +
+      '<meta name="twitter:description" content="' + esc(desc) + '">\n' +
+      '<meta name="twitter:image" content="' + esc(img) + '">\n' +
+      '<link rel="canonical" href="' + esc(canon) + '">\n' +
+      '<meta http-equiv="refresh" content="0; url=/#/p/' + esc(p.i) + '">\n' +
+      st + '\n' +
+      '<style>body{margin:0;background:#fff;font-family:-apple-system,BlinkMacSystemFont,"Noto Sans KR",sans-serif;text-align:center;padding:24px;color:#121212}img{max-width:100%;max-height:70vh;object-fit:contain;background:#f6f6f4}p{font-size:13px;margin:14px 0 0}em{font-size:10px;letter-spacing:.22em;color:#9a9a9a;font-style:normal;display:block;margin-top:6px}</style>\n' +
+      '</head>\n<body>\n<a href="/#/p/' + esc(p.i) + '"><img src="' + esc(img) + '" alt="' + esc(title) + '"><p>' + esc(title) + '</p><em>VIVID</em></a>\n</body>\n</html>\n';
+  }
+  /* 방금 올린 상품을 지금 화면(TODAY UPDATE·첫 조각)에 바로 끼워 넣는다 — 깃허브 페이지 갱신을 기다리지 않게.
+     이때 사진은 방금 압축한 미리보기(dataURL)를 써서, 페이지 반영 전(1~2분)에도 카드가 바로 보이게 한다. */
+  function aaddApplyLocal(obj, photos){
+    if(!obj) return;
+    var loc = {};
+    for(var k in obj){ if(Object.prototype.hasOwnProperty.call(obj, k)) loc[k] = obj[k]; }
+    if(photos && photos.length){ loc.m = photos.map(function(ph){ return ph.prev; }); }
+    try{
+      if(typeof firstChunk === 'function') firstChunk().then(function(list){
+        try{ if(list && !list.some(function(x){ return x && x.i === loc.i; })) list.unshift(loc); }catch(e0){}
+      }).catch(function(){});
+    }catch(e){}
+    try{
+      if(todayItems && todayItems.unshift){
+        todayItems.unshift(loc);
+        while(todayItems.length > 12) todayItems.pop();
+      }
+      if(todayAll && todayAll.unshift) todayAll.unshift(loc);
+      if(typeof paintToday === 'function') paintToday();
+    }catch(e2){}
+  }
+  function aaddSubmit(dlg, st){
+    if(st.busy) return;
+    dismissKeyboard();
+    var goBtn = dlg.querySelector('.aa-go');
+    var nameEl = dlg.querySelector('#aaName'), catEl = dlg.querySelector('#aaCat');
+    var sizeEl = dlg.querySelector('#aaSize'), descEl = dlg.querySelector('#aaDesc');
+    var name = String(nameEl.value || '').replace(/\s+/g, ' ').trim();
+    var slug = String(catEl.value || '').trim();
+    var size = String(sizeEl.value || '').replace(/\s+/g, ' ').trim();
+    var desc = String(descEl.value || '').trim();
+    if(!st.photos.length){ aaddMsg(dlg, '사진을 1장 이상 골라 주세요.'); return; }
+    if(st.pending > 0){ aaddMsg(dlg, '사진을 아직 준비하고 있습니다. 잠시만 기다려 주세요.'); return; }
+    if(!slug){ aaddMsg(dlg, '카테고리 · 브랜드를 골라 주세요.'); try{ catEl.focus(); }catch(e){} return; }
+    if(!name){ aaddMsg(dlg, '상품명을 입력해 주세요.'); try{ nameEl.focus(); }catch(e){} return; }
+    var catObj = null, grpObj = null;
+    ((META && META.categories) || []).forEach(function(c){ if(c && c.slug === slug) catObj = c; });
+    if(!catObj){ aaddMsg(dlg, '카테고리 정보를 찾지 못했습니다. 새로고침 후 다시 시도해 주세요.'); return; }
+    var groupKey = String(catObj.group || '');
+    ((META && META.groups) || []).forEach(function(g){ if(g && g.key === groupKey) grpObj = g; });
+    if(!groupKey || !grpObj){ aaddMsg(dlg, '대분류 정보를 찾지 못했습니다.'); return; }
+    if(!admToken()){
+      /* 토큰이 없으면 창을 닫고 관리자 바 입력칸(#admToken)을 강조한다 */
+      aaddClose();
+      adminNeedToken();
+      return;
+    }
+    st.busy = true;
+    goBtn.disabled = true; dlg.querySelector('.ax-cancel').disabled = true; dlg.querySelector('.ax-x').disabled = true;
+    aaddMsg(dlg, '올리는 중… (1/3 저장소 확인)');
+    try{ adminMsg('상품 올리기 준비 중…'); }catch(e0){}
+    var cText = AADD_SUB[groupKey] || String(catObj.gl || grpObj.label || '').split('·')[0].trim() || groupKey;
+    var gLabel = String(catObj.gl || grpObj.label || '');
+    var nowSec = Math.floor(Date.now() / 1000);
+    var nowIso = new Date().toISOString();
+    var preTs = Date.now() + '' + (aaddSeq++);
+    var obj = null, code = '', pid = '';
+    var groupKeys = ((META.groups) || []).map(function(g){ return g.key; });
+    var otherKeys = groupKeys.filter(function(k){ return k !== groupKey; });
+    Promise.all([
+      ghJsonGet('data/meta.json'),
+      ghJsonGet('data/nx.json'),
+      ghJsonGet('data/c/' + slug + '-0.json'),
+      ghJsonGet('data/t/' + slug + '-0.json'),
+      ghJsonGet('data/n/all-0.json'),
+      ghJsonGet('data/n/' + groupKey + '-0.json'),
+      ghJsonGet('data/s-' + groupKey + '.json'),
+      ghJsonGet('data/deleted-ids.json'),
+      Promise.all(otherKeys.map(function(k){ return aaddRawJson('data/s-' + k + '.json'); }))
+    ]).then(function(rs){
+      var gotMeta = rs[0], gotNx = rs[1], gotC = rs[2], gotT = rs[3], gotAll = rs[4], gotG = rs[5], gotS = rs[6], gotDel = rs[7];
+      var otherS = rs[8] || [];
+      if(!gotMeta || !gotMeta.data) throw new Error('data/meta.json 을 읽지 못했습니다');
+      var meta = gotMeta.data;
+      /* 새 상품번호: 지금 데이터·삭제 목록의 모든 숫자 상품번호보다 1 크게 (최신순 맨 앞) */
+      var maxD = 0;
+      function scanNum(v){ v = parseInt(String(v || '').replace(/\D/g, ''), 10) || 0; if(v > maxD) maxD = v; }
+      var sRows = (gotS && gotS.data) ? gotS.data : [];
+      sRows.forEach(function(r){ if(r) scanNum(r[3]); });
+      otherS.forEach(function(o){ if(o && o.length) o.forEach(function(r){ if(r) scanNum(r[3]); }); });
+      if(gotAll && gotAll.data) gotAll.data.forEach(function(x){ if(x) scanNum(x.d); });
+      if(gotC && gotC.data) gotC.data.forEach(function(x){ if(x) scanNum(x.d); });
+      var delIds = (gotDel && gotDel.data && gotDel.data.ids) || [];
+      delIds.forEach(scanNum);
+      code = String(maxD + 1);
+      pid = 'u' + code;
+      obj = { i: pid, _k: '', n: name, b: catObj.label || '', c: cText, s: groupKey, g: gLabel,
+              z: size, k: [], d: code, m: [], t: nowSec, pt: nowSec, x: slug, title: desc, nd: name };
+      var imgPaths = st.photos.map(function(ph, idx){ return 'img/u/' + preTs + '_' + idx + '.jpg'; });
+      obj.m = imgPaths;
+      /* 검색 색인 행: [이름, 브랜드, 품목, 상품번호, 슬러그, 상품id, 청크, 전체피드조각, 그룹피드조각, 키워드] — 상품번호 내림차순 자리 */
+      var row = [name, catObj.label || '', cText, code, slug, pid, 0, 0, 0, ''];
+      var num = parseInt(code, 10) || 0, at = sRows.length;
+      for(var a = 0; a < sRows.length; a++){
+        var v = parseInt(String((sRows[a] && sRows[a][3]) || '').replace(/\D/g, ''), 10) || 0;
+        if(v && v <= num){ at = a; break; }
+      }
+      sRows.splice(at, 0, row);
+      var files = [];
+      st.photos.forEach(function(ph, idx){ files.push({ path: imgPaths[idx], content: ph.b64, b64: true }); });
+      var cArr = (gotC && gotC.data) ? gotC.data : [];
+      cArr.unshift(obj);
+      files.push({ path: 'data/c/' + slug + '-0.json', content: JSON.stringify(cArr) });
+      var allArr = (gotAll && gotAll.data) ? gotAll.data : [];
+      allArr.unshift(obj);
+      files.push({ path: 'data/n/all-0.json', content: JSON.stringify(allArr) });
+      var gArr = (gotG && gotG.data) ? gotG.data : [];
+      gArr.unshift(obj);
+      files.push({ path: 'data/n/' + groupKey + '-0.json', content: JSON.stringify(gArr) });
+      files.push({ path: 'data/s-' + groupKey + '.json', content: JSON.stringify(sRows) });
+      var tObj = (gotT && gotT.data && typeof gotT.data === 'object') ? gotT.data : {};
+      tObj[pid] = imgPaths[0];
+      if(size){ if(!tObj._s || typeof tObj._s !== 'object') tObj._s = {}; tObj._s[pid] = size; }
+      files.push({ path: 'data/t/' + slug + '-0.json', content: JSON.stringify(tObj) });
+      var shard = piHash(pid);
+      return ghJsonGet('data/pi/' + shard + '.json').catch(function(){ return null; }).then(function(gotPi){
+        var piObj = (gotPi && gotPi.data && typeof gotPi.data === 'object') ? gotPi.data : {};
+        piObj[pid] = [slug, 0, 0, 0];
+        files.push({ path: 'data/pi/' + shard + '.json', content: JSON.stringify(piObj) });
+        /* 다음 이전/다음 순번 색인 길이 */
+        if(gotNx && gotNx.data && typeof gotNx.data === 'object'){
+          var nx = gotNx.data;
+          if(!nx.n) nx.n = {};
+          if(!nx.n.all || !nx.n.all.length) nx.n.all = [0];
+          nx.n.all[0] = (parseInt(nx.n.all[0], 10) || 0) + 1;
+          if(!nx.n[groupKey] || !nx.n[groupKey].length) nx.n[groupKey] = [0];
+          nx.n[groupKey][0] = (parseInt(nx.n[groupKey][0], 10) || 0) + 1;
+          if(!nx.c) nx.c = {};
+          if(!nx.c[slug] || !nx.c[slug].length) nx.c[slug] = [0];
+          nx.c[slug][0] = (parseInt(nx.c[slug][0], 10) || 0) + 1;
+          nx.updated = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+          files.push({ path: 'data/nx.json', content: JSON.stringify(nx) });
+        }
+        /* meta: 총수·최신 시각·분류/대분류 건수 */
+        meta.total = (parseInt(meta.total, 10) || 0) + 1;
+        if(nowSec > (parseInt(meta.latest, 10) || 0)) meta.latest = nowSec;
+        meta.updated = new Date().toISOString();
+        (meta.categories || []).forEach(function(c){
+          if(c && c.slug === slug){
+            c.count = (parseInt(c.count, 10) || 0) + 1;
+            if(!c.chunks) c.chunks = 1;
+            if(!c.ct || !c.ct.length) c.ct = [nowSec];
+            else c.ct[0] = Math.max(parseInt(c.ct[0], 10) || 0, nowSec);
+          }
+        });
+        (meta.groups || []).forEach(function(g){
+          if(g && g.key === groupKey){
+            g.count = (parseInt(g.count, 10) || 0) + 1;
+            g.latest = Math.max(parseInt(g.latest, 10) || 0, nowSec);
+          }
+        });
+        files.push({ path: 'data/meta.json', content: JSON.stringify(meta) });
+        files.push({ path: 'p/' + pid + '/index.html', content: aaddStubHTML(obj, imgPaths[0]) });
+        aaddMsg(dlg, '올리는 중… (3/3 사진 ' + st.photos.length + '장 + 데이터를 한 커밋으로)');
+        try{ adminMsg('상품 올리는 중… 사진 ' + st.photos.length + '장 + 데이터 한 커밋'); }catch(e1){}
+        return ghCommit(files, 'Data: add post ' + code + ' in ' + slug + ' (admin upload)');
+      }).then(function(sha){
+        st.busy = false;
+        st.done = true;
+        DATA_V = nowIso;
+        try{ aaddApplyLocal(obj, st.photos); }catch(e){}
+        try{ adminMsg('상품 올리기 완료 · No.' + code + ' · 커밋 ' + String(sha).slice(0, 7) + ' — 깃허브 페이지에 반영되기까지 1~2분 걸립니다. 잠시 뒤 새로고침하면 모든 기기에서 보입니다.'); }catch(e){}
+        try{ showToast('상품을 올렸습니다 · No.' + code, '새로고침 →', function(){ location.reload(); }); }catch(e){}
+        dlg.classList.remove('on');
+        setTimeout(function(){ if(dlg.parentNode) dlg.parentNode.removeChild(dlg); }, 200);
+      });
+    }).catch(function(e){
+      st.busy = false;
+      var bt = dlg.querySelectorAll('.ax-ft button, .ax-x');
+      for(var i = 0; i < bt.length; i++) bt[i].disabled = false;
+      goBtn.disabled = st.pending > 0;
+      var m = (e && e.message ? e.message : String(e));
+      if(/\b(401|403)\b/.test(m)) m += ' — 토큰 권한(Contents: Read and write)과 만료를 확인해 주세요.';
+      else if(/\b(409|422)\b/.test(m)) m += ' — 다른 곳에서 먼저 저장했습니다. 잠시 뒤 다시 시도해 주세요.';
+      else if(/Failed to fetch|NetworkError/i.test(m)) m += ' — 네트워크가 끊겼습니다. 다시 눌러 주세요.';
+      aaddMsg(dlg, '올리지 못했습니다: ' + m);
+      try{ adminMsg('상품 올리기 실패: ' + m); }catch(e2){}
+      try{ showToast('상품 올리기 실패 — 창 안 안내를 확인해 주세요'); }catch(e3){}
+    });
+  }
+  function adminAddOpen(){
+    var prev = document.getElementById('admAdd');
+    if(prev && prev.parentNode) prev.parentNode.removeChild(prev);
+    var st = { photos: [], busy: false, pending: 0, done: false };
+    var dlg = document.createElement('div');
+    dlg.id = 'admAdd';
+    dlg.innerHTML = '<div class="ax-bx" role="dialog" aria-modal="true" aria-label="상품 올리기">' +
+        '<div class="ax-hd"><div><div class="ax-t">상품 올리기</div>' +
+          '<div class="ax-s">사진을 고르고 정보를 적으면 바로 사이트에 올라갑니다</div></div>' +
+          '<button type="button" class="ax-x" aria-label="닫기">×</button></div>' +
+        '<div class="ax-scroll">' +
+          '<label class="ax-lb">사진<span class="ax-hint">여러 장 고르기 · 첫 번째가 겉표지 · 최대 변 1200px로 자동 압축</span></label>' +
+          '<label class="aa-pick" for="aaFile">📷 폰에서 사진 고르기 (여러 장 가능)</label>' +
+          '<input id="aaFile" class="aa-file" type="file" accept="image/*" multiple>' +
+          '<div class="ax-imgs" id="aaImgs"></div>' +
+          '<div class="aa-count" id="aaCount"></div>' +
+          '<label class="ax-lb" for="aaCat">카테고리 · 브랜드</label>' +
+          '<select id="aaCat"></select>' +
+          '<label class="ax-lb" for="aaName">상품명<span class="ax-hint">필수 · 카드·상세에 보이는 제목</span></label>' +
+          '<input id="aaName" type="text" maxlength="120" placeholder="예: 샤넬 클래식 플랩 미디움" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">' +
+          '<label class="ax-lb" for="aaSize">사이즈<span class="ax-hint">선택 · 예: 25 × 15 × 8 cm</span></label>' +
+          '<input id="aaSize" type="text" maxlength="60" placeholder="예: 25 × 15 × 8 cm" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">' +
+          '<label class="ax-lb" for="aaDesc">설명<span class="ax-hint">선택 · 상세 화면 설명란에 들어갑니다</span></label>' +
+          '<textarea id="aaDesc" rows="3" spellcheck="false" placeholder="간단한 설명이나 안내 문구"></textarea>' +
+        '</div>' +
+        '<div class="ax-msg" id="aaMsg" role="status" aria-live="polite"></div>' +
+        '<div class="ax-ft"><button type="button" class="ax-cancel">취소</button>' +
+          '<button type="button" class="ax-save aa-go">올리기</button></div>' +
+      '</div>';
+    document.body.appendChild(dlg);
+    dlg._aadd = st;
+    requestAnimationFrame(function(){ dlg.classList.add('on'); });
+    dismissKeyboard();
+
+    var box = dlg.querySelector('#aaImgs'), countEl = dlg.querySelector('#aaCount');
+    var goBtn = dlg.querySelector('.aa-go'), fileEl = dlg.querySelector('#aaFile');
+
+    /* 카테고리·브랜드 (META.categories 를 대분류별로 묶어 보여 준다) */
+    (function fillCat(){
+      var sel = dlg.querySelector('#aaCat');
+      if(!sel || !META) return;
+      var cats = META.categories || [], used = {}, html = '<option value="">카테고리 · 브랜드를 골라 주세요</option>';
+      (META.groups || []).forEach(function(g){
+        var opts = cats.filter(function(c){ return (c.group || 'etc') === g.key; });
+        if(!opts.length) return;
+        opts.forEach(function(c){ used[c.slug] = 1; });
+        html += '<optgroup label="' + esc(g.label) + '">' + opts.map(function(c){
+          return '<option value="' + esc(c.slug) + '">' + esc(c.label) + ' · ' + esc(AADD_SUB[g.key] || g.label) + '</option>';
+        }).join('') + '</optgroup>';
+      });
+      var rest = cats.filter(function(c){ return !used[c.slug]; });
+      if(rest.length){
+        html += '<optgroup label="기타">' + rest.map(function(c){
+          return '<option value="' + esc(c.slug) + '">' + esc(c.label) + '</option>';
+        }).join('') + '</optgroup>';
+      }
+      sel.innerHTML = html;
+      try{
+        var cur = (state && state.cat) ? String(state.cat) : '';
+        if(cur && cats.some(function(c){ return c.slug === cur; })) sel.value = cur;
+      }catch(e){}
+    })();
+
+    function renderPhotos(){
+      if(countEl) countEl.textContent = st.photos.length ?
+        ('사진 ' + st.photos.length + '장 · 사진을 누르면 겉표지로 바뀝니다 · 아래 번호로 순서를 바꿀 수 있어요') : '';
+      if(!box) return;
+      if(!st.photos.length){ box.innerHTML = '<div class="ax-empty">아직 고른 사진이 없습니다.</div>'; return; }
+      box.innerHTML = st.photos.map(function(ph, k){
+        var opts = '';
+        for(var j = 1; j <= st.photos.length; j++) opts += '<option value="' + j + '"' + (j === k + 1 ? ' selected' : '') + '>' + j + '</option>';
+        return '<div class="ax-ph' + (k === 0 ? ' lead' : '') + '" data-ix="' + k + '" title="눌러서 겉표지로">' +
+          (k === 0 ? '<span class="ax-lead">겉표지</span>'
+                   : '<button type="button" class="ax-pick" data-act="lead" aria-label="겉표지로">대표로</button>') +
+          '<button type="button" class="ax-rm" data-act="rm" aria-label="사진 빼기">×</button>' +
+          '<img src="' + ph.prev + '" alt="사진 ' + (k + 1) + '">' +
+          '<select class="ax-ord" data-act="ord" aria-label="이 사진의 순서">' + opts + '</select>' +
+          '</div>';
+      }).join('');
+    }
+    renderPhotos();
+
+    /* 순서 번호 바꾸기 */
+    box.addEventListener('change', function(e){
+      var sel = e.target;
+      if(!sel || sel.getAttribute('data-act') !== 'ord' || st.busy) return;
+      var tile = sel.closest ? sel.closest('.ax-ph') : null;
+      if(!tile) return;
+      var ix = parseInt(tile.getAttribute('data-ix'), 10) || 0;
+      var to = (parseInt(sel.value, 10) || 1) - 1;
+      if(to < 0) to = 0;
+      if(to > st.photos.length - 1) to = st.photos.length - 1;
+      if(to === ix) return;
+      st.photos.splice(to, 0, st.photos.splice(ix, 1)[0]);
+      aaddMsg(dlg, '');
+      renderPhotos();
+    });
+    /* 사진 누르기 = 겉표지로 · [대표로] · [×] 빼기 */
+    box.addEventListener('click', function(e){
+      if(st.busy) return;
+      var tile = e.target.closest ? e.target.closest('.ax-ph') : null;
+      if(!tile) return;
+      if(e.target.closest('select')) return;
+      var ix = parseInt(tile.getAttribute('data-ix'), 10) || 0;
+      var b = e.target.closest('button[data-act]');
+      if(b){
+        e.preventDefault(); e.stopPropagation();
+        var act = b.getAttribute('data-act');
+        if(act === 'rm') st.photos.splice(ix, 1);
+        else if(act === 'lead'){ if(ix > 0) st.photos.splice(0, 0, st.photos.splice(ix, 1)[0]); }
+        aaddMsg(dlg, '');
+        renderPhotos();
+        return;
+      }
+      if(ix > 0){
+        st.photos.splice(0, 0, st.photos.splice(ix, 1)[0]);
+        aaddMsg(dlg, '');
+        renderPhotos();
+      }
+    });
+    /* 폰 갤러리에서 여러 장 고르기 → 한 장씩 Canvas 로 압축 */
+    fileEl.addEventListener('change', function(){
+      var files = Array.prototype.slice.call(fileEl.files || []);
+      try{ fileEl.value = ''; }catch(e){}
+      if(!files.length || st.busy) return;
+      var done = 0, failed = 0;
+      st.pending += files.length;
+      if(goBtn) goBtn.disabled = true;
+      aaddMsg(dlg, '사진 준비 중… (0/' + files.length + ')');
+      var chain = Promise.resolve();
+      files.forEach(function(f){
+        chain = chain.then(function(){
+          return aaddCompress(f).then(function(ph){
+            if(st.photos) st.photos.push(ph);
+          }).catch(function(){ failed++; }).then(function(){
+            done++;
+            st.pending = Math.max(0, st.pending - 1);
+            if(document.getElementById('admAdd') !== dlg) return;
+            renderPhotos();
+            if(done < files.length) aaddMsg(dlg, '사진 준비 중… (' + done + '/' + files.length + ')');
+            else if(failed && !st.photos.length) aaddMsg(dlg, '사진을 읽지 못했습니다. 다른 사진으로 다시 골라 주세요.');
+            else if(failed) aaddMsg(dlg, failed + '장은 사진이 아니어서 빠졌습니다.');
+            else aaddMsg(dlg, '');
+            if(goBtn) goBtn.disabled = st.busy || st.pending > 0;
+          });
+        });
+      });
+    });
+
+    dlg.addEventListener('click', function(e){ if(e.target === dlg && !st.busy){ dismissKeyboard(); aaddClose(); } });
+    dlg.querySelector('.ax-x').addEventListener('click', function(e){
+      if(st.busy) return; e.preventDefault(); e.stopPropagation(); dismissKeyboard(); aaddClose();
+    });
+    dlg.querySelector('.ax-cancel').addEventListener('click', function(e){
+      if(st.busy) return; e.preventDefault(); e.stopPropagation(); dismissKeyboard(); aaddClose();
+    });
+    goBtn.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); aaddSubmit(dlg, st); });
+  }
   /* ---------------- 카카오톡 QR 모달 (PC) ---------------- */
   (function(){
     var m = document.getElementById('qrModal');
