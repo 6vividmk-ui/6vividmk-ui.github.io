@@ -1236,6 +1236,21 @@ footer .copy{border-top:1px solid var(--line-soft);color:#6E6E78}
 body.promo-open{overflow:hidden}
 @keyframes promoFade{from{opacity:0}to{opacity:1}}
 @keyframes promoCard{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+/* ===== 2026-12-19 개선 ②: 최근 본 상품·찜 «비우기» 확인 창 =====
+   «비우기»를 누르면 바로 지우지 않고 몇 개를 비울지 한 번 더 묻는다(취소/비우기). 색은 테마 변수만 쓴다. */
+.clr{position:fixed;inset:0;z-index:420;display:flex;align-items:center;justify-content:center;padding:22px;
+  background:rgba(4,4,6,.74);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;transition:opacity .16s}
+.clr.on{opacity:1}
+.clr-box{width:min(340px,100%);background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:10px;
+  padding:22px 20px 18px;box-shadow:0 24px 64px rgba(0,0,0,.45);transform:translateY(10px) scale(.98);transition:transform .16s}
+.clr.on .clr-box{transform:none}
+.clr-t{margin:0;font-size:15px;font-weight:600;line-height:1.55;letter-spacing:-.01em;color:var(--ink)}
+.clr-d{margin:8px 0 18px;font-size:11.5px;line-height:1.85;color:var(--muted);letter-spacing:.01em}
+.clr-btns{display:flex;gap:8px}
+.clr-btns button{flex:1;min-height:44px;padding:0 10px;border-radius:6px;font-size:13px;font-weight:600;letter-spacing:0;cursor:pointer}
+.clr-no{background:var(--line-soft);color:var(--ink-soft);border:1px solid var(--line)}
+.clr-yes{background:var(--gold);color:var(--paper);border:0}
+.clr-yes:active{background:var(--gold-hi)}
 /* ===== 2026-12-12 개선안 3가지: ③ 카드 사진 바로 넘기기 · ① 상세 사이즈 칩 · ② 가방 수납 뱃지 =====
    색은 각 사이트의 테마 변수(--ink·--line·--accent·--paper·--muted)만 쓴다. */
 .card .cnav{position:absolute;top:0;right:0;bottom:0;left:0;z-index:3;pointer-events:none}
@@ -2477,11 +2492,55 @@ body.promo-open .mbar{display:none}
       showToast('상품 정보를 찾지 못했습니다');
     }).catch(function(){ showToast('상품을 열지 못했습니다'); });
   }
+  /* ---------------- 2026-12-19 개선 ②: «비우기» 확인 창 ----------------
+     최근 본 상품·찜 목록의 «비우기»를 누를 때 바로 지우지 않고, 몇 개를 비울지 보여 주며
+     한 번 더 확인한다. [취소] 또는 바깥/ESC로 닫고, [비우기]를 누를 때만 지운다. */
+  function clearConfirm(title, desc, onOk){
+    var prev = document.getElementById('clearConfirm');
+    if(prev && prev.parentNode) prev.parentNode.removeChild(prev);
+    var dlg = document.createElement('div');
+    dlg.id = 'clearConfirm';
+    dlg.className = 'clr';
+    dlg.innerHTML = '<div class="clr-box" role="dialog" aria-modal="true" aria-labelledby="clearConfirmT" aria-describedby="clearConfirmD">'+
+        '<p class="clr-t" id="clearConfirmT">' + esc(title) + '</p>'+
+        '<p class="clr-d" id="clearConfirmD">' + esc(desc) + '</p>'+
+        '<div class="clr-btns"><button type="button" class="clr-no">취소</button><button type="button" class="clr-yes">비우기</button></div>'+
+      '</div>';
+    document.body.appendChild(dlg);
+    requestAnimationFrame(function(){ dlg.classList.add('on'); });
+    var done = false;
+    function close(){
+      dlg.classList.remove('on');
+      document.removeEventListener('keydown', onKey);
+      setTimeout(function(){ if(dlg.parentNode) dlg.parentNode.removeChild(dlg); }, 180);
+    }
+    function onKey(e){ if(e.key === 'Escape'){ e.preventDefault(); close(); } }
+    document.addEventListener('keydown', onKey);
+    dlg.addEventListener('click', function(e){ if(e.target === dlg) close(); });
+    var noBtn = dlg.querySelector('.clr-no');
+    var yesBtn = dlg.querySelector('.clr-yes');
+    if(noBtn){
+      noBtn.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); close(); });
+      try{ noBtn.focus(); }catch(e2){}
+    }
+    if(yesBtn) yesBtn.addEventListener('click', function(e){
+      e.preventDefault(); e.stopPropagation();
+      if(done) return;
+      done = true;
+      close();
+      if(onOk){ try{ onOk(); }catch(err){ try{ console.error(err); }catch(e2){} } }
+    });
+    return dlg;
+  }
   if(recentEl){
     recentEl.addEventListener('click', function(e){
       if(e.target.closest('[data-recent-clear]')){
-        recent = []; recentSig = null; saveRecent(); renderRecent(true);
-        showToast('최근 본 상품을 비웠습니다');
+        var clearItems = recent.filter(function(r){ return r && r.i && !DEL[String(r.d || '').trim()]; });
+        if(!clearItems.length){ showToast('최근 본 상품이 없습니다'); return; }
+        clearConfirm('최근 본 상품 ' + clearItems.length + '개를 비울까요?', '«비우기»를 누르면 이 브라우저에 저장된 최근 본 기록이 모두 지워집니다.', function(){
+          recent = []; recentSig = null; saveRecent(); renderRecent(true);
+          showToast('최근 본 상품을 비웠습니다');
+        });
         return;
       }
       var c = e.target.closest('[data-rec]');
@@ -5847,23 +5906,26 @@ body.promo-open .mbar{display:none}
   var wishShareBtn = el('wishShare');
   if(wishShareBtn) wishShareBtn.addEventListener('click', copyWishShare);
   /* ---------------- 찜 목록 비우기 (2026-12-04 개선 #3) ----------------
-     '최근 본 상품'의 비우기와 같은 동작 — 확인 창 없이 한 번에 지우고, 화면·배지 숫자를 바로 갱신한 뒤 토스트로 알린다. */
+     '최근 본 상품'의 비우기와 같은 동작 — 2026-12-19 개선 ②부터 «비우기»를 누르면 확인 창(취소/비우기)을 먼저 띄우고,
+     [비우기]를 누를 때만 화면·배지 숫자를 바로 갱신한 뒤 토스트로 알린다. */
   var wishClearBtn = el('wishClear');
   if(wishClearBtn){
     wishClearBtn.addEventListener('click', function(e){
       e.preventDefault(); e.stopPropagation();
       if(!wish.length){ showToast('찜한 상품이 없습니다'); return; }
-      var n = wish.length;
-      wish = [];
-      saveWish();                                  /* 찜 배지(wishCount) 숫자도 0으로 */
-      if(state.mode === 'wish'){
-        state.items = [];
-        renderWishList();                          /* 목록 → 빈 찜 안내, 상단 찜 바는 숨김 */
-        setCatCount(0);
-        updateLine();                              /* 정렬 줄의 '2 items' 도 0 items 로 */
-      }
-      syncHearts();
-      showToast('찜한 상품 ' + n + '개를 비웠습니다');
+      var n = wishShown().length || wish.length;
+      clearConfirm('찜한 상품 ' + n + '개를 비울까요?', '«비우기»를 누르면 이 브라우저에 저장된 찜 목록이 모두 지워집니다.', function(){
+        wish = [];
+        saveWish();                                  /* 찜 배지(wishCount) 숫자도 0으로 */
+        if(state.mode === 'wish'){
+          state.items = [];
+          renderWishList();                          /* 목록 → 빈 찜 안내, 상단 찜 바는 숨김 */
+          setCatCount(0);
+          updateLine();                              /* 정렬 줄의 '2 items' 도 0 items 로 */
+        }
+        syncHearts();
+        showToast('찜한 상품 ' + n + '개를 비웠습니다');
+      });
     });
   }
   function wishShown(){
