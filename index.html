@@ -1517,6 +1517,20 @@ body.wish-view .card .rank-badge{left:44px}
 .kg-go{background:var(--kakao-bg);color:var(--kakao);border:1px solid var(--kakao-bg)}
 .kg-copy:active,.kg-go:active{filter:brightness(.95)}
 
+
+/* ===== 2026-12-20 개선 ②: 상세 사진 크게 보기 하단 썸네일 띠 =====
+   지금 보는 컷은 금색 테두리, 누르면 lbGo 로 바로 이동, 옆으로 밀면 나머지 썸네일.
+   썸네일은 160px(w160) 작은 사진으로 받는다. */
+.lb-strip{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;
+  padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(to top,rgba(8,8,10,.96) 62%,rgba(8,8,10,0));scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.lb-strip::-webkit-scrollbar{display:none}
+.lb-strip[hidden]{display:none}
+.lb-th{flex:none;width:52px;height:52px;padding:0;border-radius:4px;overflow:hidden;border:1px solid rgba(255,255,255,.22);
+  background:#17171a;opacity:.62;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.lb-th img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.lb-th.on{border:2px solid var(--gold, var(--accent));opacity:1}
+@media(min-width:900px){ .lb-strip{padding:12px 16px 14px;gap:7px} .lb-th{width:58px;height:58px} }
 </style>
 </head>
 <body>
@@ -1664,6 +1678,7 @@ body.wish-view .card .rank-badge{left:44px}
       <!-- 2026-12-15 개선 #3: '이번 주 신상'을 골랐을 때만 나오는 날짜 칩 줄 -->
       <div class="weekdays hide" id="weekDays" role="group" aria-label="이번 주 신상 날짜별로 보기"></div>
       <div class="brands hide" id="brands" aria-label="브랜드"></div>
+      <div class="brands hide" id="modelChips" role="group" aria-label="인기 모델 빠른 필터"></div>
       <div class="brands sfilters hide" id="searchFilters" aria-label="검색 필터"></div>
       <button type="button" class="cat-hint hide" id="walletHint" aria-label="지갑 상품은 지갑·잡화 탭으로 이동"></button>
     </div>
@@ -1750,6 +1765,7 @@ body.wish-view .card .rank-badge{left:44px}
     </div>
   </div>
   <div class="lb-track" id="lbTrack"></div>
+  <div class="lb-strip" id="lbStrip" role="group" aria-label="사진 목록"></div>
   <button type="button" class="lb-nav prev" id="lbPrev" aria-label="이전 사진">‹</button>
   <button type="button" class="lb-nav next" id="lbNext" aria-label="다음 사진">›</button>
 </div>
@@ -5211,8 +5227,85 @@ body.wish-view .card .rank-badge{left:44px}
       });
     })();
   }
+  /* ===== 2026-12-20 개선 ③: 가방 카테고리 인기 모델명 빠른 칩 =====
+     사이트의 인기 모델 116종 목록에서 대표 7개를 한 줄로 둔다. 누르면 가방 안에서
+     그 모델 검색(#/s/모델명/bag)으로 바로 이동한다. 상품 이름·데이터는 바꾸지 않는다.
+     개수는 검색 색인에서 그 이름이 맞는 가방 상품 수를 그대로 센다. */
+  var BAG_MODELS = [
+    {l:'버킨', q:'버킨'}, {l:'켈리', q:'켈리'}, {l:'클래식 플랩', q:'클래식 플랩'},
+    {l:'트리옹프', q:'트리옹프'}, {l:'카푸신', q:'카푸신'}, {l:'린디', q:'린디'}, {l:'콘스탄스', q:'콘스탄스'}
+  ];
+  var bagModelCounts = null, bagModelBusy = false;
+  function bagModelHits(q){
+    if(typeof sQueryWords === 'function' && typeof sResolve === 'function'){
+      var words = sQueryWords(q);
+      return words.length ? (sResolve(searchIdx, words).hits || []) : [];
+    }
+    /* ss/at 처럼 단어 일치(sQueryTokens·sMatchRow)만 있는 검색 색인 */
+    var toks = sQueryTokens(q), out = [];
+    for(var k = 0; k < searchIdx.length; k++){
+      var e = searchIdx[k];
+      if(DEL[String(e.d||'').trim()]) continue;
+      if(sMatchRow(e, toks)) out.push(e);
+    }
+    return out;
+  }
+  function bagModelsCalc(){
+    if(bagModelCounts || !searchIdx) return bagModelCounts;
+    var out = {}, bagKey = groupKeyOf(BAG_GROUP);
+    for(var i = 0; i < BAG_MODELS.length; i++){
+      var q = BAG_MODELS[i].q;
+      var hits = bagModelHits(q);
+      var n = 0;
+      for(var j = 0; j < hits.length; j++){
+        var e = hits[j], c = CATS[e.x];
+        if(c && c.group === bagKey) n++;
+      }
+      out[q] = n;
+    }
+    bagModelCounts = out;
+    return out;
+  }
+  function renderModelChips(){
+    var box = el('modelChips'); if(!box) return;
+    var show = (state.group === BAG_GROUP) && state.mode !== 'search' && state.mode !== 'wish' &&
+               state.mode !== 'shared' && state.mode !== 'chk' && !state.week && !state.winter && !state.holiday;
+    if(!show){ box.classList.add('hide'); box.innerHTML = ''; return; }
+    var counts = bagModelsCalc();
+    if(!counts && !bagModelBusy && typeof loadSearchIndex === 'function'){
+      bagModelBusy = true;
+      loadSearchIndex().then(function(){
+        bagModelBusy = false; bagModelCounts = null;
+        if(state.group === BAG_GROUP) renderModelChips();
+      }).catch(function(){ bagModelBusy = false; });
+    }
+    box.classList.remove('hide');
+    var html = '<span class="brands-lbl">Model</span>';
+    html += BAG_MODELS.map(function(m){
+      var c = counts ? counts[m.q] : null;
+      return '<button type="button" class="chip mchip" data-model="' + esc(m.q) + '">' + esc(m.l) +
+        (c == null ? '' : '<span class="n">' + Number(c).toLocaleString('en-US') + '</span>') + '</button>';
+    }).join('');
+    box.innerHTML = html;
+    if(typeof paintFadeStrip === 'function') paintFadeStrip(box);
+  }
+  var modelChipsEl = el('modelChips');
+  if(modelChipsEl) modelChipsEl.addEventListener('click', function(e){
+    var b = e.target.closest('[data-model]'); if(!b) return;
+    var q = b.getAttribute('data-model'); if(!q) return;
+    if(state.week || state.winter || state.holiday){ state.week = false; state.winter = false; state.holiday = false; }
+    if(isInput){ isInput.value = q; isSync(); }
+    if(typeof pushRecentQ === 'function') pushRecentQ(q);
+    runSearchInline(q, true);
+    state.sGroup = groupKeyOf(BAG_GROUP);
+    state.sBrand = null; state.brand = null; state.cat = null;
+    state.group = BAG_GROUP;
+    renderTabs(); renderCatMenu(); renderBrands();
+    syncSearchHash(true);
+  });
   function renderBrands(){
     if(!META) return;
+    renderModelChips();
     renderFilterBar();
     renderWalletHint();
     renderSeason();
@@ -7847,7 +7940,7 @@ body.wish-view .card .rank-badge{left:44px}
   }
 
   /* ---------------- 전체 화면 사진 보기(라이트박스) ---------------- */
-  var lbEl = el('lb'), lbTrack = el('lbTrack'), lbN = el('lbN');
+  var lbEl = el('lb'), lbTrack = el('lbTrack'), lbN = el('lbN'), lbStrip = el('lbStrip');
   var lbImgs = [], lbIdx = 0, lbZ = 1, lbTx = 0, lbTy = 0;
   var lbPushed = false, lbLastTouch = 0;
   var lbTapAt = 0, lbTapX = 0, lbTapY = 0;
@@ -7866,10 +7959,61 @@ body.wish-view .card .rank-badge{left:44px}
     lbTy = Math.max(-my, Math.min(my, lbTy));
   }
 
+  var lbStripAt = -1, lbThIO = null;
+  /* 2026-12-20 개선 ②: 하단 썸네일 띠 — 화면에 들어올 때만 160px 썸네일을 받는다(IntersectionObserver) */
+  function lbStripBuild(){
+    if(!lbStrip) return;
+    lbStripAt = -1;
+    lbStrip.innerHTML = '';
+    lbStrip.hidden = lbImgs.length < 2;
+    if(lbImgs.length < 2) return;
+    lbStrip.innerHTML = lbImgs.map(function(u, i){
+      return '<button type="button" class="lb-th" data-lbi="' + i + '" aria-label="' + (i + 1) + '번째 사진 보기">' +
+        '<img draggable="false" decoding="async" alt="" data-src="' + esc(mini(u)) + '"></button>';
+    }).join('');
+    if(!window.IntersectionObserver){
+      for(var z = 0; z < lbStrip.children.length; z++){
+        var im0 = lbStrip.children[z].querySelector('img');
+        if(im0) im0.setAttribute('src', im0.getAttribute('data-src'));
+      }
+      return;
+    }
+    if(!lbThIO){
+      lbThIO = new IntersectionObserver(function(rows){
+        rows.forEach(function(r){
+          if(!r.isIntersecting) return;
+          var im = r.target.querySelector('img');
+          if(im && !im.getAttribute('src')) im.setAttribute('src', im.getAttribute('data-src'));
+          lbThIO.unobserve(r.target);
+        });
+      }, {root: lbStrip, rootMargin: '160px'});
+    }
+    for(var i = 0; i < lbStrip.children.length; i++) lbThIO.observe(lbStrip.children[i]);
+  }
+  function lbStripPaint(){
+    if(!lbStrip) return;
+    var ths = lbStrip.children;
+    for(var i = 0; i < ths.length; i++){
+      var on = (i === lbIdx);
+      if(ths[i].classList.contains('on') !== on) ths[i].classList.toggle('on', on);
+      if(on) ths[i].setAttribute('aria-current', 'true'); else ths[i].removeAttribute('aria-current');
+    }
+    if(lbStripAt !== lbIdx){
+      lbStripAt = lbIdx;
+      var act = ths[lbIdx];
+      if(act){
+        var left = act.offsetLeft - (lbStrip.clientWidth - act.offsetWidth) / 2;
+        if(left < 0) left = 0;
+        try{ lbStrip.scrollTo({left: left, behavior: 'smooth'}); }catch(e){ lbStrip.scrollLeft = left; }
+      }
+    }
+  }
+
   function lbPaint(){
     if(!lbEl) return;
     if(lbN) lbN.textContent = (lbIdx + 1) + ' / ' + (lbImgs.length || 1);
     if(lbWinAt !== lbIdx){ lbWinAt = lbIdx; lbWindow(lbIdx); }
+    lbStripPaint();
     if(lbTrack) lbTrack.classList.toggle('zoom', lbZ > 1.01);
     for(var i = 0; i < lbImgs.length; i++){
       var im = lbImgAt(i); if(!im) continue;
@@ -7947,6 +8091,7 @@ body.wish-view .card .rank-badge{left:44px}
     lbWindow(lbIdx);
     lbWinAt = lbIdx;
     lbEl.hidden = false;
+    lbStripBuild();
     requestAnimationFrame(function(){
       lbEl.classList.add('on');
       if(lbIdx) lbTrack.scrollLeft = lbIdx * lbTrack.clientWidth;
@@ -7965,6 +8110,9 @@ body.wish-view .card .rank-badge{left:44px}
     lbEl.hidden = true;
     lbImgs = []; lbIdx = 0; lbZ = 1; lbTx = 0; lbTy = 0; lbWinAt = -1;
     if(lbTrack){ lbTrack.innerHTML = ''; lbTrack.classList.remove('zoom'); }
+    if(lbStrip){ lbStrip.innerHTML = ''; lbStrip.hidden = true; }
+    if(lbThIO) lbThIO.disconnect();
+    lbStripAt = -1;
   }
 
   if(lbEl){
@@ -7979,6 +8127,11 @@ body.wish-view .card .rank-badge{left:44px}
       sharePhoto(lbImgs[lbIdx], cur, lbIdx);
     });
     el('lbClose').addEventListener('click', function(){ lbClose(true); });
+    if(lbStrip) lbStrip.addEventListener('click', function(e){
+      var b = e.target.closest('[data-lbi]'); if(!b) return;
+      var li = parseInt(b.getAttribute('data-lbi'), 10);
+      if(!isNaN(li)) lbGo(li);
+    });
     el('lbPrev').addEventListener('click', function(){ lbGo(lbIdx - 1); });
     el('lbNext').addEventListener('click', function(){ lbGo(lbIdx + 1); });
     el('lbZoom').addEventListener('click', function(){ lbSetZoom(lbZ > 1.01 ? 1 : 2.5); });
