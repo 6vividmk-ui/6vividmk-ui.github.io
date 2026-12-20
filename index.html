@@ -1463,6 +1463,60 @@ body.promo-open .mbar{display:none}
 .d-note .dn-a svg{width:11px;height:11px;stroke-width:2.2}
 .d-note:hover,.d-note:focus-visible{outline:0;border-color:var(--gold);background:#22222A}
 .d-note:active{background:#282832}
+/* ===== 2026-12-20 개선 ①: 찜 목록에서 '원하는 상품만 골라' 카톡 문의 =====
+   찜 카드 좌상단에 선택 상자를 둔다(하트=찜 해제와 별개). 색은 테마 변수만 쓴다. */
+.card .wsel{position:absolute;top:0;left:0;z-index:4;width:44px;height:44px;display:grid;place-items:center;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.card .wsel i{width:22px;height:22px;border-radius:5px;border:1.5px solid rgba(255,255,255,.92);background:rgba(11,11,13,.55);display:grid;place-items:center;transition:background .12s,border-color .12s;box-sizing:border-box}
+.card .wsel svg{width:13px;height:13px;stroke:#fff;stroke-width:2.4;fill:none;opacity:0;display:block}
+.card .wsel.on i{background:var(--accent);border-color:var(--accent)}
+.card .wsel.on svg{opacity:1;stroke:var(--paper)}
+.card.wsel-off .thumb img,.card.wsel-off .thumb img.loaded{opacity:.4}
+.card.wsel-off .p-name{color:var(--muted)}
+body.wish-view .card .new-badge,
+body.wish-view .card .rank-badge{left:44px}
+.wishbar .wb-selinfo{margin-left:4px;color:var(--muted)}
+.wishbar .wb-selall{margin-left:7px;border:1px solid var(--line);background:none;padding:3px 7px;font-family:inherit;font-size:9.5px;font-weight:400;letter-spacing:.04em;color:var(--ink-soft);cursor:pointer;line-height:1.4}
+.wishbar .wb-selall[hidden]{display:none}
+.wishbar-btn.off{opacity:.42}
+/* 좁은 폰에서 선택 정보·전체 선택/해제가 한 줄에 짜부라지지 않게 안내 줄과 버튼 줄을 나눈다 */
+@media(max-width:620px){
+  .wishbar{gap:8px 10px;padding:12px 14px}
+  .wishbar .wb-t{flex:1 1 100%}
+  .wishbar .wb-btns{flex:1 1 100%;justify-content:stretch;margin-left:0}
+  .wishbar .wb-btns .wishbar-btn{flex:1;justify-content:center}
+}
+@media(max-width:379px){
+  .wishbar .wb-btns .wishbar-btn{padding:12px 8px;font-size:10px;gap:5px}
+}
+
+/* ===== 2026-12-20 개선 ③: '카톡 문의' 누를 때 복사 문구 확인 & 안내창 ===== */
+.kg{position:fixed;inset:0;z-index:440;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(4,4,6,.72);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;transition:opacity .16s}
+.kg.on{opacity:1}
+.kg[hidden]{display:none}
+.kg-box{position:relative;width:min(390px,100%);max-height:calc(100vh - 36px);overflow-y:auto;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:22px 18px 16px;box-shadow:var(--shadow-lg);transform:translateY(10px) scale(.98);transition:transform .16s}
+.kg.on .kg-box{transform:none}
+.kg-close{position:absolute;top:8px;right:8px;width:38px;height:38px;display:grid;place-items:center;border:0;background:none;color:var(--muted);font-size:15px;cursor:pointer}
+.kg-title{margin:0 30px 4px 0;font-size:16px;font-weight:700;letter-spacing:-.01em;color:var(--ink)}
+.kg-lead{margin:0 0 13px;font-size:11px;line-height:1.75;color:var(--muted);letter-spacing:.01em}
+.kg-step{margin:0 0 7px;font-size:12px;font-weight:600;color:var(--ink);letter-spacing:-.005em}
+.kg-step b{color:var(--accent);font-weight:700;margin-right:4px}
+.kg-msg{margin:0 0 12px}
+.kg-preview{padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font-size:11.5px;line-height:1.7;white-space:pre-wrap;word-break:break-all;max-height:150px;overflow-y:auto;letter-spacing:0}
+.kg-tip{padding:12px 12px 9px;border:1px solid var(--line);border-radius:8px;background:var(--accent-soft)}
+.kg-list{margin:0;padding:0 0 0 14px;font-size:10.5px;line-height:1.75;color:var(--ink-soft);letter-spacing:.01em}
+.kg-list li{margin:0 0 5px}
+.kg-list li[hidden]{display:none}
+.kg-list li:last-child{margin-bottom:0}
+.kg-list b{color:var(--ink);font-weight:600}
+.kg-inapp{margin:9px 0 0;padding:8px 10px;border-left:2px solid var(--kakao-bg);background:var(--paper);font-size:10.5px;line-height:1.7;color:var(--ink);display:none}
+.kg-inapp.on{display:block}
+.kg-btns{display:flex;gap:8px;margin-top:14px}
+.kg-btns>button,.kg-btns>a{flex:1;min-height:46px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;font-family:inherit;font-size:12.5px;font-weight:700;letter-spacing:.01em;cursor:pointer;text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+.kg-copy{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+.kg-copy[hidden]{display:none}
+.kg-go{background:var(--kakao-bg);color:var(--kakao);border:1px solid var(--kakao-bg)}
+.kg-copy:active,.kg-go:active{filter:brightness(.95)}
+
 </style>
 </head>
 <body>
@@ -1623,10 +1677,10 @@ body.promo-open .mbar{display:none}
       <div class="recent-track" id="recentTrack"></div>
     </section>
     <div class="wishbar" id="wishBar" hidden>
-      <span class="wb-t"><span id="wishBarLabel">찜한 상품</span> <b id="wishBarN">0</b>개 <button type="button" class="wb-clear" id="wishClear">비우기</button></span>
+      <span class="wb-t"><span id="wishBarLabel">찜한 상품</span> <b id="wishBarN">0</b>개 <span class="wb-selinfo" id="wishSelInfo" hidden></span> <button type="button" class="wb-clear" id="wishClear">비우기</button> <button type="button" class="wb-selall" id="wishSelAll" hidden>전체 해제</button></span>
       <span class="wb-btns">
         <button type="button" class="wishbar-btn ghost" id="wishShare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.2 13.8a4 4 0 0 0 5.66 0l2.3-2.3a4 4 0 0 0-5.66-5.66l-1.1 1.1"/><path d="M13.8 10.2a4 4 0 0 0-5.66 0l-2.3 2.3a4 4 0 0 0 5.66 5.66l1.1-1.1"/></svg>공유 링크 복사</button>
-        <button type="button" class="wishbar-btn" id="wishAsk"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.2l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.4.1.9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.5S17.1 3 12 3z"/></svg>한꺼번에 카톡 문의</button>
+        <button type="button" class="wishbar-btn" id="wishAsk"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.2l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.4.1.9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.5S17.1 3 12 3z"/></svg><span class="wishbar-btn-t">한꺼번에 카톡 문의</span></button>
       </span>
     </div>
     <div class="grid" id="grid"></div>
@@ -1731,6 +1785,32 @@ body.promo-open .mbar{display:none}
   </a>
 </nav>
 
+<!-- ===== 2026-12-20 개선 ③: '카톡 문의' 누를 때 복사 문구 확인 & 안내창 ===== -->
+<div class="kg" id="kakaoGuide" hidden role="dialog" aria-modal="true" aria-labelledby="kgTitle">
+  <div class="kg-box">
+    <button type="button" class="kg-close" id="kgClose" aria-label="닫기">✕</button>
+    <p class="kg-title" id="kgTitle">카톡 문의</p>
+    <p class="kg-lead" id="kgLead">상품 사진과 문의 내용을 함께 보내면 빠르게 안내해 드려요.</p>
+    <div class="kg-msg" id="kgMsgWrap" hidden>
+      <p class="kg-step"><b>1.</b>아래 문구가 복사됐어요</p>
+      <div class="kg-preview" id="kgPreview" tabindex="0"></div>
+    </div>
+    <div class="kg-tip">
+      <p class="kg-step"><b id="kgStepN">1.</b>저장한 상품 사진도 같이 보내주세요</p>
+      <ul class="kg-list">
+        <li>상품 상세에서 <b>[대표 1장 저장]</b>을 눌러 사진을 저장한 뒤 카카오톡 대화창에 첨부해 주세요.</li>
+        <li>인스타그램 앱 안에서 열었다면 카카오톡으로 바로 넘어가지 않을 수 있어요. 오른쪽 위 <b>⋯</b>에서 <b>다른 브라우저로 열기</b>를 누르면 잘 열려요.</li>
+        <li class="kg-onlymsg">문구가 붙여지지 않으면 <b>문구 다시 복사</b>를 누른 뒤 대화창을 길게 눌러 붙여넣어 주세요.</li>
+      </ul>
+      <p class="kg-inapp" id="kgInapp">지금 인스타그램 앱 안에서 보고 있어요. 아래 <b>카카오톡 열기</b>가 안 되면 오른쪽 위 <b>⋯ → 다른 브라우저로 열기</b>로 다시 열어 주세요.</p>
+    </div>
+    <div class="kg-btns">
+      <button type="button" class="kg-copy" id="kgCopy">문구 다시 복사</button>
+      <a class="kg-go" id="kgGo" href="#" target="_blank" rel="noopener noreferrer">카카오톡 열기</a>
+    </div>
+  </div>
+</div>
+
 <script>
 (function(){
   "use strict";
@@ -1774,6 +1854,82 @@ body.promo-open .mbar{display:none}
     }
     window.open(u, '_blank', 'noopener');
   }
+
+  /* ===== 2026-12-20 개선 ③: '카톡 문의' 복사 문구 확인 & 안내창 =====
+     바로 새 창으로 보내지 않고, 복사된 문의 문구 미리보기 · 문구 다시 복사 ·
+     사진 첨부/인스타 인앱 안내 · [카카오톡 열기]가 있는 안내창을 먼저 띄운다. */
+  var KGMSG = '';
+  function kakaoGuide(msg, opts){
+    var g = document.getElementById('kakaoGuide'); if(!g) return;
+    opts = opts || {};
+    KGMSG = msg ? String(msg) : '';
+    var wrap = document.getElementById('kgMsgWrap');
+    var pv = document.getElementById('kgPreview');
+    var copy = document.getElementById('kgCopy');
+    var go = document.getElementById('kgGo');
+    var lead = document.getElementById('kgLead');
+    var stepN = document.getElementById('kgStepN');
+    var inapp = /Instagram|FBAN|FBAV/i.test(navigator.userAgent || '');
+    if(lead) lead.textContent = KGMSG ? '문의 문구를 복사했어요. 아래 내용을 확인하고 카카오톡으로 이어서 문의해 주세요.' : '상품 사진과 문의 내용을 함께 보내면 빠르게 안내해 드려요.';
+    if(wrap) wrap.hidden = !KGMSG;
+    if(pv) pv.textContent = KGMSG;
+    if(copy) copy.hidden = !KGMSG;
+    if(stepN) stepN.textContent = KGMSG ? '2.' : '1.';
+    var om = g.querySelectorAll('.kg-onlymsg');
+    for(var i=0;i<om.length;i++) om[i].hidden = !KGMSG;
+    var ia = document.getElementById('kgInapp'); if(ia) ia.classList.toggle('on', inapp);
+    if(go){
+      var u = KAKAO;
+      if(KGMSG) u += (u.indexOf('?') < 0 ? '?' : '&') + 'm=' + encodeURIComponent(KGMSG.slice(0, 400));
+      /* 피클(우리) 검증 접속이면 ?notrack=1 을 함께 넘겨 카톡 페이지도 통계에 잡히지 않게 한다 */
+      try{ if(STAT_NOTRACK) u += (u.indexOf('?') < 0 ? '?' : '&') + 'notrack=1'; }catch(e){}
+      go.setAttribute('href', u);
+      go.onclick = function(e){ if(IS_MOBILE) kakaoReturnAt = Date.now();
+        closeKakaoGuide(); };
+    }
+    g.hidden = false;
+    void g.offsetHeight;
+    g.classList.add('on');
+    try{ (KGMSG && copy ? copy : go).focus({preventScroll:true}); }catch(e){}
+  }
+  function closeKakaoGuide(){
+    var g = document.getElementById('kakaoGuide'); if(!g) return;
+    g.classList.remove('on');
+    setTimeout(function(){ if(!g.classList.contains('on')) g.hidden = true; }, 180);
+  }
+  (function(){
+    var g = document.getElementById('kakaoGuide'); if(!g) return;
+    var x = document.getElementById('kgClose'); if(x) x.addEventListener('click', closeKakaoGuide);
+    g.addEventListener('click', function(e){ if(e.target === g) closeKakaoGuide(); });
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !g.hidden) closeKakaoGuide(); });
+    var cp = document.getElementById('kgCopy');
+    if(cp) cp.addEventListener('click', function(){
+      if(!KGMSG) return;
+      copyText(KGMSG, function(ok){
+        cp.textContent = ok ? '복사 완료 ✓' : '문구를 길게 눌러 복사해 주세요';
+        clearTimeout(cp._t);
+        cp._t = setTimeout(function(){ cp.textContent = '문구 다시 복사'; }, 1600);
+      });
+    });
+    /* 사이트 안의 카톡 문의 링크·버튼(상단 띠·공지·히어로·드로어·빈 검색·푸터·플로팅·모바일 바·찾지 못한 상품)을 한곳에서 잡는다 */
+    document.addEventListener('click', function(e){
+      if(!e.target || !e.target.closest) return;
+      if(e.target.closest('#kakaoGuide')) return;
+      var a = e.target.closest('a[href*="/kakao/"], [data-k="kakao"]');
+      if(!a) return;
+      if(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (e.button && e.button !== 0)) return;
+      e.preventDefault(); e.stopPropagation();
+      var msg = '';
+      if(a.id === 'nfKakao'){
+        var no = document.querySelector('.nf-no');
+        if(no){
+          var code = String(no.textContent || '').replace(/[^0-9]/g, '');
+          if(code){ msg = '상품번호 ' + code; copyText(msg, function(){}); }
+        }
+      }
+      kakaoGuide(msg, {copied: !!msg});
+    }, true);
+  })();
   /* 신발 게시물 고정 안내 문구(지은님 지시 2026-11-29). data 상품의 `u` 값이 있으면 그 값을 쓴다. */
   var SHOE_GUIDE = ['사이즈35~40(225~250)', '40(250) 사이즈 특수제작 교환,환불×', '굽 높이 문의주세요'].join('\n');
   var BATCH = 24;
@@ -5742,8 +5898,9 @@ body.promo-open .mbar{display:none}
     if(p.z) bits.push('<span>'+esc(fmtSize(p.z))+'</span>');
     if(p.d) bits.push('<span class="p-no">No.'+esc(p.d)+'</span>');
     meta = bits.join('<span class="dot"></span>');
-    return '<button class="card'+(SEL_MODE && SEL[selKey(p.i, p.d)] ? ' sel-on' : '')+'" data-id="'+esc(p.i)+'" style="animation-delay:'+Math.min(i*12,180)+'ms">'+
+    return '<button class="card'+(SEL_MODE && SEL[selKey(p.i, p.d)] ? ' sel-on' : '')+(state.mode === 'wish' && !wishSelOn(p.i) ? ' wsel-off' : '')+'" data-id="'+esc(p.i)+'" style="animation-delay:'+Math.min(i*12,180)+'ms">'+
       '<div class="thumb">'+
+        (state.mode === 'wish' ? '<span class="wsel'+(wishSelOn(p.i)?' on':'')+'" data-wsel="'+esc(p.i)+'" role="checkbox" aria-checked="'+(wishSelOn(p.i)?'true':'false')+'" aria-label="문의할 상품 선택"><i><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></i></span>' : '')+
         '<img '+imgLoadAttrs(i)+' decoding="async" alt="'+esc(p.n)+'" src="'+esc(thumb(covOf(p)))+'" onload="this.classList.add(\'loaded\')" onerror="retryImg(this)">'+
         (rank ? '<span class="rank-badge">'+rank+'</span>' : (isNewProduct(p) ? '<span class="new-badge">NEW</span>' : ''))+
         '<span class="brand-badge">'+esc(p.b||'')+'</span>'+
@@ -5843,6 +6000,9 @@ body.promo-open .mbar{display:none}
   grid.addEventListener('click', function(e){
     var pgBtn = e.target.closest ? e.target.closest('[data-pg]') : null;
     if(pgBtn){ e.preventDefault(); e.stopPropagation(); vsPage(pgBtn); return; }
+    /* 2026-12-20 개선 ①: 찜 목록 카드의 선택 상자 — 상세를 열지 않고 문의할 상품만 고른다 */
+    var wsel = e.target.closest ? e.target.closest('.wsel') : null;
+    if(wsel && state.mode === 'wish'){ e.preventDefault(); e.stopPropagation(); wishSelToggle(wsel.getAttribute('data-wsel')); return; }
     /* 선택 삭제 모드(2026-12-04): 카드를 누르면 상세로 가지 않고 선택/해제한다 */
     if(ADMIN && SEL_MODE){
       var selNode = e.target.closest('.card, .srow');
@@ -5903,7 +6063,7 @@ body.promo-open .mbar{display:none}
     clearSearchHash(); clearSearchInput();
     state.sGroup = null; state.sBrand = null;
     state.winter = false; state.holiday = false; state.week = false;
-    if(state.mode !== 'wish') wishCatFold = true;   /* 찜 화면으로 새로 들어올 때는 탭을 접은 채로 */
+    if(state.mode !== 'wish'){ wishCatFold = true; wishUnsel = {}; }   /* 찜 화면으로 새로 들어올 때는 탭을 접고, 선택은 전체로 시작한다 */
     state.mode = 'wish'; state.q = ''; state.items = wishShown(); state.done = true; pendingCards = [];
     renderRecent();
     state.brand = null; state.cat = null; state.queue = null;
@@ -5931,26 +6091,71 @@ body.promo-open .mbar{display:none}
   function inquiryList(){
     return (state.mode === 'shared') ? (state.items || []) : wishShown();
   }
+  /* ===== 2026-12-20 개선 ①: 찜 목록에서 '원하는 상품만 골라' 카톡 문의 =====
+     기본은 전체 선택이고, 체크를 푼 상품 번호만 wishUnsel 에 남긴다(찜 해제와는 별개라 하트·공유 링크는 그대로). */
+  var wishUnsel = {};
+  function wishSelOn(id){ return !wishUnsel[id]; }
+  function wishSelected(){ return wishShown().filter(function(p){ return wishSelOn(p.i); }); }
+  function wishSelToggle(id){
+    if(!id) return;
+    if(wishUnsel[id]) delete wishUnsel[id]; else wishUnsel[id] = 1;
+    var on = wishSelOn(id);
+    var card = grid.querySelector('.card[data-id="' + String(id).replace(/["\\]/g, '\\$&') + '"]');
+    if(card){
+      card.classList.toggle('wsel-off', !on);
+      var w = card.querySelector('.wsel');
+      if(w){ w.classList.toggle('on', on); w.setAttribute('aria-checked', on ? 'true' : 'false'); }
+    }
+    renderWishBar();
+  }
+  function wishSelAllToggle(){
+    var list = wishShown();
+    var allOn = list.length > 0 && list.every(function(p){ return wishSelOn(p.i); });
+    if(allOn){ list.forEach(function(p){ wishUnsel[p.i] = 1; }); }
+    else { wishUnsel = {}; }
+    renderWishList();
+  }
   function renderWishBar(){
     var bar = el('wishBar');
     if(!bar) return;
     var shared = (state.mode === 'shared');
-    var n = shared ? (state.items.length || 0) : wishShown().length;
+    var list = shared ? (state.items || []) : wishShown();
+    var n = list.length;
     if(!(state.mode === 'wish' || shared) || !n){ bar.hidden = true; return; }
     bar.hidden = false;
     var nn = el('wishBarN');
     if(nn) nn.textContent = n;
     var lb = el('wishBarLabel');
     if(lb) lb.textContent = shared ? '공유된 찜 목록' : '찜한 상품';
+    var selN = shared ? n : wishSelected().length;
+    var si = el('wishSelInfo');
+    if(si){ si.hidden = shared; si.textContent = shared ? '' : ('· ' + selN + '개 선택됨'); }
+    var sa = el('wishSelAll');
+    if(sa){
+      sa.hidden = shared;
+      var allOn = !shared && n > 0 && selN === n;
+      sa.textContent = allOn ? '전체 해제' : '전체 선택';
+      sa.setAttribute('aria-pressed', allOn ? 'true' : 'false');
+    }
+    if(wishAskBtn){
+      var off = !shared && selN === 0;
+      wishAskBtn.classList.toggle('off', off);
+      wishAskBtn.setAttribute('aria-disabled', off ? 'true' : 'false');
+      var bt = wishAskBtn.querySelector('.wishbar-btn-t');
+      if(bt) bt.textContent = shared ? '한꺼번에 카톡 문의' : ('선택한 ' + selN + '개 카톡 문의');
+    }
   }
   var wishAskBtn = el('wishAsk');
   if(wishAskBtn){
     wishAskBtn.addEventListener('click', function(){
-      var list = inquiryList();
-      if(!list.length){ showToast('찜한 상품이 없습니다'); return; }
-      copyText(wishBulkText(list), function(ok){
-        showToast(ok ? (list.length + '개 상품번호를 복사했습니다 · 카톡에 붙여넣어 주세요') : '카카오톡으로 문의해 주세요');
-        openKakao();
+      var shared = (state.mode === 'shared');
+      if(!shared && !wishShown().length){ showToast('찜한 상품이 없습니다'); return; }
+      var list = shared ? inquiryList() : wishSelected();
+      if(!list.length){ showToast('문의할 상품을 선택해 주세요'); return; }
+      var text = wishBulkText(list);
+      copyText(text, function(ok){
+        /* 2026-12-20 개선 ③: 복사한 문의 문구를 확인하는 안내창을 먼저 띄운다 */
+        kakaoGuide(text, {copied: ok});
       });
     });
   }
@@ -5970,6 +6175,8 @@ body.promo-open .mbar{display:none}
   }
   var wishShareBtn = el('wishShare');
   if(wishShareBtn) wishShareBtn.addEventListener('click', copyWishShare);
+  var wishSelAllBtn = el('wishSelAll');
+  if(wishSelAllBtn) wishSelAllBtn.addEventListener('click', function(e){ e.preventDefault(); e.stopPropagation(); wishSelAllToggle(); });
   /* ---------------- 찜 목록 비우기 (2026-12-04 개선 #3) ----------------
      '최근 본 상품'의 비우기와 같은 동작 — 2026-12-19 개선 ②부터 «비우기»를 누르면 확인 창(취소/비우기)을 먼저 띄우고,
      [비우기]를 누를 때만 화면·배지 숫자를 바로 갱신한 뒤 토스트로 알린다. */
@@ -5980,7 +6187,7 @@ body.promo-open .mbar{display:none}
       if(!wish.length){ showToast('찜한 상품이 없습니다'); return; }
       var n = wishShown().length || wish.length;
       clearConfirm('찜한 상품 ' + n + '개를 비울까요?', '«비우기»를 누르면 이 브라우저에 저장된 찜 목록이 모두 지워집니다.', function(){
-        wish = [];
+        wish = []; wishUnsel = {};
         saveWish();                                  /* 찜 배지(wishCount) 숫자도 0으로 */
         if(state.mode === 'wish'){
           state.items = [];
@@ -5999,6 +6206,9 @@ body.promo-open .mbar{display:none}
   }
   function renderWishList(){
     var list = wishShown();
+    /* 2026-12-20 개선 ①: 찜에서 빠진 상품의 '선택 해제' 표시는 정리한다 */
+    var wlive = {}; for(var wl=0; wl<list.length; wl++) wlive[list[wl].i] = 1;
+    for(var wk in wishUnsel){ if(Object.prototype.hasOwnProperty.call(wishUnsel, wk) && !wlive[wk]) delete wishUnsel[wk]; }
     renderWishBar();
     if(!list.length){
       grid.innerHTML = '<div class="empty"><div class="big">Wishlist</div><p>아직 찜한 상품이 없습니다.<br>마음에 드는 상품의 하트를 눌러 모아 보세요.</p></div>';
@@ -7169,14 +7379,8 @@ body.promo-open .mbar{display:none}
     function kakaoAskProduct(){
       var text = askMessage(p);
       copyText(text, function(ok){
-        if(ok){
-          showToastBig('문의 문구 복사 완료!', '카톡 페이지에서 아이디를 복사한 뒤 문의 문구를 붙여넣어 주세요');
-        } else {
-          showToastBig('카카오톡으로 문의해 주세요', '상품번호와 상품명을 함께 보내주시면 빠르게 안내해 드립니다');
-        }
-        if(IS_MOBILE && ok) kakaoReturnAt = Date.now();
-        /* 2026-12-16 개선 #2: 문의 문구를 카톡 페이지로 함께 넘겨 아이디 복사 뒤에도 사라지지 않게 */
-        openKakao(text);
+        /* 2026-12-20 개선 ③: 바로 새 창을 열지 않고 복사 문구 확인·안내창을 먼저 띄운다 */
+        kakaoGuide(text, {copied: ok});
       });
     }
     el('askBtn').addEventListener('click', kakaoAskProduct);
