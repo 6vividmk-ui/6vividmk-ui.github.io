@@ -85,10 +85,40 @@ def main():
     # ct = 청크별 최신 업로드시각. 브랜드 화면·검색이 카테고리 파일 순서에 묶여
     # 오늘 신상이 뒤로 묻히지 않도록 화면이 청크를 최신순으로 읽는 데 쓴다(2026-12-11).
     cat_count, cat_group, cat_label, cat_ct = {}, {}, {}, {}
+    # 2026-12-21 개선 ①③: 관리자 «데이터 점검»이 쓰는 미리 계산 값.
+    #   fewphoto = 가방 사진 8장 미만(규칙 25 · 7장 이하) → {count, ids, seven, six}
+    #   sizediff = z(사이즈)와 title(치수만 적힌 원문 설명)의 cm 숫자가 다른 상품 → {count, ids}
+    few_ids, sz_ids = [], []
+    few_seven = few_six = 0
+    PURE_SIZE = re.compile(r'^\d+(?:\.\d+)?(?:(?:~|-)\d+(?:\.\d+)?)?'
+                           r'(?:[×x*]\d+(?:\.\d+)?(?:(?:~|-)\d+(?:\.\d+)?)?){1,2}cm\.?$')
+
+    def _compact(v):
+        return re.sub(r'\s+', '', str(v or '').replace(',', '.')).lower()
+
+    def _numstr(v):
+        vals = sorted(round(float(x), 2) for x in re.findall(r'\d+(?:\.\d+)?', _compact(v)))
+        return ','.join(str(x) for x in vals)
+
+    def _is_sizediff(z, title):
+        cz, ct = _compact(z), _compact(title)
+        if 'cm' not in cz or not PURE_SIZE.match(ct):
+            return False
+        return _numstr(cz) != _numstr(ct)
+
     for p in glob.glob(os.path.join(d, 'c', '*.json')):
         m = re.search(r'-(\d+)\.json$', p)
         chunk = int(m.group(1)) if m else 0
         for it in load(p):
+            nph = len(it.get('m') or [])
+            if it.get('s') == 'bag' and nph < 8:
+                few_ids.append(str(it.get('i')))
+                if nph == 7:
+                    few_seven += 1
+                elif nph == 6:
+                    few_six += 1
+            if _is_sizediff(it.get('z'), it.get('title')):
+                sz_ids.append(str(it.get('i')))
             x = str(it.get('x') or '').strip()
             if not x:
                 continue
@@ -144,6 +174,17 @@ def main():
     meta['categories'] = cats
     if ct_changed:
         changed.append('cat ct(청크 최신시각) %d개 갱신' % ct_changed)
+
+    # 2026-12-21: 관리자 «데이터 점검» 미리 계산 값 (빠진 항목이 있으면 채우고, 달라지면 고친다)
+    few_ids.sort(); sz_ids.sort()
+    new_few = {'count': len(few_ids), 'ids': few_ids, 'seven': few_seven, 'six': few_six}
+    new_sz = {'count': len(sz_ids), 'ids': sz_ids}
+    if meta.get('fewphoto') != new_few:
+        changed.append('fewphoto %s -> %d' % ((meta.get('fewphoto') or {}).get('count'), len(few_ids)))
+        meta['fewphoto'] = new_few
+    if meta.get('sizediff') != new_sz:
+        changed.append('sizediff %s -> %d' % ((meta.get('sizediff') or {}).get('count'), len(sz_ids)))
+        meta['sizediff'] = new_sz
 
     csum = sum(c.get('count') or 0 for c in cats)
     gsum = sum(g.get('count') or 0 for g in (meta.get('groups') or []))

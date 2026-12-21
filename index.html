@@ -1656,7 +1656,7 @@ body.shared-view #wishSavePhotos{display:none !important}
         <span class="ttab-sep" aria-hidden="true">|</span>
         <button type="button" class="ttab" role="tab" aria-selected="false" data-ttab="best">BEST TOP 12</button>
       </div>
-      <span class="more" id="todayDate">방금 업데이트</span>
+      <span class="more" id="todayDate">불러오는 중…</span>
     </div>
     <!-- 2026-12-15 개선 #1: 오늘 신상 브랜드별 빠른 칩 (TODAY UPDATE 머리글 바로 아래) -->
     <div class="today-brands hide" id="todayBrands" role="group" aria-label="오늘 신상 브랜드별로 보기"></div>
@@ -9293,24 +9293,27 @@ body.shared-view #wishSavePhotos{display:none !important}
     /* 2026-12-14 개선안 3: 관리자 «데이터 점검» — 관리자(?admin=1)에서만 버튼·패널을 만든다 */
     try{ adminChkBoot(); }catch(e){}
   }
-  /* ---------------- 관리자 «데이터 점검» (2026-12-14 개선안 3) ----------------
-     지은님이 오늘 일일 점검 개선안 3번만 적용하기로 확정했다.
+  /* ---------------- 관리자 «데이터 점검» (2026-12-14 개선안 3 · 2026-12-21 확장) ----------------
      손님 화면에는 절대 나오지 않고, ?admin=1 관리자 모드에서만 버튼·패널을 만든다.
      ① 이름은 «가방»인데 지갑 탭 ② 이름은 «지갑»인데 가방 탭 ③ 카테고리 칸이 브랜드명
-     ④ 가방 사진 5장 이하 ⑤ 상품번호 비어 있음 — 다섯 가지를 지금 데이터로 그때그때 세고,
-     [목록 보기]를 누르면 그 상품만 목록에 그려 카드의 초록 [수정]·노란 [이동]으로 바로 고친다.
-     · ①②③⑤는 검색 색인(data/s-*.json)만 받아 센다(이름·브랜드·카테고리·상품번호가 다 들어 있다).
-     · ④는 사진 장수가 색인에 없어 가방 청크(data/c/)를 한 번 훑는다. 13MB라 결과(21건)만
-       브라우저에 저장해 두고, data/meta.json 의 updated(캐시 키)가 바뀌면 다시 센다. */
-  var CHK_KEY = 'vivid_admin_chk_v1';
+     ④ 가방 사진 8장 미만 (규칙 25 · 기존 상품) ⑤ 사이즈·설명 다름 ⑥ 상품번호 비어 있음 —
+     여섯 가지를 지금 데이터로 그때그때 세고, [목록 보기]를 누르면 그 상품만 목록에 그려
+     카드의 초록 [수정]·노란 [이동]으로 바로 고친다.
+     · ①②③⑥는 검색 색인(data/s-*.json)만 받아 센다(이름·브랜드·카테고리·상품번호가 다 들어 있다).
+     · ④⑤는 사진 장수·z·title 이 색인에 없어 원래는 가방 청크(data/c/)를 한 번 훑어야 했다(13.7MB).
+       2026-12-21 개선 ③: data/meta.json 의 fewphoto {count, ids} · sizediff {count, ids} 를 미리 계산해
+       두었다면 그 값을 그대로 써서 가방 청크를 받지 않고 바로 표시한다. 없을 때만 예전처럼
+       가방 청크를 4개씩 나눠 훑는다(폴백 · 결과는 브라우저에 저장) */
+  var CHK_KEY = 'vivid_admin_chk_v2';
   var CHK_DEFS = [
     {k:'bagname',    t:'이름은 «가방»인데 지갑 탭에 있음'},
     {k:'walletname', t:'이름은 «지갑»인데 가방 탭에 있음'},
     {k:'catbrand',   t:'카테고리 칸이 브랜드명으로 들어감'},
-    {k:'fewphoto',   t:'가방 사진 5장 이하 (규칙 위반)'},
+    {k:'fewphoto',   t:'가방 사진 8장 미만 (규칙 25 · 기존 상품)'},
+    {k:'sizediff',   t:'사이즈·설명 다름'},
     {k:'nocode',     t:'상품번호 비어 있음'}
   ];
-  var CHK = {res:null, ver:null, busy:null, ph:null, phBusy:null, phA:0, phB:0, gen:0, fresh:false,
+  var CHK = {res:null, ver:null, busy:null, ph:null, sz:null, phBusy:null, phA:0, phB:0, gen:0, fresh:false,
              panel:null, body:null, stat:null, qbtn:null, btn:null};
 
   function chkP2(n){ return (n < 10 ? '0' : '') + n; }
@@ -9419,17 +9422,46 @@ body.shared-view #wishSavePhotos{display:none !important}
     }).catch(function(){ CHK.busy = null; return null; });
     return CHK.busy;
   }
-  /* ④ 가방 사진 5장 이하 — 사진 장수는 색인에 없어 가방 청크를 4개씩 나눠 훑는다 */
+  /* 2026-12-21 개선 ③: meta.json 에 미리 계산한 fewphoto(가방 8장 미만 · 규칙 25) ·
+     sizediff(사이즈·설명 다름)가 있으면 가방 청크(60개 · 13.7MB)를 받지 않고 바로 표시한다.
+     meta 에 없을 때만 예전처럼 가방 청크를 4개씩 나눠 훑어 센다(폴백). */
+  function chkMetaList(ids){
+    var out = [];
+    (ids || []).forEach(function(raw){
+      var id = String(raw);
+      var e = (CHK.res && CHK.res.byId) ? CHK.res.byId[id] : null;
+      out.push({i: id, x: e ? e.x : '', k: e ? e.k : 0});
+    });
+    return out;
+  }
+  /* z(사이즈)와 title(원문 설명)이 «17 × 9.5 cm» 처럼 치수만 적힌 설명일 때 숫자가 다르면 true.
+     긴 설명 속 숫자(상품번호·할인율 등)는 오탐이 많아 비교하지 않는다. */
+  function chkSizeMismatch(z, title){
+    function compact(x){ return String(x == null ? '' : x).replace(/,/g, '.').replace(/\s+/g, '').toLowerCase(); }
+    var cz = compact(z), ct = compact(title);
+    if(cz.indexOf('cm') < 0) return false;
+    if(!/^\d+(?:\.\d+)?(?:(?:~|-)\d+(?:\.\d+)?)?(?:[×x*]\d+(?:\.\d+)?(?:(?:~|-)\d+(?:\.\d+)?)?){1,2}cm\.?$/.test(ct)) return false;
+    function nums(x){
+      var m = x.match(/\d+(?:\.\d+)?/g) || [], a = [];
+      for(var i=0;i<m.length;i++) a.push(Math.round(parseFloat(m[i]) * 100) / 100);
+      a.sort(function(p, q){ return p - q; });
+      return a.join(',');
+    }
+    return nums(cz) !== nums(ct);
+  }
   function chkPhotoStart(){
     if(!CHK.panel) return;
-    if(CHK.ph || CHK.phBusy){ chkRender(); return; }
+    var mf = (META && META.fewphoto && typeof META.fewphoto.count === 'number' && META.fewphoto.ids) ? META.fewphoto : null;
+    var ms = (META && META.sizediff && typeof META.sizediff.count === 'number' && META.sizediff.ids) ? META.sizediff : null;
+    if(mf && !CHK.ph) CHK.ph = {list: chkMetaList(mf.ids), seven: (mf.seven || 0), six: (mf.six || 0), at: '', meta: true};
+    if(ms && !CHK.sz) CHK.sz = {list: chkMetaList(ms.ids), at: '', meta: true};
+    if(CHK.ph && CHK.sz){ chkRender(); return; }
+    if(CHK.phBusy){ chkRender(); return; }
     try{
       var o = JSON.parse(localStorage.getItem(CHK_KEY) || 'null');
-      if(o && o.v === chkVer() && o.ids && typeof o.ids.length === 'number'){
-        CHK.ph = {list: o.ids.map(function(id){
-          var e = CHK.res && CHK.res.byId[String(id)];
-          return {i: String(id), x: e ? e.x : '', k: e ? e.k : 0};
-        }), six: (o.six || 0), at: o.at || ''};
+      if(o && o.v === chkVer() && o.ids && typeof o.ids.length === 'number' && o.szids && typeof o.szids.length === 'number'){
+        if(!CHK.ph) CHK.ph = {list: chkMetaList(o.ids), seven: (o.seven || 0), six: (o.six || 0), at: o.at || ''};
+        if(!CHK.sz) CHK.sz = {list: chkMetaList(o.szids), at: o.at || ''};
         chkRender();
         return;
       }
@@ -9440,9 +9472,9 @@ body.shared-view #wishSavePhotos{display:none !important}
       var n = parseInt(c.chunks, 10) || 0;
       for(var i = 0; i < n; i++) tasks.push([String(c.slug), i]);
     });
-    if(!tasks.length){ CHK.ph = {list: [], six: 0}; chkRender(); return; }
+    if(!tasks.length){ CHK.ph = CHK.ph || {list: [], seven: 0, six: 0}; CHK.sz = CHK.sz || {list: []}; chkRender(); return; }
     var gen = (CHK.gen = (CHK.gen || 0) + 1);
-    var at = 0, doneN = 0, list = [], six = 0, failN = 0;
+    var at = 0, doneN = 0, list = [], szlist = [], six = 0, seven = 0, failN = 0;
     CHK.phA = 0; CHK.phB = tasks.length;
     CHK.phBusy = new Promise(function(res){
       var running = 0;
@@ -9456,7 +9488,9 @@ body.shared-view #wishSavePhotos{display:none !important}
                 if(!p || !p.i) return;
                 var c = (p.m || []).length;
                 if(c <= 6) six++;
-                if(c <= 5) list.push({i: String(p.i), x: t[0], k: t[1], p: p});
+                if(c === 7) seven++;
+                if(c <= 7) list.push({i: String(p.i), x: t[0], k: t[1], p: p});
+                if(chkSizeMismatch(p.z, p.title)) szlist.push({i: String(p.i), x: t[0], k: t[1], p: p});
               });
             }).catch(function(){ failN++; }).then(function(){
               running--; doneN++; CHK.phA = doneN;
@@ -9470,13 +9504,14 @@ body.shared-view #wishSavePhotos{display:none !important}
       step();
     }).then(function(){
       if(gen !== CHK.gen) return;
-      CHK.ph = {list: list, six: six, at: chkNow(), fail: failN};
+      CHK.ph = {list: list, seven: seven, six: six, at: chkNow(), fail: failN};
+      CHK.sz = {list: szlist, at: chkNow(), fail: failN};
       CHK.phBusy = null;
       /* 일부 파일을 못 읽었으면 저장하지 않는다 — 다음에 열 때 다시 센다(0건으로 굳지 않게) */
       if(!failN){
         try{
-          localStorage.setItem(CHK_KEY, JSON.stringify({v: chkVer(), at: chkNow(), six: six,
-            ids: list.map(function(x){ return x.i; })}));
+          localStorage.setItem(CHK_KEY, JSON.stringify({v: chkVer(), at: chkNow(), six: six, seven: seven,
+            ids: list.map(function(x){ return x.i; }), szids: szlist.map(function(x){ return x.i; })}));
         }catch(e){}
       }
       chkRender();
@@ -9484,17 +9519,31 @@ body.shared-view #wishSavePhotos{display:none !important}
   }
   function chkList(k){
     if(k === 'fewphoto') return CHK.ph ? CHK.ph.list : [];
+    if(k === 'sizediff') return CHK.sz ? CHK.sz.list : [];
     return (CHK.res && CHK.res.lists[k]) ? CHK.res.lists[k] : [];
   }
   function chkCount(k){
     if(k === 'fewphoto') return CHK.ph ? CHK.ph.list.length : null;
+    if(k === 'sizediff') return CHK.sz ? CHK.sz.list.length : null;
     return CHK.res ? chkList(k).length : null;
   }
   function chkDesc(k){
     if(k === 'fewphoto'){
-      if(CHK.ph) return '6장 이하까지 ' + CHK.ph.six + '건' + (CHK.ph.fail ? ' · ' + CHK.ph.fail + '개 못 읽음' : '');
+      if(CHK.ph) return '7장 ' + (CHK.ph.seven || 0) + '건 · 6장 이하 ' + (CHK.ph.six || 0) + '건' + (CHK.ph.fail ? ' · ' + CHK.ph.fail + '개 못 읽음' : '');
       if(CHK.phB) return '사진 수 확인 중 ' + CHK.phA + '/' + CHK.phB;
       return '사진 수 확인 준비 중';
+    }
+    if(k === 'sizediff'){
+      if(CHK.sz){
+        var sel = {};
+        CHK.sz.list.forEach(function(it){
+          var e = (CHK.res && CHK.res.byId) ? CHK.res.byId[String(it.i)] : null;
+          if(e && e.b) sel[e.b] = (sel[e.b] || 0) + 1;
+        });
+        var ord = Object.keys(sel).sort(function(a, b){ return sel[b] - sel[a]; }).slice(0, 3);
+        return ord.map(function(b){ return b + ' ' + sel[b]; }).join(' · ') + (CHK.sz.meta ? ' · 미리 계산' : '') + (CHK.sz.fail ? ' · ' + CHK.sz.fail + '개 못 읽음' : '');
+      }
+      return CHK.phB ? '목록 계산 중' : '';
     }
     return (CHK.res && CHK.res.ds[k]) ? CHK.res.ds[k] : '';
   }
@@ -9628,7 +9677,7 @@ body.shared-view #wishSavePhotos{display:none !important}
   }
   function chkRefresh(){
     CHK.res = null; CHK.ver = null; CHK.busy = null;
-    CHK.ph = null; CHK.phBusy = null; CHK.gen = (CHK.gen || 0) + 1;
+    CHK.ph = null; CHK.sz = null; CHK.phBusy = null; CHK.gen = (CHK.gen || 0) + 1;
     CHK.fresh = true;
     try{ localStorage.removeItem(CHK_KEY); }catch(e){}
     chkRun();
@@ -9639,7 +9688,7 @@ body.shared-view #wishSavePhotos{display:none !important}
     CHK_DEFS.forEach(function(d){
       var nEl = CHK.panel.querySelector('[data-n="' + d.k + '"]');
       var gEl = CHK.panel.querySelector('[data-go="' + d.k + '"]');
-      if(nEl && d.k !== 'fewphoto') nEl.textContent = '…';
+      if(nEl && d.k !== 'fewphoto' && d.k !== 'sizediff') nEl.textContent = '…';
       if(gEl) gEl.setAttribute('disabled', 'disabled');
     });
     chkCompute().then(function(res){
