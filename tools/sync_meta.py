@@ -86,9 +86,11 @@ def main():
     # 오늘 신상이 뒤로 묻히지 않도록 화면이 청크를 최신순으로 읽는 데 쓴다(2026-12-11).
     cat_count, cat_group, cat_label, cat_ct = {}, {}, {}, {}
     # 2026-12-21 개선 ①③: 관리자 «데이터 점검»이 쓰는 미리 계산 값.
-    #   fewphoto = 가방 사진 8장 미만(규칙 25 · 7장 이하) → {count, ids, seven, six}
-    #   sizediff = z(사이즈)와 title(치수만 적힌 원문 설명)의 cm 숫자가 다른 상품 → {count, ids}
-    few_ids, sz_ids = [], []
+    #   fewphoto = 가방 사진 8장 미만(규칙 25 · 7장 이하) → {count, ids, items, seven, six}
+    #   sizediff = z(사이즈)와 title(치수만 적힌 원문 설명)의 cm 숫자가 다른 상품 → {count, ids, items}
+    #   items = [[상품id, 슬러그, data/c 청크번호], ...] — 검색 색인(data/s-*)의 청크 칸은 오래된 값이
+    #   섞여 있어(773행) 관리자 목록이 상품을 찾을 때 이 정확한 위치를 쓴다.
+    few_ids, sz_ids, few_items, sz_items = [], [], [], []
     few_seven = few_six = 0
     PURE_SIZE = re.compile(r'^\d+(?:\.\d+)?(?:(?:~|-)\d+(?:\.\d+)?)?'
                            r'(?:[×x*]\d+(?:\.\d+)?(?:(?:~|-)\d+(?:\.\d+)?)?){1,2}cm\.?$')
@@ -110,16 +112,17 @@ def main():
         m = re.search(r'-(\d+)\.json$', p)
         chunk = int(m.group(1)) if m else 0
         for it in load(p):
+            x = str(it.get('x') or '').strip()
+            pid = str(it.get('i'))
             nph = len(it.get('m') or [])
             if it.get('s') == 'bag' and nph < 8:
-                few_ids.append(str(it.get('i')))
+                few_ids.append(pid); few_items.append([pid, x, chunk])
                 if nph == 7:
                     few_seven += 1
                 elif nph == 6:
                     few_six += 1
             if _is_sizediff(it.get('z'), it.get('title')):
-                sz_ids.append(str(it.get('i')))
-            x = str(it.get('x') or '').strip()
+                sz_ids.append(pid); sz_items.append([pid, x, chunk])
             if not x:
                 continue
             cat_count[x] = cat_count.get(x, 0) + 1
@@ -176,9 +179,10 @@ def main():
         changed.append('cat ct(청크 최신시각) %d개 갱신' % ct_changed)
 
     # 2026-12-21: 관리자 «데이터 점검» 미리 계산 값 (빠진 항목이 있으면 채우고, 달라지면 고친다)
-    few_ids.sort(); sz_ids.sort()
-    new_few = {'count': len(few_ids), 'ids': few_ids, 'seven': few_seven, 'six': few_six}
-    new_sz = {'count': len(sz_ids), 'ids': sz_ids}
+    few_items.sort(key=lambda t: t[0]); sz_items.sort(key=lambda t: t[0])
+    few_ids = [t[0] for t in few_items]; sz_ids = [t[0] for t in sz_items]
+    new_few = {'count': len(few_ids), 'ids': few_ids, 'items': few_items, 'seven': few_seven, 'six': few_six}
+    new_sz = {'count': len(sz_ids), 'ids': sz_ids, 'items': sz_items}
     if meta.get('fewphoto') != new_few:
         changed.append('fewphoto %s -> %d' % ((meta.get('fewphoto') or {}).get('count'), len(few_ids)))
         meta['fewphoto'] = new_few

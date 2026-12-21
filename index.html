@@ -9425,7 +9425,14 @@ body.shared-view #wishSavePhotos{display:none !important}
   /* 2026-12-21 개선 ③: meta.json 에 미리 계산한 fewphoto(가방 8장 미만 · 규칙 25) ·
      sizediff(사이즈·설명 다름)가 있으면 가방 청크(60개 · 13.7MB)를 받지 않고 바로 표시한다.
      meta 에 없을 때만 예전처럼 가방 청크를 4개씩 나눠 훑어 센다(폴백). */
-  function chkMetaList(ids){
+  function chkMetaList(ids, items){
+    /* meta.json 이 준 정확한 위치 [상품id, 슬러그, data/c 청크] 를 먼저 쓴다
+       (검색 색인 data/s-* 의 청크 칸은 오래된 값이 섞여 있어 773행이 실제와 다르다). */
+    if(items && items.length){
+      return items.map(function(t){
+        return {i: String(t[0]), x: String(t[1] || ''), k: parseInt(t[2], 10) || 0};
+      });
+    }
     var out = [];
     (ids || []).forEach(function(raw){
       var id = String(raw);
@@ -9453,8 +9460,8 @@ body.shared-view #wishSavePhotos{display:none !important}
     if(!CHK.panel) return;
     var mf = (META && META.fewphoto && typeof META.fewphoto.count === 'number' && META.fewphoto.ids) ? META.fewphoto : null;
     var ms = (META && META.sizediff && typeof META.sizediff.count === 'number' && META.sizediff.ids) ? META.sizediff : null;
-    if(mf && !CHK.ph) CHK.ph = {list: chkMetaList(mf.ids), seven: (mf.seven || 0), six: (mf.six || 0), at: '', meta: true};
-    if(ms && !CHK.sz) CHK.sz = {list: chkMetaList(ms.ids), at: '', meta: true};
+    if(mf && !CHK.ph) CHK.ph = {list: chkMetaList(mf.ids, mf.items), seven: (mf.seven || 0), six: (mf.six || 0), at: '', meta: true};
+    if(ms && !CHK.sz) CHK.sz = {list: chkMetaList(ms.ids, ms.items), at: '', meta: true};
     if(CHK.ph && CHK.sz){ chkRender(); return; }
     if(CHK.phBusy){ chkRender(); return; }
     try{
