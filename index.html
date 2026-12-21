@@ -1531,6 +1531,13 @@ body.wish-view .card .rank-badge{left:44px}
 .lb-th img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .lb-th.on{border:2px solid var(--gold, var(--accent));opacity:1}
 @media(min-width:900px){ .lb-strip{padding:12px 16px 14px;gap:7px} .lb-th{width:58px;height:58px} }
+/* ===== 2026-12-21 비비드 개선 3건 ===== */
+/* ② 최근 본 상품 — 최근 15개만 가로 한 줄(옆으로 스크롤)로 보여 준다 */
+.recent-track{flex-wrap:nowrap;white-space:nowrap}
+.recent-head .recent-cap{margin-left:5px;font-family:"Noto Sans KR",sans-serif;font-size:8.5px;letter-spacing:.06em;color:var(--muted,#8A8A94);font-weight:300;text-transform:none}
+/* ③ 찜 목록 — 선택 사진 저장 버튼은 공유받은 찜 화면에서는 숨긴다 */
+body.shared-view #wishSavePhotos{display:none !important}
+
 </style>
 </head>
 <body>
@@ -1686,7 +1693,7 @@ body.wish-view .card .rank-badge{left:44px}
     <div class="search-note hide" id="searchNote" role="status" aria-live="polite"></div>
     <section class="recent" id="recentSec" hidden aria-label="최근 본 상품">
       <div class="recent-head">
-        <h3>최근 본 상품</h3>
+        <h3>최근 본 상품<span class="recent-cap">(최대 15)</span></h3>
         <button type="button" class="recent-clear" id="recentClear" data-recent-clear="1">비우기</button>
       </div>
       <div class="recent-track" id="recentTrack"></div>
@@ -1695,6 +1702,7 @@ body.wish-view .card .rank-badge{left:44px}
       <span class="wb-t"><span id="wishBarLabel">찜한 상품</span> <b id="wishBarN">0</b>개 <span class="wb-selinfo" id="wishSelInfo" hidden></span> <button type="button" class="wb-clear" id="wishClear">비우기</button> <button type="button" class="wb-selall" id="wishSelAll" hidden>전체 해제</button></span>
       <span class="wb-btns">
         <button type="button" class="wishbar-btn ghost" id="wishShare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.2 13.8a4 4 0 0 0 5.66 0l2.3-2.3a4 4 0 0 0-5.66-5.66l-1.1 1.1"/><path d="M13.8 10.2a4 4 0 0 0-5.66 0l-2.3 2.3a4 4 0 0 0 5.66 5.66l1.1-1.1"/></svg>공유 링크 복사</button>
+        <button type="button" class="wishbar-btn ghost" id="wishSavePhotos" aria-label="선택한 상품 대표 사진 저장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 4v11"/><path d="M8 11.5l4 4 4-4"/><path d="M5 19h14"/></svg><span class="wishbar-btn-t">선택 사진 저장 (0장)</span></button>
         <button type="button" class="wishbar-btn" id="wishAsk"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.2l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.4.1.9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.5S17.1 3 12 3z"/></svg><span class="wishbar-btn-t">한꺼번에 카톡 문의</span></button>
       </span>
     </div>
@@ -2647,6 +2655,8 @@ body.wish-view .card .rank-badge{left:44px}
   /* ---------------- 최근 본 상품 (localStorage) ---------------- */
   var RKEY = 'vivid_recent_v1';
   var recent = [], recentSig = null;
+  /* 2026-12-21 개선 ②: 저장은 그대로 두고 화면에는 최근 15개만 가로 한 줄로 보여 준다 */
+  var RECENT_MAX = 15;
   var recentEl = el('recentSec'), recentTrack = el('recentTrack');
   function loadRecent(){
     try{ recent = JSON.parse(localStorage.getItem(RKEY) || '[]') || []; }catch(e){ recent = []; }
@@ -2667,7 +2677,8 @@ body.wish-view .card .rank-badge{left:44px}
   }
   function renderRecent(force){
     if(!recentEl || !recentTrack) return;
-    var items = recent.filter(function(r){ return r && r.i && !DEL[String(r.d || '').trim()]; });
+    var allItems = recent.filter(function(r){ return r && r.i && !DEL[String(r.d || '').trim()]; });
+    var items = allItems.slice(0, RECENT_MAX);   /* 2026-12-21 개선 ②: 화면에는 최근 15개만 */
     if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared' || state.mode === 'chk' || !items.length){
       recentEl.hidden = true; return;
     }
@@ -4228,6 +4239,7 @@ body.wish-view .card .rank-badge{left:44px}
     return firstChunk().then(function(list){
       /* 2026-12-13 개선 #1: BEST TOP 12 를 12건이 안 될 때 채우는 데 같은 목록을 다시 쓰지 않는다 */
       bestSeed = list;
+      bestRepItems = pickBestRep(list);   /* 2026-12-21 개선 ①: BEST TOP 12 빈 화면 대신 즉시 보여 줄 인기 브랜드 대표 12개 */
       /* 2026-12-20 개선 ①: TODAY 12칸과 브랜드 칩은 날짜가 아니라 '이번 업데이트 신상 배치' 전체(todayAll)를
          먼저 모은 뒤 그린다. 아래 목록 건너뛰기가 TODAY 에 실제로 그린 수와 같도록 todayBuild 뒤에 푼다. */
       return todayBuild().then(function(){
@@ -4432,14 +4444,75 @@ body.wish-view .card .rank-badge{left:44px}
      조회 기록이 12건이 안 되는 사이트는 최신 상품으로 채워 항상 12칸이 빈틈없이 나오게 한다.
      통계는 BEST 탭을 처음 누를 때 한 번만 읽는다 — 손님이 누르지 않으면 추가로 받는 것도 없다. */
   var TODAY_TAB = 'today', bestItems = null, bestBusy = false, bestSeed = null;
+  /* ===== 2026-12-21 개선 ①: BEST TOP 12 빈 화면 개선 =====
+     인기 집계를 기다리는 동안이나 통계가 비었을 때 «인기 상품 집계 중…» 빈 회색 카드 대신
+     인기 브랜드 대표 상품 12개를 즉시 보여 준다. 처음 조각(최신 3천 건)에서 브랜드 순서대로
+     대표 품목(클래식 플랩백·버킨·트리옹프 등)을 한 점씩 고른다. */
+  var bestRepItems = null, bestRepBusy = null, bestRankN = 0;
+  var BEST_REP_BRANDS = [
+    ['CHANEL', ['클래식 플랩백', '플랩백', '가방']],
+    ['HERMÈS', ['버킨', '켈리', '가방']],
+    ['DIOR', ['신발', '가방', '의류']],
+    ['LOUIS VUITTON', ['가방', '니트', '의류']],
+    ['MIU MIU', ['니트', '가방', '의류']],
+    ['CELINE', ['트리옹프', '가방', '의류']],
+    ['GUCCI', ['가방', '의류', '신발']],
+    ['PRADA', ['가방', '의류', '신발']],
+    ['SAINT LAURENT', ['가방', '의류', '신발']],
+    ['BOTTEGA VENETA', ['가방', '의류', '신발']],
+    ['MONCLER', ['패딩', '의류', '가방']],
+    ['BURBERRY', ['의류', '가방', '머플러']],
+    ['LOEWE', ['가방', '의류']],
+    ['MAX MARA', ['코트', '의류']],
+    ['FENDI', ['가방', '의류']],
+    ['BALENCIAGA', ['가방', '신발', '의류']],
+    ['CARTIER', ['시계', '목걸이', '반지']],
+    ['LORO PIANA', ['가방', '의류']],
+    ['VALENTINO', ['가방', '의류', '신발']],
+    ['ROGER VIVIER', ['신발', '가방']]
+  ];
+  function bestBrandKey(s){ return String(s || '').toUpperCase().replace(/[ÈÉÊ]/g, 'E').replace(/\s+/g, ' ').trim(); }
+  function pickBestRep(list){
+    var live = keepLive(list || []), used = {}, out = [];
+    function add(p){
+      if(!p || out.length >= 12) return;
+      if(used[p.i] || (p.d && used['d' + p.d])) return;
+      used[p.i] = 1; if(p.d) used['d' + p.d] = 1;
+      out.push(p);
+    }
+    for(var b=0; b<BEST_REP_BRANDS.length && out.length < 12; b++){
+      var bk = bestBrandKey(BEST_REP_BRANDS[b][0]), kws = BEST_REP_BRANDS[b][1], pick = null;
+      var brandItems = [];
+      for(var i=0; i<live.length; i++){ if(bestBrandKey(live[i].b) === bk) brandItems.push(live[i]); }
+      if(!brandItems.length) continue;
+      /* 대표 품목 낱말을 앞에서부터 차례로 찾는다(예: 샤넬은 '가방'보다 '클래식 플랩백'을 먼저) */
+      for(var k=0; k<kws.length && !pick; k++){
+        for(var j=0; j<brandItems.length; j++){ if(String(brandItems[j].n || '').indexOf(kws[k]) >= 0){ pick = brandItems[j]; break; } }
+      }
+      add(pick || brandItems[0]);
+    }
+    for(var j=0; j<live.length && out.length < 12; j++) add(live[j]);
+    return out;
+  }
+  function buildBestRep(){
+    if(bestRepItems && bestRepItems.length) return Promise.resolve(bestRepItems);
+    if(bestRepBusy) return bestRepBusy;
+    bestRepBusy = bestLatestList().then(function(list){
+      bestRepItems = pickBestRep(list);
+      return bestRepItems;
+    }).catch(function(){ bestRepItems = bestRepItems || []; return bestRepItems; }).then(function(r){ bestRepBusy = null; return r; });
+    return bestRepBusy;
+  }
   function paintToday(){
     var box = el('todayGrid'); if(!box) return;
     var lab = el('todayDate');
     renderTodayBrands();
     if(TODAY_TAB === 'best'){
-      if(bestItems && bestItems.length){
-        box.innerHTML = bestItems.map(function(p,i){ return cardHTML(p,i,i+1); }).join('');
-        if(lab) lab.textContent = '누적 조회 인기순 · TOP 12';
+      /* 2026-12-21 개선 ①: 집계 결과가 있으면 실시간 인기 12, 없으면 인기 브랜드 대표 12를 즉시 그린다 */
+      var bestShow = (bestItems && bestItems.length) ? bestItems : (bestRepItems || []);
+      if(bestShow.length){
+        box.innerHTML = bestShow.map(function(p,i){ return cardHTML(p,i,i+1); }).join('');
+        if(lab) lab.textContent = (bestItems && bestItems.length && bestRankN > 0) ? '누적 조회 인기순 · TOP 12' : '인기 브랜드 대표 12';
       } else if(bestItems){
         box.innerHTML = '<div class="best-empty">인기 상품을 불러오지 못했어요.<br>BEST TOP 12 를 다시 눌러 주세요.</div>';
         if(lab) lab.textContent = 'TOP 12';
@@ -4447,7 +4520,7 @@ body.wish-view .card .rank-badge{left:44px}
         var sk = '';
         for(var s=0;s<12;s++) sk += '<i class="best-sk"></i>';
         box.innerHTML = sk;
-        if(lab) lab.textContent = '인기 상품 집계 중…';
+        if(lab) lab.textContent = '인기 상품 불러오는 중…';
       }
       return;
     }
@@ -4475,7 +4548,11 @@ body.wish-view .card .rank-badge{left:44px}
       }
     }
     paintToday();
-    if(tab === 'best' && !bestItems) buildBest().then(function(){ if(TODAY_TAB === 'best') paintToday(); });
+    if(tab === 'best'){
+      /* 2026-12-21 개선 ①: 대표 상품을 먼저 그리고, 인기 집계가 오면 바꿔 그린다 */
+      if(!bestRepItems) buildBestRep().then(function(){ if(TODAY_TAB === 'best' && !bestItems) paintToday(); });
+      if(!bestItems) buildBest().then(function(){ if(TODAY_TAB === 'best') paintToday(); });
+    }
   }
   (function(){
     var wrap = el('todayTabs');
@@ -4547,27 +4624,37 @@ body.wish-view .card .rank-badge{left:44px}
     }).then(function(found){
       found.sort(function(a,b){ return (b.v - a.v) || (b.t - a.t); });
       var pick = found.slice(0, 12);
+      bestRankN = pick.length;
       if(pick.length >= 12){
         bestItems = pick.map(function(it){ return it.p; });
         return bestItems;
       }
-      return bestLatestList().then(function(list){
+      /* 2026-12-21 개선 ①: 조회 기록이 모자라면 최신 상품 대신 인기 브랜드 대표 상품으로 12칸을 채운다 */
+      return buildBestRep().then(function(rep){
         var have = {}, out = [];
         pick.forEach(function(it){ out.push(it.p); if(it.p.i) have[it.p.i] = 1; if(it.p.d) have[String(it.p.d)] = 1; });
-        keepLive(list || []).forEach(function(p){
+        (rep || []).forEach(function(p){
           if(out.length >= 12 || !p || !p.i) return;
           if(have[p.i] || (p.d && have[String(p.d)])) return;
           have[p.i] = 1; if(p.d) have[String(p.d)] = 1;
           out.push(p);
         });
+        if(out.length < 12){
+          keepLive(bestSeed || []).forEach(function(p){
+            if(out.length >= 12 || !p || !p.i) return;
+            if(have[p.i] || (p.d && have[String(p.d)])) return;
+            have[p.i] = 1; if(p.d) have[String(p.d)] = 1;
+            out.push(p);
+          });
+        }
         bestItems = out.slice(0, 12);
         return bestItems;
       });
     }).catch(function(){
-      /* 통계·위치 색인이 모두 실패해도 빈 화면 대신 최신 상품 12칸으로 채운다 */
+      /* 통계·위치 색인이 모두 실패해도 빈 화면 대신 인기 브랜드 대표 12칸으로 채운다 */
       if(bestItems && bestItems.length) return bestItems;
-      return bestLatestList().then(function(list){
-        bestItems = keepLive(list || []).slice(0, 12);
+      return buildBestRep().then(function(rep){
+        bestItems = (rep && rep.length) ? rep.slice(0, 12) : keepLive(bestSeed || []).slice(0, 12);
         return bestItems;
       }).catch(function(){
         bestItems = bestItems || [];
@@ -6281,6 +6368,15 @@ body.wish-view .card .rank-badge{left:44px}
       var bt = wishAskBtn.querySelector('.wishbar-btn-t');
       if(bt) bt.textContent = shared ? '한꺼번에 카톡 문의' : ('선택한 ' + selN + '개 카톡 문의');
     }
+    /* 2026-12-21 개선 ③: 선택한 상품들의 대표 사진을 한 번에 저장하는 버튼 */
+    var wsb = el('wishSavePhotos');
+    if(wsb){
+      var offS = shared || selN === 0;
+      wsb.classList.toggle('off', offS);
+      wsb.setAttribute('aria-disabled', offS ? 'true' : 'false');
+      var sbt = wsb.querySelector('.wishbar-btn-t');
+      if(sbt) sbt.textContent = shared ? '선택 사진 저장' : ('선택 사진 저장 (' + selN + '장)');
+    }
   }
   var wishAskBtn = el('wishAsk');
   if(wishAskBtn){
@@ -6294,6 +6390,16 @@ body.wish-view .card .rank-badge{left:44px}
         /* 2026-12-20 개선 ③: 복사한 문의 문구를 확인하는 안내창을 먼저 띄운다 */
         kakaoGuide(text, {copied: ok});
       });
+    });
+  }
+  /* 2026-12-21 개선 ③: 찜 목록에서 고른 상품들의 대표 사진을 한 번에 저장 */
+  var wishSaveBtn = el('wishSavePhotos');
+  if(wishSaveBtn){
+    wishSaveBtn.addEventListener('click', function(){
+      if(!wishShown().length){ showToast('찜한 상품이 없습니다'); return; }
+      var list = wishSelected();
+      if(!list.length){ showToast('저장할 상품을 선택해 주세요'); return; }
+      saveSelectedWishPhotos(list);
     });
   }
   /* ---------------- 찜 목록 공유 링크 (2026-12-02 개선 #3) ----------------
@@ -7903,6 +8009,38 @@ body.wish-view .card .rank-badge{left:44px}
         setTimeout(step, 420);
       });
     }
+    step();
+  }
+  /* 2026-12-21 개선 ③: 찜 목록에서 고른 상품들의 대표 사진을 한 번에 저장한다.
+     연속 다운로드가 브라우저에 막히지 않게 한 장 저장이 끝난 뒤 조금 쉬었다가 다음 장으로 넘어간다. */
+  var wishSavePhotoBusy = false;
+  function saveSelectedWishPhotos(list){
+    if(wishSavePhotoBusy || !list || !list.length) return;
+    wishSavePhotoBusy = true;
+    var n = list.length, i = 0, done = 0, fail = 0;
+    function finish(){
+      wishSavePhotoBusy = false;
+      if(!fail) showToast('선택한 사진 ' + n + '장을 저장했습니다 · 카톡으로 보내주세요');
+      else if(done) showToast('사진 ' + done + '장 저장 완료 · ' + fail + '장은 저장하지 못했어요');
+      else showToast('사진을 저장하지 못했어요 · 잠시 후 다시 눌러 주세요');
+    }
+    function next(){
+      if(i >= n){ finish(); return; }
+      showToast('사진 ' + (i + 1) + ' / ' + n + ' 저장 중…');
+      setTimeout(step, 420);
+    }
+    function step(){
+      if(i >= n){ finish(); return; }
+      var idx = i++;
+      var p = list[idx];
+      var url = covOf(p);
+      if(!url){ fail++; next(); return; }
+      fetch(photoSrc(url)).then(function(r){ if(!r.ok) throw new Error(r.status); return r.blob(); }).then(function(blob){
+        downloadPhotoBlob(blob, fileName(p, idx));
+        done++;
+      }).catch(function(){ fail++; }).then(next);
+    }
+    showToast('사진 1 / ' + n + ' 저장 중…');
     step();
   }
   function sharePhoto(url, p, idx){
