@@ -1517,6 +1517,32 @@ body.wish-view .card .rank-badge{left:44px}
 .kg-go{background:var(--kakao-bg);color:var(--kakao);border:1px solid var(--kakao-bg)}
 .kg-copy:active,.kg-go:active{filter:brightness(.95)}
 
+/* ===== 2026-12-21: 사진 저장 안내창 — 인앱 브라우저(카톡·인스타 등)에서 저장이 막힐 때 ===== */
+.psm{position:fixed;inset:0;z-index:460;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,4,6,.78);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;transition:opacity .16s}
+.psm.on{opacity:1}
+.psm[hidden]{display:none}
+.psm-box{position:relative;width:min(410px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:20px 16px 14px;box-shadow:var(--shadow-lg);transform:translateY(10px) scale(.98);transition:transform .16s}
+.psm.on .psm-box{transform:none}
+.psm-lead{margin:0 0 10px;font-size:11.5px;line-height:1.7;color:var(--ink-soft);letter-spacing:.01em}
+.psm-lead[hidden]{display:none}
+.psm-lead b{color:var(--ink);font-weight:600}
+.psm-imgs{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#0b0b0d;border-radius:8px;margin:0 0 10px}
+.psm-imgs.single{display:flex;align-items:center;justify-content:center;max-height:50vh}
+.psm-imgs.single img{display:block;max-width:100%;max-height:50vh;width:auto;height:auto;object-fit:contain;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.psm-imgs.multi{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;max-height:44vh}
+.psm-imgs.multi img{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:4px;background:#16161a;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.psm-tip{margin:0 0 10px;padding:9px 11px;border-left:2px solid var(--accent);background:var(--accent-soft);font-size:11px;line-height:1.7;color:var(--ink);letter-spacing:.01em}
+.psm-tip b{font-weight:700}
+.psm-tip[hidden]{display:none}
+.psm-btns{display:flex;gap:8px}
+.psm-btns>button{flex:1;min-height:46px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;font-family:inherit;font-size:12.5px;font-weight:700;letter-spacing:.01em;cursor:pointer;text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+.psm-btns>button[hidden]{display:none}
+.psm-btns>button:disabled{opacity:.55}
+.psm-share{background:var(--kakao-bg);color:var(--kakao);border:1px solid var(--kakao-bg)}
+.psm-open{background:var(--ink);color:var(--paper);border:1px solid var(--ink)}
+.psm-close-b{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+.psm-btns>button:active{filter:brightness(.95)}
+
 
 /* ===== 2026-12-20 개선 ②: 상세 사진 크게 보기 하단 썸네일 띠 =====
    지금 보는 컷은 금색 테두리, 누르면 lbGo 로 바로 이동, 옆으로 밀면 나머지 썸네일.
@@ -1841,6 +1867,22 @@ body.shared-view #wishSavePhotos{display:none !important}
   </div>
 </div>
 
+<!-- ===== 2026-12-21: 사진 저장 안내창 — 인앱 브라우저에서 blob 다운로드가 막힐 때 이미지를 띄워 길게 눌러 저장하게 안내 ===== -->
+<div class="psm" id="photoSaveSheet" hidden role="dialog" aria-modal="true" aria-labelledby="psmTitle">
+  <div class="psm-box">
+    <button type="button" class="kg-close" id="psmClose" aria-label="닫기">✕</button>
+    <p class="kg-title" id="psmTitle">사진 저장</p>
+    <p class="psm-lead" id="psmLead"></p>
+    <div class="psm-imgs" id="psmImgs"></div>
+    <p class="psm-tip" id="psmTip"></p>
+    <div class="psm-btns">
+      <button type="button" class="psm-share" id="psmShare" hidden>공유 시트로 저장</button>
+      <button type="button" class="psm-open" id="psmOpen" hidden>크롬으로 열기</button>
+      <button type="button" class="psm-close-b" id="psmClose2">닫기</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function(){
   "use strict";
@@ -1848,6 +1890,10 @@ body.shared-view #wishSavePhotos{display:none !important}
   /* PC에서 이 QR 링크는 카카오 소개 페이지로 넘어간다(2026-12-01 점검 #1).
      모바일은 지금처럼 카카오톡으로 바로 보내고, PC는 화면에 뜨는 QR로 연결한다. */
   var IS_MOBILE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+  /* 2026-12-21: 사진 저장 환경 감지 — 카톡·인스타·네이버 같은 인앱 브라우저는 blob 다운로드를 막는다 */
+  var UA_STR = navigator.userAgent || '';
+  var IS_ANDROID = /Android/i.test(UA_STR);
+  var IS_INAPP = /KAKAOTALK|KAKAOSTORY|Instagram|FBAN|FBAV|Line\/|NAVER|DaumApps|DaumSearch|DaumMobile|Daum|TikTok|musical_ly|Snapchat|Twitter|; wv\)|WebView/i.test(UA_STR);
   /* 2026-12-16 개선 #1: 상단 띠 문구를 4초 간격으로 부드럽게 교대 표시(1줄 높이 유지) */
   (function tnRotate(){
     var t = document.getElementById('tnMsg'); if(!t) return;
@@ -8073,29 +8119,232 @@ body.shared-view #wishSavePhotos{display:none !important}
     var a = document.createElement('a');
     var obj = URL.createObjectURL(blob);
     a.href = obj; a.download = name;
+    a.style.display = 'none';
     document.body.appendChild(a); a.click();
-    setTimeout(function(){ URL.revokeObjectURL(obj); a.remove(); }, 4000);
+    /* 2026-12-21: 모바일 브라우저는 저장이 끝나기 전에 blob 주소를 지우면 다운로드가 끊기기도 해
+       주소는 30초 뒤에 지운다(기존 4초). */
+    setTimeout(function(){ if(a.parentNode) a.parentNode.removeChild(a); }, 4000);
+    setTimeout(function(){ try{ URL.revokeObjectURL(obj); }catch(e){} }, 30000);
+  }
+  /* 2026-12-21: 이 브라우저가 사진 파일을 공유 시트(Web Share)로 넘길 수 있는지 */
+  function canShareFiles(){
+    try{
+      if(!navigator.share || typeof navigator.canShare !== 'function') return false;
+      var t = new File([new Uint8Array([255,216,255,217])], 'vivid_test.jpg', {type:'image/jpeg'});
+      return !!navigator.canShare({files:[t]});
+    }catch(e){ return false; }
+  }
+  /* 2026-12-21: 안드로이드 인앱 브라우저에서 같은 상품을 크롬으로 여는 intent 주소 */
+  function chromeIntentUrl(u){
+    try{
+      var m = /^https?:\/\/([^\/#?]+)([^#]*)/.exec(u || '');
+      if(!m) return '';
+      return 'intent://' + m[1] + (m[2] || '/') + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(u) + ';end';
+    }catch(e){ return ''; }
+  }
+  /* 2026-12-21: 사진 저장 안내창.
+     카톡·인스타 같은 인앱 브라우저는 blob 다운로드를 소리 없이 무시하므로,
+     사진을 띄워 [길게 눌러 이미지 저장]을 안내하고 [공유 시트로 저장]·[크롬으로 열기]를 함께 준다. */
+  var psmEl = document.getElementById('photoSaveSheet');
+  var psmShareJob = null;
+  function closePhotoSaveSheet(){
+    if(!psmEl) return;
+    psmEl.classList.remove('on');
+    setTimeout(function(){
+      if(psmEl.classList.contains('on')) return;
+      psmEl.hidden = true;
+      var box = document.getElementById('psmImgs');
+      if(box){ box.innerHTML = ''; box.className = 'psm-imgs'; }
+      psmShareJob = null;
+    }, 180);
+  }
+  function openPhotoSaveSheet(o){
+    if(!psmEl) return;
+    o = o || {};
+    var imgs = o.imgs || [];
+    if(!imgs.length) return;
+    var title = document.getElementById('psmTitle');
+    var lead = document.getElementById('psmLead');
+    var tip = document.getElementById('psmTip');
+    var box = document.getElementById('psmImgs');
+    var shareBtn = document.getElementById('psmShare');
+    var openBtn = document.getElementById('psmOpen');
+    if(title) title.textContent = o.title || '사진 저장';
+    if(lead){ lead.innerHTML = o.lead || ''; lead.hidden = !o.lead; }
+    if(tip){ tip.innerHTML = o.tip || ''; tip.hidden = !o.tip; }
+    box.className = 'psm-imgs ' + (imgs.length > 1 ? 'multi' : 'single');
+    box.innerHTML = imgs.map(function(it, i){
+      return '<img src="' + esc(photoSrc(it.url)) + '" alt="저장할 사진 ' + (i + 1) + '"' + (i > 3 ? ' loading="lazy"' : '') + '>';
+    }).join('');
+    box.scrollTop = 0;
+    psmShareJob = o.shareJob || null;
+    if(shareBtn){
+      var canSh = !!psmShareJob && canShareFiles();
+      shareBtn.hidden = !canSh;
+      shareBtn.disabled = false;
+      shareBtn.textContent = '공유 시트로 저장';
+    }
+    if(openBtn){
+      var iu = o.chromeUrl || '';
+      openBtn.hidden = !iu;
+      if(iu){
+        openBtn.textContent = '크롬으로 열기';
+        openBtn.setAttribute('data-intent', iu);
+        openBtn.onclick = function(){ try{ location.href = iu; }catch(e){} };
+      }
+    }
+    psmEl.hidden = false;
+    void psmEl.offsetHeight;
+    psmEl.classList.add('on');
+  }
+  if(psmEl){
+    var psmX1 = document.getElementById('psmClose'), psmX2 = document.getElementById('psmClose2');
+    if(psmX1) psmX1.addEventListener('click', closePhotoSaveSheet);
+    if(psmX2) psmX2.addEventListener('click', closePhotoSaveSheet);
+    psmEl.addEventListener('click', function(e){ if(e.target === psmEl) closePhotoSaveSheet(); });
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !psmEl.hidden){ e.stopPropagation(); e.preventDefault(); closePhotoSaveSheet(); } }, true);
+    var psmShareBtn = document.getElementById('psmShare');
+    if(psmShareBtn) psmShareBtn.addEventListener('click', function(){
+      if(!psmShareJob) return;
+      var job = psmShareJob, tip = document.getElementById('psmTip');
+      var total = job.items.length;
+      psmShareBtn.disabled = true;
+      psmShareBtn.textContent = '사진 준비 중…';
+      sharePhotoFiles(job.items, job.title, { fromSheet: true, onDone: function(err){
+        psmShareBtn.disabled = false;
+        psmShareBtn.textContent = '공유 시트로 저장';
+        if(!err){
+          closePhotoSaveSheet();
+          showToast(total > 1 ? ('사진 ' + total + '장을 공유했습니다') : '사진을 공유했습니다');
+        } else if(err.name !== 'AbortError' && tip){
+          tip.hidden = false;
+          tip.innerHTML = '<b>공유 시트를 열지 못했어요.</b> 위 사진을 길게 눌러 저장해 주세요.';
+        }
+      }});
+    });
+  }
+  /* 여러 사진을 파일로 받아 시스템 공유 시트로 넘긴다(안드로이드 공유 시트에서 갤러리 저장·카톡 전송 선택).
+     opts.fromSheet = 안내창 안에서 누른 경우(토스트는 안내창 뒤에 가려지므로 안내창 안에서 결과를 보여 준다).
+     2026-12-21: 받아 둔 파일은 기억해 두었다가 다시 누를 때는 네트워크 없이 바로 공유 시트를 연다
+     (준비가 오래 걸려 제스처가 풀리면 share 가 거부되므로, 두 번째 누름은 즉시 열리게). */
+  var shareFileCache = {};
+  function sharePhotoFiles(items, title, opts){
+    if(!items || !items.length) return;
+    opts = opts || {};
+    var total = items.length, done = 0;
+    function notify(m){ if(!opts.fromSheet) showToast(m); }
+    notify(total > 1 ? ('사진 준비 중… 0 / ' + total) : '사진을 준비하고 있습니다…');
+    Promise.all(items.map(function(it, i){
+      var nm = it.name || ('VIVID_' + (i + 1) + '.jpg');
+      if(!/\.jpe?g$/i.test(nm)) nm += '.jpg';
+      var key = photoSrc(it.url) + '|' + nm;
+      if(shareFileCache[key]) return Promise.resolve(shareFileCache[key]);
+      return fetch(photoSrc(it.url)).then(function(r){ if(!r.ok) throw new Error(r.status); return r.blob(); }).then(function(blob){
+        done++;
+        if(total > 1) notify('사진 준비 중… ' + done + ' / ' + total);
+        var type = blob.type || 'image/jpeg';
+        var file = new File([blob], nm, {type: type});
+        shareFileCache[key] = file;
+        return file;
+      });
+    })).then(function(files){
+      var data = {files: files};
+      if(title) data.title = String(title);
+      if(!navigator.canShare || !navigator.canShare(data)) throw new Error('canshare');
+      return navigator.share(data);
+    }).then(function(){
+      notify(total > 1 ? ('사진 ' + total + '장을 공유했습니다') : '사진을 공유했습니다');
+      if(opts.onDone) opts.onDone(null);
+    }).catch(function(err){
+      if(!err || err.name !== 'AbortError') notify('공유를 열지 못했어요');
+      if(opts.onDone) opts.onDone(err || new Error('share'));
+    });
+  }
+  /* 인앱 브라우저·공유 시트를 못 쓰는 모바일에서 여는 저장 안내창 */
+  function openPhotoSaveGuide(items, sheetTitle, shareTitle, chromeUrl){
+    var multi = items.length > 1;
+    openPhotoSaveSheet({
+      title: sheetTitle,
+      lead: IS_INAPP
+        ? (multi ? '카톡·인스타 같은 앱 안에서는 <b>여러 장 한 번에 저장</b>이 막혀 있어요.'
+                 : '지금 보고 있는 앱 안에서는 사진이 바로 저장되지 않아요.')
+        : (multi ? '여러 장을 한 번에 저장하려면 <b>[공유 시트로 저장]</b>을 눌러 주세요.'
+                 : '아래 사진을 길게 눌러 저장해 주세요.'),
+      imgs: items,
+      shareJob: {items: items, title: shareTitle || ''},
+      chromeUrl: chromeUrl || '',
+      tip: IS_INAPP
+        ? ((multi && chromeUrl ? '오른쪽 위 <b>⋮ → 다른 브라우저로 열기</b>를 누르면 한 번에 저장돼요. ' : '')
+           + '아래 사진을 ' + (multi ? '하나씩 ' : '') + '<b>길게 눌러 [이미지 저장]</b>을 눌러 주세요.'
+           + (chromeUrl ? ' <b>크롬으로 열기</b>를 누른 뒤 저장 버튼을 한 번 더 누르셔도 돼요.' : ''))
+        : (multi ? '공유 시트에서 <b>갤러리 저장</b> 또는 <b>카카오톡</b>을 고르면 한 번에 넘어가요. 공유 시트가 안 열리면 아래 사진을 하나씩 길게 눌러 저장해 주세요.'
+                 : '아래 사진을 <b>길게 눌러 [이미지 저장]</b>을 눌러 주세요.')
+    });
   }
   function savePhoto(url, p, idx){
     if(!url) return;
     var src = photoSrc(url);
+    var i = idx || 0;
+    var items = [{ url: url, name: fileName(p, i) }];
+    var shareTitle = p ? p.n : '';
+    if(IS_INAPP){
+      openPhotoSaveGuide(items, '사진 저장', shareTitle, (IS_ANDROID && p) ? chromeIntentUrl(productUrl(p)) : '');
+      return;
+    }
     showToast('사진을 준비하고 있습니다…');
     fetch(src).then(function(r){ if(!r.ok) throw new Error(r.status); return r.blob(); }).then(function(blob){
-      downloadPhotoBlob(blob, fileName(p, idx || 0));
-      showToast('사진을 저장했습니다 · 카톡으로 보내주세요');
+      downloadPhotoBlob(blob, items[0].name);
+      if(IS_MOBILE){
+        /* 2026-12-21: 저장이 안 보일 때를 대비해 토스트에서 바로 안내창을 열 수 있게 한다 */
+        showToast('사진을 저장했습니다', '안 보이면 누르세요', function(){
+          openPhotoSaveGuide(items, '사진 저장', shareTitle, '');
+        });
+      } else {
+        showToast('사진을 저장했습니다 · 카톡으로 보내주세요');
+      }
     }).catch(function(){
-      // 저장이 막힌 환경: 이미지를 새 창에 열어 길게 눌러 저장하도록 안내
-      var w = window.open(src, '_blank');
-      if(!w) showToast('이미지를 길게 눌러 저장해 주세요');
-      else showToast('이미지를 길게 눌러 저장한 뒤 카톡으로 보내주세요');
+      // 저장이 막힌 환경: 안내창에 이미지를 띄워 길게 눌러 저장하도록 안내
+      if(IS_MOBILE){
+        openPhotoSaveGuide(items, '사진 저장', shareTitle, '');
+      } else {
+        var w = window.open(src, '_blank');
+        if(!w) showToast('이미지를 길게 눌러 저장해 주세요');
+        else showToast('이미지를 길게 눌러 저장한 뒤 카톡으로 보내주세요');
+      }
     });
   }
   /* 2026-12-19 개선 #3: 하단 고정 바 [사진 전체 저장] — 이 상품의 사진을 1번부터 끝까지 순서대로 내려받는다.
-     연속 다운로드는 브라우저가 한꺼번에 막을 수 있어, 한 장 저장이 끝난 뒤 조금 쉬었다가 다음 장으로 넘어간다. */
+     2026-12-21: 환경별로 나눈다.
+       - 인앱 브라우저(카톡·인스타 등): blob 다운로드가 막히므로 안내창(이미지 뷰어 + 크롬으로 열기)
+       - 모바일 브라우저(크롬·삼성 인터넷): 공유 시트로 사진 파일을 한 번에 넘김(갤러리 저장 또는 카톡 전송)
+       - PC: 기존처럼 한 장씩 순서대로 내려받는다 */
   var saveAllBusy = false;
   function saveAllPhotos(p){
     var list = (p && p.m) || [];
     if(!list.length || saveAllBusy) return;
+    var items = list.map(function(u, i){ return { url: u, name: fileName(p, i) }; });
+    if(IS_INAPP){
+      openPhotoSaveGuide(items, '사진 전체 저장', p.n || '', (IS_ANDROID && p) ? chromeIntentUrl(productUrl(p)) : '');
+      return;
+    }
+    if(IS_MOBILE){
+      if(!canShareFiles()){ openPhotoSaveGuide(items, '사진 전체 저장', p.n || '', ''); return; }
+      saveAllBusy = true;
+      sharePhotoFiles(items, p.n || '', { onDone: function(err){
+        saveAllBusy = false;
+        if(!err || err.name === 'AbortError') return;
+        /* 공유 시트를 바로 못 연 경우(준비가 오래 걸려 제스처가 풀린 경우 등) 안내창에서 한 번 더 누르게 한다 */
+        openPhotoSaveSheet({
+          title: '사진 전체 저장',
+          lead: '공유 시트를 바로 열지 못했어요. <b>[공유 시트로 저장]</b>을 다시 눌러 주세요.',
+          imgs: items,
+          shareJob: { items: items, title: p.n || '' },
+          chromeUrl: '',
+          tip: '공유 시트에서 <b>갤러리 저장</b> 또는 <b>카카오톡</b>을 고르면 한 번에 넘어가요. 안 되면 아래 사진을 하나씩 길게 눌러 저장해 주세요.'
+        });
+      }});
+      return;
+    }
     saveAllBusy = true;
     var n = list.length, i = 0, done = 0, fail = 0;
     showToast('사진 1 / ' + n + ' 저장 중…');
@@ -8120,12 +8369,39 @@ body.shared-view #wishSavePhotos{display:none !important}
     step();
   }
   /* 2026-12-21 개선 ③: 찜 목록에서 고른 상품들의 대표 사진을 한 번에 저장한다.
-     연속 다운로드가 브라우저에 막히지 않게 한 장 저장이 끝난 뒤 조금 쉬었다가 다음 장으로 넘어간다. */
+     2026-12-21: 모바일은 공유 시트/안내창, PC는 순차 다운로드로 나눈다. */
   var wishSavePhotoBusy = false;
   function saveSelectedWishPhotos(list){
     if(wishSavePhotoBusy || !list || !list.length) return;
+    var items = [];
+    list.forEach(function(p, idx){
+      var u = covOf(p);
+      if(u) items.push({ url: u, name: fileName(p, idx) });
+    });
+    if(!items.length){ showToast('사진을 저장하지 못했어요 · 잠시 후 다시 눌러 주세요'); return; }
+    if(IS_INAPP){
+      openPhotoSaveGuide(items, '선택 사진 저장', '', '');
+      return;
+    }
+    if(IS_MOBILE){
+      if(!canShareFiles()){ openPhotoSaveGuide(items, '선택 사진 저장', '', ''); return; }
+      wishSavePhotoBusy = true;
+      sharePhotoFiles(items, '', { onDone: function(err){
+        wishSavePhotoBusy = false;
+        if(!err || err.name === 'AbortError') return;
+        openPhotoSaveSheet({
+          title: '선택 사진 저장',
+          lead: '공유 시트를 바로 열지 못했어요. <b>[공유 시트로 저장]</b>을 다시 눌러 주세요.',
+          imgs: items,
+          shareJob: { items: items, title: '' },
+          chromeUrl: '',
+          tip: '공유 시트에서 <b>갤러리 저장</b> 또는 <b>카카오톡</b>을 고르면 한 번에 넘어가요. 안 되면 아래 사진을 하나씩 길게 눌러 저장해 주세요.'
+        });
+      }});
+      return;
+    }
     wishSavePhotoBusy = true;
-    var n = list.length, i = 0, done = 0, fail = 0;
+    var n = items.length, i = 0, done = 0, fail = 0;
     function finish(){
       wishSavePhotoBusy = false;
       if(!fail) showToast('선택한 사진 ' + n + '장을 저장했습니다 · 카톡으로 보내주세요');
@@ -8139,12 +8415,10 @@ body.shared-view #wishSavePhotos{display:none !important}
     }
     function step(){
       if(i >= n){ finish(); return; }
-      var idx = i++;
-      var p = list[idx];
-      var url = covOf(p);
-      if(!url){ fail++; next(); return; }
-      fetch(photoSrc(url)).then(function(r){ if(!r.ok) throw new Error(r.status); return r.blob(); }).then(function(blob){
-        downloadPhotoBlob(blob, fileName(p, idx));
+      var it = items[i];
+      i++;
+      fetch(photoSrc(it.url)).then(function(r){ if(!r.ok) throw new Error(r.status); return r.blob(); }).then(function(blob){
+        downloadPhotoBlob(blob, it.name);
         done++;
       }).catch(function(){ fail++; }).then(next);
     }
