@@ -8901,6 +8901,8 @@ body.shared-view #wishSavePhotos{display:none !important}
      인스타 계정별: 지은님이 계정마다 프로필 링크에 ?from=계정이름 을 다르게 붙이면 src_ig_<계정> 으로 따로 쌓인다.
      (예: ?from=ohharinroom · ?from=ig_ohharinroom · ?utm_source=ohharinroom → 모두 src_ig_ohharinroom) */
   var STAT_SRC_ORDER = ['src_insta', 'src_kakao', 'src_naver', 'src_google', 'src_linktree', 'src_linkfly', 'src_direct', 'src_etc'];
+  /* 인스타 4계정 유입 경로: 방문자가 0명이어도 목록에 항상 0 / 0 으로 보인다(이 순서대로). */
+  var STAT_IG_PINNED = ['src_ig_6vivid', 'src_ig_cocolala01', 'src_ig_jina141692', 'src_ig_v0914'];
   var STAT_SRC_LABELS = { src_insta:'인스타그램', src_kakao:'카카오톡', src_naver:'네이버', src_google:'구글',
                           src_linktree:'링크트리', src_linkfly:'링크플라이', src_direct:'직접·링크', src_etc:'기타',
                           'src_ig_6vivid':'인스타 (6.vivid)', 'src_ig_cocolala01':'인스타 (coco.lala01)',
@@ -9229,17 +9231,21 @@ body.shared-view #wishSavePhotos{display:none !important}
   }
   function statSrcRows(day, all){
     var rows = [], seen = {}, i, k;
-    function add(key){
+    function add(key, keepZero){
       if(!key || seen[key]) return;
       seen[key] = 1;
       var d = Number(day[key]) || 0, a = Number(all[key]) || 0;
-      if(!d && !a) return;
+      if(!d && !a && !keepZero) return;
       var ord = STAT_SRC_ORDER.indexOf(key);
-      rows.push({ label: statSrcLabel(key), d: d, a: a, ord: ord < 0 ? 99 : ord });
+      var pi = STAT_IG_PINNED.indexOf(key);
+      if(pi >= 0) ord = 90 + pi;
+      else if(ord < 0) ord = 99;
+      rows.push({ label: statSrcLabel(key), d: d, a: a, ord: ord });
     }
     for(i=0;i<STAT_SRC_ORDER.length;i++) add(STAT_SRC_ORDER[i]);
     for(k in day){ if(k.indexOf('src_') === 0) add(k); }
     for(k in all){ if(k.indexOf('src_') === 0) add(k); }
+    for(i=0;i<STAT_IG_PINNED.length;i++) add(STAT_IG_PINNED[i], true);
     rows.sort(function(x, y){ return (y.d - x.d) || (y.a - x.a) || (x.ord - y.ord) || (x.label < y.label ? -1 : (x.label > y.label ? 1 : 0)); });
     return rows;
   }
