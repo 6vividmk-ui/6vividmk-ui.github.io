@@ -9233,6 +9233,7 @@ body.shared-view #wishSavePhotos{display:none !important}
     var rows = [], seen = {}, i, k;
     function add(key, keepZero){
       if(!key || seen[key]) return;
+      if(key.indexOf('src_ig_') === 0 && STAT_IG_PINNED.indexOf(key) < 0) return;
       seen[key] = 1;
       var d = Number(day[key]) || 0, a = Number(all[key]) || 0;
       if(!d && !a && !keepZero) return;
