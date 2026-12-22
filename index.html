@@ -2215,7 +2215,10 @@ body.shared-view #wishSavePhotos{display:none !important}
   /* 정규화된 상품 문자열(hay)과 브랜드 칸(hb)은 인덱스를 처음 읽을 때 한 번만 만든다. */
   function sPrepRow(e){
     if(e._hn == null){
-      e._hn = sNorm((e.n || '') + ' ' + (e.b || '') + ' ' + (e.c || '') + ' ' + (e.d || '') + ' ' + (e.kk || ''));
+      /* 2026-12-22 개선 ②: 상품번호(d)는 이름·브랜드·카테고리(_hn)와 따로 둔다.
+         «샤넬 25»·«샤넬 30» 같은 1~2자리 숫자 토큰이 상품번호의 숫자에 걸려 다른 가방이 섞이던 것을 막는다. */
+      e._hn = sNorm((e.n || '') + ' ' + (e.b || '') + ' ' + (e.c || '') + ' ' + (e.kk || ''));
+      e._hd = sNorm(e.d || '');
       e._hb = sNorm(e.b || '');
     }
     return e;
@@ -2231,7 +2234,23 @@ body.shared-view #wishSavePhotos{display:none !important}
   function sTokenOK(e, tok){
     var alts = ALIAS[tok];
     if(!alts){
+      /* 2026-12-22 개선 ②: 숫자 토큰은 상품번호와 분리해 찾는다.
+         · 1~2자리 숫자(«25»·«30» 등 모델 사이즈)는 이름·브랜드·카테고리에서만 찾는다(상품번호 제외).
+         · 상품번호는 «No.504925» 처럼 no 가 붙거나 4자리 이상 숫자일 때만 맞춘다.
+         · «2.55» 처럼 점이 있던 모델명은 sNorm 이 «255»(3자리)로 만들므로 이름에서만 찾는다. */
+      if(/^\d{1,2}$/.test(tok)){
+        /* 1~2자리 숫자는 한 글자 숫자 경계에서만 — «25» 가 «2.55»(정규화 «255») 안에 걸리지 않게 */
+        var h = e._hn, p = h.indexOf(tok);
+        while(p >= 0){
+          var cb = p > 0 ? h.charAt(p - 1) : '', ca = h.charAt(p + tok.length);
+          if(!(cb >= '0' && cb <= '9') && !(ca >= '0' && ca <= '9')) return true;
+          p = h.indexOf(tok, p + 1);
+        }
+        return false;
+      }
+      if(/^no\d+$/.test(tok) && (e._hd || '').indexOf(tok.slice(2)) >= 0) return true;
       if(e._hn.indexOf(tok) >= 0) return true;
+      if(/^\d{4,}$/.test(tok) && (e._hd || '').indexOf(tok) >= 0) return true;
       /* 초성으로 친 말('ㅅㄴ'·'샤넬ㄱㅂ')은 초성 문자열에서도 찾는다 */
       if(HAS_JAMO.test(tok)){
         var jt = sJamoWord(tok);
@@ -4426,8 +4445,10 @@ body.shared-view #wishSavePhotos{display:none !important}
           sel.count.toLocaleString('en-US') + '건</b> 전체 보기 →</button>';
         allBox.classList.remove('hide');
       } else {
-        allBox.innerHTML = '';
-        allBox.classList.add('hide');
+        /* 2026-12-22 개선 ③: «전체 154» 를 골랐을 때도 오늘 배치 전체 보기 버튼을 같은 자리에 둔다 */
+        allBox.innerHTML = '<button type="button" data-tball="1">오늘 신상 <b>' +
+          todayAll.length.toLocaleString('en-US') + '건</b> 전체 보기 →</button>';
+        allBox.classList.remove('hide');
       }
     }
   }
@@ -4461,8 +4482,8 @@ body.shared-view #wishSavePhotos{display:none !important}
      '이번 주 신상'(loadNextSeason) 틀을 그대로 쓰고 브랜드·날짜만 걸러 낸다. */
   function openTodayBrand(b){
     if(!META) return;
-    b = b || todayBrand;
-    if(!b) return;
+    /* 2026-12-22 개선 ③: b 가 비어 있으면(«전체 154» 선택) 오늘 배치 전체를 연다. 브랜드가 있으면 그 브랜드만. */
+    b = b || todayBrand || '';
     var dk = dayKey((META && META.latest) || 0);
     state.winter = false;
     state.holiday = false;
@@ -5131,7 +5152,7 @@ body.shared-view #wishSavePhotos{display:none !important}
          ① 브랜드 필터가 켜져 있으면 그 브랜드 건수로 표시한다 */
       var wlbl = el('weekLbl');
       if(wlbl) wlbl.textContent = (state.week && state.weekToday) ? '오늘 신상' : '이번 주 신상';
-      function weekChipN(){ return (state.week && state.weekBrand) ? weekBrandCount(state.weekBrand, state.weekDay) : weekCount; }
+      function weekChipN(){ if(state.week && state.weekToday) return state.weekBrand ? weekBrandCount(state.weekBrand, state.weekDay) : ((todayAll && todayAll.length) || weekCount); return weekCount; }   /* 2026-12-22 개선 ③: 오늘 신상 전체 보기 */
       var wnum = el('weekN');
       var wn0 = weekChipN();
       if(wnum) wnum.textContent = wn0 ? wn0.toLocaleString('en-US') : '';
@@ -5196,7 +5217,7 @@ body.shared-view #wishSavePhotos{display:none !important}
     }
     /* 2026-12-21 개선 ②: TODAY 오늘 신상 전체 보기는 그 브랜드 건수로 (전체 177건 → CHANEL 84건) */
     var cnt = info ? info.n : 0;
-    if(info && state.week && state.weekToday && state.weekBrand) cnt = weekBrandCount(state.weekBrand, dk);
+    if(info && state.week && state.weekToday) cnt = state.weekBrand ? weekBrandCount(state.weekBrand, dk) : ((todayAll && todayAll.length) || info.n);   /* 2026-12-22 개선 ③ */
     return '<div class="daysep" data-day="'+dk+'"><span class="dd">'+m+'.'+d+'</span><span class="dw">'+wd+'요일</span>'+
       (info ? '<span class="dn">'+cnt.toLocaleString('en-US')+'건'+tm+'</span>' : '')+'</div>';
   }
@@ -5226,6 +5247,12 @@ body.shared-view #wishSavePhotos{display:none !important}
       /* 2026-12-21 개선 ①: 시즌 칩(이번 주 신상)을 눌러도 고른 브랜드를 유지 */
       el('catName').textContent = (state.weekToday ? '● ' + state.weekBrand + ' 신상' : '● ' + state.weekBrand + ' 이번 주 신상') + (state.weekDay ? ' · ' + weekDayLabel(state.weekDay) : '');
       setCatCount(weekBrandCount(state.weekBrand, state.weekDay));
+      return;
+    }
+    /* 2026-12-22 개선 ③: «오늘 신상 N건 전체 보기» — 브랜드 없이 오늘 배치 전체를 열 때 */
+    if(state.week && state.weekToday){
+      el('catName').textContent = '● 오늘 신상' + (state.weekDay ? ' · ' + weekDayLabel(state.weekDay) : '');
+      setCatCount((todayAll && todayAll.length) || weekDayCount() || 0);
       return;
     }
     el('catName').textContent = state.weekDay ? ('● 이번 주 신상 · ' + weekDayLabel(state.weekDay)) : '● 이번 주 신상';
@@ -5428,6 +5455,18 @@ body.shared-view #wishSavePhotos{display:none !important}
             for(var oi=0;oi<list.length;oi++){ var ot = Number((list[oi]||{}).t || 0); if(ot && (!oldestT || ot < oldestT)) oldestT = ot; }
             if(oldestT && dayKey(oldestT) < state.weekDay) state.done = true;
           }
+        }
+        /* 2026-12-22 개선 ③: 배치 끝에 닿아 더 읽을 조각이 없어도 60장씩 남겨 둔 카드(pendingCards)는
+           스크롤할 때 이어 그려야 «오늘 신상 154건 전체 보기» 가 60장에서 끊기지 않는다. */
+        if(state.done){
+          state.busy = false;
+          if(pendingCards.length){
+            if(sentinel.getBoundingClientRect().top < window.innerHeight + 700) loadNext();
+          } else {
+            sentinel.style.display = 'none';
+            if(!state.items.length) feedFail();
+          }
+          return;
         }
         if(state.items.length >= 60 || state.page >= total){
           state.busy = false;
@@ -5920,7 +5959,8 @@ body.shared-view #wishSavePhotos{display:none !important}
     if(state.week && state.mode === 'feed'){
       /* 2026-12-21 개선 ②: TODAY '오늘 신상 전체 보기'는 그 브랜드 오늘 신상 제목으로 */
       if(state.weekToday){
-        resultText.innerHTML = '<b>● ' + esc(state.weekBrand || '') + ' 오늘 신상</b>' + (state.weekDay ? ' · ' + weekDayLabel(state.weekDay) : '');
+        /* 2026-12-22 개선 ③: 브랜드 없는 «오늘 신상 전체 보기» 는 «● 오늘 신상 · 12.21» 로 */
+        resultText.innerHTML = '<b>● ' + (state.weekBrand ? esc(state.weekBrand) + ' ' : '') + '오늘 신상</b>' + (state.weekDay ? ' · ' + weekDayLabel(state.weekDay) : '');
       } else {
         resultText.innerHTML = '<b>● ' + (state.weekBrand ? esc(state.weekBrand) + ' ' : '') + '이번 주 신상</b> · 최근 7일' + (state.weekDay ? ' · ' + weekDayLabel(state.weekDay) : '');
       }
@@ -6168,16 +6208,19 @@ body.shared-view #wishSavePhotos{display:none !important}
     });
   }
   function loadNext(){
-    if(!META || state.busy || state.done) return;
+    if(!META || state.busy) return;
     if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared' || state.mode === 'chk') return;
     /* 2026-12-18 성능: 대기열에 남은 카드가 있으면 다음 청크를 받기 전에 60장 먼저 이어 그린다.
        (스크롤 앵커링으로 sentinel 이 화면에 고정되지 않게 CSS overflow-anchor:none 을 두어서
-        한 묶음 그리면 sentinel 이 내려가 멈춘다 — 화면이 아직 짧아 sentinel 이 가까울 때만 계속 채운다.) */
+        한 묶음 그리면 sentinel 이 내려가 멈춘다 — 화면이 아직 짧아 sentinel 이 가까울 때만 계속 채운다.)
+       2026-12-22 개선 ③: «오늘 신상 전체 보기»(154건)처럼 다 읽은 목록(state.done)도 남은 카드를 스크롤할 때 이어 그린다. */
     if(pendingCards.length){
       flushPendingCards(CARD_BATCH);
-      if(!state.busy && !state.done && sentinel.getBoundingClientRect().top < window.innerHeight + 700) loadNext();
+      if(!pendingCards.length && state.done){ sentinel.style.display = 'none'; return; }
+      if(!state.busy && sentinel.getBoundingClientRect().top < window.innerHeight + 700) loadNext();
       return;
     }
+    if(state.done) return;
     if(seasonOn() && state.mode === 'feed'){ loadNextSeason(); return; }
     if(state.mode === 'acc'){ loadNextAcc(); return; }
     var total = chunkCount();
