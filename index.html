@@ -1820,7 +1820,7 @@ body.shared-view #wishSavePhotos{display:none !important}
   <div class="qr-card">
     <button type="button" class="qr-close" id="qrClose" aria-label="닫기">✕</button>
     <div class="qr-t">KakaoTalk 1:1 문의</div>
-    <img class="qr-img" id="qrImg" src="assets/kakao-qr.png" alt="비비드 카카오톡 문의 QR 코드" width="250" height="250" decoding="async">
+    <img class="qr-img" id="qrImg" loading="lazy" src="assets/kakao-qr.png" alt="비비드 카카오톡 문의 QR 코드" width="250" height="250" decoding="async">
     <p class="qr-d">스마트폰 카메라로 QR 코드를 스캔하면<br>카카오톡으로 바로 연결됩니다.</p>
     <p class="qr-s">카카오톡 → 친구 탭 → 오른쪽 위 QR 스캔에서도 열 수 있어요.</p>
   </div>
@@ -2639,6 +2639,119 @@ body.shared-view #wishSavePhotos{display:none !important}
     return fetchRetry(url);
   }
 
+  /* ===== 2026-12-22 성능 ①~②: 카드 목록은 가벼운 파일(data/l), 상세 사진 배열(m)은 필요할 때만(data/m) =====
+     · data/l/n·c 조각에는 카드에 그리는 칸과 겉표지(cv)·사진 수만 있다.
+     · 상품을 실제로 열거나 카드 사진을 넘길 때만 data/m/{slug}-{c청크}-{버킷}.json 한 조각(원본 상품 전체)을 받는다.
+     · meta.light.tag 가 meta.updated 와 같을 때만 쓴다 — 관리자 수정·신상 추가로 meta.updated 가 바뀌면
+       자동으로 기존 원본 조각(data/n·data/c)으로 돌아가 화면이 어긋나지 않는다.
+     · 관리자(?admin=1)는 원본 조각만 쓴다. */
+  function lightOn(){
+    return !ADMIN && !!(META && META.light && META.light.tag && META.light.tag === META.updated);
+  }
+  function listPath(path){
+    if(!lightOn()) return path;
+    var m = /^data\/(n|c)\/([^?#]+)\.json/.exec(path);
+    return m ? ('data/l/' + m[1] + '/' + m[2] + '.json') : path;
+  }
+  function listFetch(path){ return fetchJSON(listPath(path)); }
+  function photoN(p){ return (p && Array.isArray(p.m)) ? p.m.length : ((p && p._n) || 0); }
+  function vsCount(p){
+    if(p && Array.isArray(p.m)) return vsCardList(p).length;
+    return (p && p._v != null) ? p._v : ((p && p._n) || 0);
+  }
+  var FULL_CACHE = {}, FULL_P = {}, FULLCHUNK_P = {}, MB_P = {}, LC_P = {}, OPEN_P = {};
+  function lightCChunk(slug, chunk){
+    var key = slug + '-' + chunk;
+    if(!LC_P[key]){
+      LC_P[key] = fetchJSON('data/l/c/' + key + '.json').then(function(ll){ return (ll && ll.length) ? ll : null; })
+        .catch(function(){ return null; });
+    }
+    return LC_P[key];
+  }
+  function mBucket(slug, chunk, bucket){
+    var key = slug + '-' + chunk + '-' + bucket;
+    if(!MB_P[key]){
+      MB_P[key] = fetchJSON('data/m/' + key + '.json').then(function(o){ return (o && typeof o === 'object') ? o : null; })
+        .catch(function(){ return null; });
+    }
+    return MB_P[key];
+  }
+  function fullCChunk(slug, chunk){
+    var key = slug + '-' + chunk;
+    if(!FULLCHUNK_P[key]){
+      FULLCHUNK_P[key] = fetchJSON('data/c/' + key + '.json').then(function(list){
+        var m = {};
+        (list || []).forEach(function(q){ if(q && q.i != null) m[String(q.i)] = q; });
+        return m;
+      }).catch(function(){ return null; });
+    }
+    return FULLCHUNK_P[key];
+  }
+  /* 가벼운 목록 상품(또는 검색 결과 행)에 원본 상품의 모든 칸·사진 배열(m)을 채운다 */
+  function absorbFull(p, full){
+    if(!p || !full) return p;
+    for(var k in full){
+      if(k === 'm'){ p.m = full.m || []; }
+      else if(p[k] === undefined){ p[k] = full[k]; }
+    }
+    if(!Array.isArray(p.m)) p.m = full.m || [];
+    p._full = 1;
+    FULL_CACHE[String(p.i)] = p;
+    try{ VS_CARDS[String(p.i)] = p; }catch(e){}
+    return p;
+  }
+  /* 가벼운 상품 → 사진 배열·모든 칸이 채워진 원본 상품. 이미 사진이 있으면 그대로 돌려준다. */
+  function ensureFull(p){
+    if(!p || !p.i) return Promise.resolve(p || null);
+    var id = String(p.i);
+    if(FULL_CACHE[id]) return Promise.resolve(FULL_CACHE[id]);
+    if(Array.isArray(p.m) && p.m.length){ FULL_CACHE[id] = p; return Promise.resolve(p); }
+    if(FULL_P[id]) return FULL_P[id];
+    var slug = p.x || '', chunk = (p._c != null ? parseInt(p._c, 10) : null);
+    chunk = (chunk != null && isFinite(chunk)) ? chunk : null;
+    function have(obj){ return obj ? absorbFull(p, obj) : null; }
+    function fromBucket(){
+      if(!lightOn()) return Promise.resolve(null);   /* 버전이 어긋나면(관리자 수정 직후 등) 항상 최신 원본 조각에서 받는다 */
+      if(!slug || chunk == null || p._b == null) return Promise.resolve(null);
+      var bk = parseInt(p._b, 10);
+      if(!isFinite(bk)) return Promise.resolve(null);
+      return mBucket(slug, chunk, bk).then(function(o){ return (o && Object.prototype.hasOwnProperty.call(o, id)) ? have(o[id]) : null; });
+    }
+    function fromLightChunk(sl, ch){
+      if(!lightOn() || !sl || ch == null) return Promise.resolve(null);
+      return lightCChunk(sl, ch).then(function(ll){
+        if(!ll) return null;
+        for(var i=0;i<ll.length;i++){
+          if(String(ll[i].i) === id){
+            if(ll[i]._b == null) return null;
+            return mBucket(sl, ch, parseInt(ll[i]._b, 10)).then(function(o){ return (o && Object.prototype.hasOwnProperty.call(o, id)) ? have(o[id]) : null; });
+          }
+        }
+        return null;
+      });
+    }
+    function fromFullChunk(sl, ch){
+      if(!sl || ch == null) return Promise.resolve(null);
+      return fullCChunk(sl, ch).then(function(map){
+        if(!map) return null;
+        var hit = map[id];
+        if(!hit){
+          var code = String(p.d == null ? '' : p.d).trim();
+          if(code){ for(var k in map){ if(String(map[k].d == null ? '' : map[k].d).trim() === code){ hit = map[k]; break; } } }
+        }
+        return hit ? have(hit) : null;
+      });
+    }
+    FULL_P[id] = fromBucket().then(function(r){ return r || fromFullChunk(slug, chunk); }).then(function(r){
+      if(r) return r;
+      return piLookup(id).then(function(loc){
+        if(!loc || !loc[0] || loc[1] == null) return null;
+        return fromLightChunk(loc[0], loc[1]).then(function(r2){ return r2 || fromFullChunk(loc[0], loc[1]); });
+      }).catch(function(){ return null; });
+    }).catch(function(){ return null; }).then(function(r){ if(!r) delete FULL_P[id]; return r; });
+    return FULL_P[id];
+  }
+
   /* ---------------- 찜 ---------------- */
   /* 브라우저 저장공간(localStorage)에 상한 없이 저장한다.
      지은님 2026-12-01: "찜 80개·최근 본 12개 같은 임의 상한 없애" — 개수 제한은 두지 않고,
@@ -2672,7 +2785,16 @@ body.shared-view #wishSavePhotos{display:none !important}
     var i = wishIdx(p.i);
     if(i >= 0){ wish.splice(i,1); showToast('찜에서 뺐습니다'); }
     else {
-      wish.unshift({i:p.i, n:p.n, b:p.b, c:p.c, x:p.x, d:p.d, s:p.s, z:p.z, k:p.k, t:p.t || 0, v:catVer(), m:(p.m||[]).slice(0,12)});
+      var wi = {i:p.i, n:p.n, b:p.b, c:p.c, x:p.x, d:p.d, s:p.s, z:p.z, k:p.k, t:p.t || 0, v:catVer(), m:(p.m||[]).slice(0,12)};
+      /* 2026-12-22 성능 ②: 가벼운 목록 상품은 사진 배열 대신 겉표지·사진 수·위치를 기억해 찜 화면에서도 그대로 보이게 한다 */
+      if(!Array.isArray(p.m) || !p.m.length){
+        delete wi.m;
+        wi.cv = covOf(p); wi._n = photoN(p); wi._v = vsCount(p);
+        if(p._c != null) wi._c = p._c;
+        if(p._b != null) wi._b = p._b;
+        if(p._full) wi._full = 1;
+      }
+      wish.unshift(wi);
       /* 2026-12-11 개선 #3: 담은 뒤 바로 찜 목록으로 갈 수 있게 토스트에 바로가기를 붙인다 */
       showToast('찜한 상품에 담았습니다', '찜 목록 보기 →', function(){ goWish(); });
     }
@@ -2708,7 +2830,8 @@ body.shared-view #wishSavePhotos{display:none !important}
   function toggleWishFor(p){
     if(!p || !p.i) return;
     if(isWished(p.i)){ toggleWish(wish[wishIdx(p.i)]); return; }
-    if(p.m && p.m.length){ toggleWish(p); return; }
+    /* 2026-12-22 성능 ②: 가벼운 목록 상품은 겉표지·사진 수·위치(_c/_b)를 그대로 찜에 담는다 */
+    if((p.m && p.m.length) || p._c != null || p.cv){ toggleWish(p); return; }
     toggleWish({i:p.i, n:p.n||'', b:p.b||'', c:p.c||'', d:p.d||'', x:p.x||'', s:p.s||'', z:p.z||'', k:[], m:[]});
     var chunk = p.k;
     if(!p.x || chunk === undefined || chunk === null || chunk === '') return;
@@ -2933,6 +3056,10 @@ body.shared-view #wishSavePhotos{display:none !important}
     .then(function(m){
     DATA_V = m.updated || String(Date.now());
     META = m;
+    if(m.season && m.season.week){
+      weekMetaCount = (m.season.week.count != null) ? m.season.week.count : null;
+      weekMetaCut = (m.season.week.cut != null) ? m.season.week.cut : null;
+    }
     loadNX();   /* 2026-12-11 개선 #1: 상세 이전/다음 순번 색인(3KB) — 목록과 함께 미리 받아 둔다 */
     m.categories.forEach(function(c){ CATS[c.slug] = c; });
     m.groups.forEach(function(g){ GRP[g.key] = g; });
@@ -2950,8 +3077,9 @@ body.shared-view #wishSavePhotos{display:none !important}
     if(linkEntry) setTimeout(loadRails, 2600); else loadRails();
     /* 2026-12-18 개선 #2: 첫 화면을 다 그린 뒤, 최근 본 상품·찜 목록의 옛 이름/없는 상품을 정리한다 */
     setTimeout(function(){ try{ catRefreshStored(); }catch(e){} }, 2200);
-    /* 2026-12-18 성능: 첫 화면이 안정된 뒤 검색 색인(약 2.8MB)을 뒤에서 조용히 미리 받아 둔다 */
-    setTimeout(function(){ loadSearchIndex().catch(function(){}); }, 1500);
+    /* 2026-12-22 성능 ①: 홈 1.5초 뒤 검색 색인(약 2.8MB)을 무조건 미리 받던 타이머를 없앴다 —
+       돋보기를 열거나 검색창에 포커스할 때(openSearch·input focus), 세부 품목(상의·하의·운동화)을 눌렀을 때
+       (loadSubIndex), 겨울·홀리데이 모아보기와 검색을 실제로 쓸 때만 받는다. 이미 받은 색인은 메모리에 재사용한다. */
   }).catch(function(){
     grid.innerHTML = '<div class="empty"><div class="big">연결이 잠시 끊겼어요</div>' +
       '<p>상품 목록을 불러오지 못했습니다.<br>잠시 후 다시 시도해 주세요.</p>' +
@@ -3872,11 +4000,24 @@ body.shared-view #wishSavePhotos{display:none !important}
   }
 
   function openFromSearch(slug, id, chunk, push, navList){
-    fetchJSON('data/c/' + slug + '-' + chunk + '.json').then(function(list){
-      lastChunkList = list;
-      regChunk('c', slug, chunk, list);
-      var pref = (slug && CATS[slug]) ? {kind:'c', key:slug} : null;
-      for(var i=0;i<list.length;i++){ if(list[i].i === id) return openProduct(list[i], push !== false, pref, navList); }
+    /* 2026-12-22 성능 ②: 무거운 원본(data/c) 대신 가벼운 목록(data/l/c)에서 찾고, 사진 배열은 data/m 조각 한 번만 받는다 */
+    var p0 = lightOn() ? lightCChunk(slug, chunk) : Promise.resolve(null);
+    p0.then(function(ll){
+      var hit = null;
+      if(ll){ for(var i=0;i<ll.length;i++){ if(String(ll[i].i) === id){ hit = ll[i]; break; } } }
+      if(hit){
+        lastChunkList = ll;
+        regChunk('c', slug, chunk, ll);
+        return ensureFull(hit).then(function(full){
+          if(full){ var pref0 = (slug && CATS[slug]) ? {kind:'c', key:slug} : null; openProduct(full, push !== false, pref0, navList); }
+        });
+      }
+      return fetchJSON('data/c/' + slug + '-' + chunk + '.json').then(function(list){
+        lastChunkList = list;
+        regChunk('c', slug, chunk, list);
+        var pref = (slug && CATS[slug]) ? {kind:'c', key:slug} : null;
+        for(var j=0;j<list.length;j++){ if(list[j].i === id) return openProduct(list[j], push !== false, pref, navList); }
+      });
     }).catch(function(){});
   }
 
@@ -4186,29 +4327,45 @@ body.shared-view #wishSavePhotos{display:none !important}
   }
   function openFromChunk(slug, k, id, code){
     if(!slug || k == null) return Promise.resolve(false);
-    return fetchJSON('data/c/' + slug + '-' + k + '.json').then(function(list){
-      lastChunkList = list;
-      regChunk('c', slug, k, list);
-      var pref = CATS[slug] ? {kind:'c', key:slug} : null;
-      for(var i=0;i<list.length;i++){
-        if(list[i].i === id){ if(isDeleted(list[i])) return false; openProduct(list[i], false, pref); return true; }
+    /* 2026-12-22 성능 ②: 가벼운 목록(data/l/c)으로 찾고, 사진 배열은 data/m 조각 한 번만 받는다 */
+    var p0 = lightOn() ? lightCChunk(slug, k) : Promise.resolve(null);
+    return p0.then(function(ll){
+      if(ll){
+        lastChunkList = ll;
+        regChunk('c', slug, k, ll);
+        var hit2 = null;
+        for(var a=0;a<ll.length;a++){ if(String(ll[a].i) === id){ hit2 = ll[a]; break; } }
+        if(!hit2 && code){ for(var b=0;b<ll.length;b++){ if(String(ll[b].d == null ? '' : ll[b].d).trim() === code){ hit2 = ll[b]; break; } } }
+        if(hit2) return ensureFull(hit2).then(function(full){
+          if(!full || isDeleted(full)) return false;
+          var pref0 = CATS[slug] ? {kind:'c', key:slug} : null;
+          openProduct(full, false, pref0); return true;
+        });
       }
-      if(code){
-        for(var j=0;j<list.length;j++){
-          if(String(list[j].d || '').trim() === code){ if(isDeleted(list[j])) return false; openProduct(list[j], false, pref); return true; }
+      return fetchJSON('data/c/' + slug + '-' + k + '.json').then(function(list){
+        lastChunkList = list;
+        regChunk('c', slug, k, list);
+        var pref = CATS[slug] ? {kind:'c', key:slug} : null;
+        for(var i=0;i<list.length;i++){
+          if(list[i].i === id){ if(isDeleted(list[i])) return false; openProduct(list[i], false, pref); return true; }
         }
-      }
-      return false;
+        if(code){
+          for(var j=0;j<list.length;j++){
+            if(String(list[j].d || '').trim() === code){ if(isDeleted(list[j])) return false; openProduct(list[j], false, pref); return true; }
+          }
+        }
+        return false;
+      }).catch(function(){ return false; });
     }).catch(function(){ return false; });
   }
-  /* 상세를 띄운 뒤 검색 색인·병합표를 뒤에서 받아 둔다(검색·병합 링크는 그때부터 바로 된다) */
+  /* 상세를 띄운 뒤 병합표만 뒤에서 받아 둔다.
+     2026-12-22 성능 ①: 검색 색인(약 2.8MB)은 여기서도 미리 받지 않는다 — 검색을 실제로 쓸 때 받는다. */
   var warmTimer = null;
   function warmIndexes(){
     if(warmTimer) return;
     warmTimer = setTimeout(function(){
       warmTimer = 0;
       loadMerged();
-      loadSearchIndex().catch(function(){});
     }, 1200);
   }
 
@@ -4309,7 +4466,7 @@ body.shared-view #wishSavePhotos{display:none !important}
   function firstChunk(){
     if(!firstChunkP){
       /* 실패하면 비워 둔어 [다시 시도]·새로고침에서 다시 받을 수 있게 한다 */
-      firstChunkP = fetchJSON('data/n/all-0.json').then(function(list){
+      firstChunkP = listFetch('data/n/all-0.json').then(function(list){
         regChunk('n', 'all', 0, list);
         return list;
       }).catch(function(e){ firstChunkP = null; throw e; });
@@ -4394,7 +4551,7 @@ body.shared-view #wishSavePhotos{display:none !important}
       function step(){
         if(stop || i >= total){ resolve(out); return; }
         var idx = i++;
-        (idx === 0 ? firstChunk() : fetchJSON('data/n/all-' + idx + '.json')).then(function(list){
+        (idx === 0 ? firstChunk() : listFetch('data/n/all-' + idx + '.json')).then(function(list){
           list = list || [];
           for(var k=0;k<list.length;k++){
             var q = list[k] || {};
@@ -4651,7 +4808,7 @@ body.shared-view #wishSavePhotos{display:none !important}
   function bestLatestList(){
     if(bestSeed && bestSeed.length) return Promise.resolve(bestSeed);
     if(typeof firstChunk === 'function') return firstChunk();
-    return fetchJSON('data/n/all-0.json');
+    return listFetch('data/n/all-0.json');
   }
   /* 상품번호(게시번호) → 상품 객체. 위치 색인(data/pi)으로 그 상품이 든 청크 하나만 받는다. */
   function bestByCode(code){
@@ -5029,6 +5186,8 @@ body.shared-view #wishSavePhotos{display:none !important}
   var holidaySet = null, holidayCount = 0, holidayP = null, holidayBrands = null;
   function holidayOpen(){ return Date.now() <= HOLIDAY_END; }
   function holidayMetaCount(){
+    /* 2026-12-22 성능 ①: meta.json 에 미리 계산해 둔 홀리데이(가방·신발) 건수 */
+    if(META && META.season && META.season.holiday && META.season.holiday.count != null) return META.season.holiday.count;
     var b = groupOf('가방'), s = groupOf('신발');
     return ((b && b.count) || 0) + ((s && s.count) || 0);
   }
@@ -5062,9 +5221,12 @@ body.shared-view #wishSavePhotos{display:none !important}
      비어 버리므로 그때는 마지막 업데이트(latest) 기준 7일로 센다. */
   var WEEK_SPAN = 7 * 86400;
   var weekSet = null, weekCount = 0, weekP = null, weekReady = false;
+  var weekMetaCount = null, weekMetaCut = null;   /* 2026-12-22 성능 ①: meta.season.week 에 미리 계산해 둔 건수·기준 시각 */
   /* 2026-12-15 개선 #3: 이번 주 신상을 등록일(t)로 나눈 날짜 묶음 — {20261214:{n:387, latest:계}} */
   var weekDays = null, weekLastDay = 0, weekBrands = null;
   function weekCutoff(){
+    /* 2026-12-22 성능 ①: meta.season.week.cut 이 있으면 그 기준을 쓴다 — 홈 칩에 보여 준 건수와 실제 목록이 어긋나지 않게 */
+    if(weekMetaCut != null) return weekMetaCut;
     var cut = Math.floor(Date.now() / 1000) - WEEK_SPAN;
     var latest = (META && META.latest) || 0;
     if(latest && latest < cut) cut = latest - WEEK_SPAN;
@@ -5073,7 +5235,7 @@ body.shared-view #wishSavePhotos{display:none !important}
   function weekChunk(i){
     /* 0번 조각은 홈 TODAY UPDATE 가 이미 받아 둔 것을 그대로 쓴다(같은 파일을 두 번 받지 않는다) */
     if(i === 0 && typeof firstChunk === 'function') return firstChunk();
-    return fetchJSON('data/n/all-' + i + '.json');
+    return listFetch('data/n/all-' + i + '.json');
   }
   function weekBuild(){
     if(weekReady) return Promise.resolve(weekSet || {});
@@ -5153,23 +5315,26 @@ body.shared-view #wishSavePhotos{display:none !important}
          ① 브랜드 필터가 켜져 있으면 그 브랜드 건수로 표시한다 */
       var wlbl = el('weekLbl');
       if(wlbl) wlbl.textContent = (state.week && state.weekToday) ? '오늘 신상' : '이번 주 신상';
-      function weekChipN(){ if(state.week && state.weekToday) return state.weekBrand ? weekBrandCount(state.weekBrand, state.weekDay) : ((todayAll && todayAll.length) || weekCount); return weekCount; }   /* 2026-12-22 개선 ③: 오늘 신상 전체 보기 */
+      function weekChipN(){ if(state.week && state.weekToday) return state.weekBrand ? weekBrandCount(state.weekBrand, state.weekDay) : ((todayAll && todayAll.length) || weekCount); if(!weekReady && weekMetaCount != null) return weekMetaCount; return weekCount; }   /* 2026-12-22 개선 ③: 오늘 신상 전체 보기 */
       var wnum = el('weekN');
       var wn0 = weekChipN();
       if(wnum) wnum.textContent = wn0 ? wn0.toLocaleString('en-US') : '';
-      /* 칩을 처음 그릴 때 건수를 한 번 세어 둔다(홈 TODAY UPDATE 가 받아 둔 조각을 그대로 쓴다) */
-      if(!weekReady) weekBuild().then(function(){
+      /* 2026-12-22 성능 ①: 홈에 들어오자마자 피드 조각(all-1~3)을 받아 건수를 세지 않는다 —
+         meta.json 에 미리 계산해 둔 건수를 바로 쓰고, 실제 목록은 '이번 주 신상'을 눌렀을 때만 만든다. */
+      if(!weekReady){
         var w2 = el('weekN');
         var wn1 = weekChipN();
         if(w2) w2.textContent = wn1 ? wn1.toLocaleString('en-US') : '';
-      });
+      }
     }
     var whint = el('weekHint');
     if(whint){ if(state.week) whint.classList.remove('hide'); else whint.classList.add('hide'); }
     /* 모바일 칸 나누기: 홀리데이 칩이 빠지면(12/26부터) 남은 두 칩이 한 줄씩 다 쓰게 한다 */
     bar.classList.toggle('two', !holidayOpen());
     var n = el('winterN');
-    var wnw = (state.winter && state.weekBrand) ? ((winterBrands && winterBrands[state.weekBrand]) || 0) : winterCount;
+    /* 2026-12-22 성능 ①: 겨울 모아보기 건수도 meta.json 미리 계산 값으로 바로 보여 준다 */
+    var wnBase = winterCount || ((META && META.season && META.season.winter && META.season.winter.count) || 0);
+    var wnw = (state.winter && state.weekBrand) ? ((winterBrands && winterBrands[state.weekBrand]) || 0) : wnBase;
     if(n) n.textContent = wnw ? wnw.toLocaleString('en-US') : '';
     var hint = el('winterHint');
     if(hint){ if(state.winter) hint.classList.remove('hide'); else hint.classList.add('hide'); }
@@ -5425,7 +5590,7 @@ body.shared-view #wishSavePhotos{display:none !important}
         return;
       }
       var idx = state.sort === 'old' ? (total - 1 - state.page) : state.page;
-      fetchJSON('data/n/all-' + idx + '.json').then(function(list){
+      listFetch('data/n/all-' + idx + '.json').then(function(list){
         if(state.mode !== reqMode || (state.gen || 0) !== reqGen || !seasonOn()){ state.busy = false; return; }
         state.page++;
         var add = keepLive(list).filter(seasonHit);
@@ -6204,7 +6369,7 @@ body.shared-view #wishSavePhotos{display:none !important}
       if(s.next < 0 || s.next >= s.chunks) return;
       var idx = s.next;
       s.next += s.dir;
-      jobs.push(fetchJSON('data/n/' + s.key + '-' + idx + '.json').then(function(list){
+      jobs.push(listFetch('data/n/' + s.key + '-' + idx + '.json').then(function(list){
         var arr = (list || []).slice();
         if(state.sort === 'old') arr.reverse();
         s.buf = arr; s.pos = 0; s.fails = 0;
@@ -6305,7 +6470,7 @@ body.shared-view #wishSavePhotos{display:none !important}
        개수를 줄이는 게 아니라 순서만 이어지게 하는 변경이라 총 개수·무한 스크롤은 그대로다. */
     var homeFirst = (state.page === 0 && reqMode === 'feed' && state.group === '전체' &&
                      !state.cat && !state.brand && state.sort !== 'old');
-    var req = (homeFirst && idx === 0) ? firstChunk() : fetchJSON(url);
+    var req = (homeFirst && idx === 0) ? firstChunk() : listFetch(url);
     if(homeFirst) req = Promise.all([req, loadRails()]).then(function(r){ return r[0]; });
     req.then(function(list){
       /* 그사이 검색·찜·공유 목록이나 다른 대분류로 넘어갔으면 늦게 온 목록을 화면에 붙이지 않는다 */
@@ -6375,8 +6540,8 @@ body.shared-view #wishSavePhotos{display:none !important}
     return 'loading="lazy"';
   }
   function cardHTML(p, i, rank){
-    if(p && p.i && p.m && p.m.length) VS_CARDS[String(p.i)] = p;
-    var n = (p.m || []).length;
+    if(p && p.i && ((p.m && p.m.length) || p._n || p._full)) VS_CARDS[String(p.i)] = p;
+    var n = photoN(p);
     /* 2026-12-02 개선 #6: 같은 이름의 상품을 카드에서 구분할 수 있게
        색상(있으면) · 사이즈(있으면) · No.{상품번호} 를 보여 준다. */
     var meta = '';
@@ -6907,7 +7072,7 @@ body.shared-view #wishSavePhotos{display:none !important}
   function chunkFor(kind, key, k){
     var ck = kind + ':' + key + ':' + k;
     if(CHUNK_CACHE[ck]) return Promise.resolve(CHUNK_CACHE[ck]);
-    return fetchJSON(navChunkUrl(kind, key, k)).then(function(list){
+    return listFetch(navChunkUrl(kind, key, k)).then(function(list){
       regChunk(kind, key, k, list);
       return list || [];
     });
@@ -7092,20 +7257,9 @@ body.shared-view #wishSavePhotos{display:none !important}
   }
   /* 목록형(검색·찜·공유·불러온 목록) 이전/다음에서 사진이 없는 항목을 만났을 때: 청크에서 찾아 연다 */
   function stepLazy(e){
-    var id = String(e.i);
-    var pos = anyPos(id);
-    if(pos){
-      chunkFor(pos.kind, pos.key, pos.k).then(function(list){
-        var it = list && list[pos.idx];
-        if(it && it.m && it.m.length) stepTo(it);
-      }).catch(function(){});
-      return;
-    }
-    piLookup(id).then(function(loc){
-      if(!loc) return null;
-      return chunkFor('c', loc[0], loc[1]).then(function(list){
-        for(var i=0;i<(list || []).length;i++){ if(String(list[i].i) === id && list[i].m && list[i].m.length){ stepTo(list[i]); return; } }
-      });
+    /* 2026-12-22 성능 ②: 가벼운 목록 상품은 ensureFull 로 사진·모든 칸을 채운 뒤 연다 (위치 색인·조각 경로 포함) */
+    ensureFull(e).then(function(full){
+      if(full && full.m && full.m.length) stepTo(full);
     }).catch(function(){});
   }
   function detailStep(dir){
@@ -7177,6 +7331,18 @@ body.shared-view #wishSavePhotos{display:none !important}
 
   function openProduct(p, push, preferScope, navList){
     if(isDeleted(p)){ showToast('삭제된 게시글입니다'); return; }
+    /* 2026-12-22 성능 ②: 가벼운 목록 상품이면 사진 배열·모든 칸을 먼저 채운 뒤 연다(data/m 조각 한 번) */
+    if(p && p.i && !p._full && !(Array.isArray(p.m) && p.m.length) && !ADMIN){
+      var pid0 = String(p.i);
+      if(OPEN_P[pid0]) return;
+      OPEN_P[pid0] = 1;
+      ensureFull(p).then(function(full){
+        delete OPEN_P[pid0];
+        if(full) openProduct(full, push, preferScope, navList);
+        else showToast('상품을 불러오지 못했어요 · 잠시 후 다시 시도해 주세요');
+      }, function(){ delete OPEN_P[pid0]; });
+      return;
+    }
     /* 지은님 전용 통계: 상품 상세를 열 때 그 상품 조회 1회 기록(세션당 상품마다 1번, 손님 화면 비노출) */
     if(!ADMIN) statProduct(p);
     /* 관리자 모드에서는 상세 화면을 열 때 바를 접어 헤더의 [수정]·[이동] 버튼을 가리지 않게 한다 */
@@ -7501,11 +7667,12 @@ body.shared-view #wishSavePhotos{display:none !important}
     return '<span class="cnav-dots">' + h + '</span>';
   }
   function vsCardNav(p){
-    if(vsCardList(p).length < 2) return '';
+    var vn = vsCount(p);   /* 2026-12-22 성능 ②: 가벼운 카드는 저장해 둔 사진 수(_v)로 점·화살표를 그린다 */
+    if(vn < 2) return '';
     return '<span class="cnav" data-i="0">' +
       '<span class="cnav-b cnav-prev" data-pg="-1" role="button" aria-label="이전 사진">\u2039</span>' +
       '<span class="cnav-b cnav-next" data-pg="1" role="button" aria-label="다음 사진">\u203a</span>' +
-      vsDotsHTML(vsCardList(p).length, 0) +
+      vsDotsHTML(vn, 0) +
       '</span>';
   }
   function vsPage(btn){
@@ -7514,6 +7681,16 @@ body.shared-view #wishSavePhotos{display:none !important}
     var pid = card.getAttribute('data-id');
     var p = VS_CARDS[String(pid)] || findLoaded(pid);
     if(!p) return;
+    /* 2026-12-22 성능 ②: 가벼운 카드에는 사진 주소 배열(m)이 없어 처음 넘길 때 한 번만 받아 와 채운다 */
+    if(!p._full && !(Array.isArray(p.m) && p.m.length)){
+      if(card.getAttribute('data-mload')) return;
+      card.setAttribute('data-mload', '1');
+      ensureFull(p).then(function(full){
+        card.removeAttribute('data-mload');
+        if(full && full.m && full.m.length) vsPage(btn);
+      }, function(){ card.removeAttribute('data-mload'); });
+      return;
+    }
     var list = vsCardList(p), box = card.querySelector('.cnav');
     if(!box || list.length < 2) return;
     var cur = parseInt(box.getAttribute('data-i') || '0', 10);
@@ -8035,7 +8212,7 @@ body.shared-view #wishSavePhotos{display:none !important}
         /* 2026-12-17 개선 #2: 지은님이 지운 상품은 연관상품에서 빼고 다음 정상 상품으로 채운다.
            청크(data/c)에는 삭제된 행이 남아 있어, 거르지 않으면 [더 보기]에 지운 상품이 섞인다. */
         if(isDeleted(o)) return;
-        if(!o.m || !o.m.length || !o.m[0]) return;
+        if(!covOf(o)) return;   /* 2026-12-22 성능 ②: 가벼운 목록 상품도 겉표지가 있으면 연관상품에 넣는다 */
         if(o.b !== p.b || o.c !== p.c) return;
         if(seen[o.i]) return;
         seen[o.i] = 1; relItems.push(o);
@@ -8077,7 +8254,7 @@ body.shared-view #wishSavePhotos{display:none !important}
       var k = relNext++;
       if(total > 1 && k === p.k){ relBusy = false; fill(need); return; }
       relBusy = true;
-      fetchJSON('data/c/' + p.x + '-' + k + '.json').then(function(list){
+      listFetch('data/c/' + p.x + '-' + k + '.json').then(function(list){
         relBusy = false;
         if(cur !== p) return;
         add(list); paint();
