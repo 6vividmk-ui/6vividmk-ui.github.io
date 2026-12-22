@@ -942,6 +942,12 @@ body.shared-view .cat-head{padding-top:20px}
   body.shared-view #catalog{padding-bottom:104px}
   body.shared-view .fab{display:none}
 }
+/* 2026-12-22 개선 ①: 공유받은 찜 목록 화면에서 하단 메뉴(#mBar, 높이 55px)가 보일 때는
+   '한꺼번에 카톡 문의' 바(.wishbar)가 하단 메뉴 밑에 깔려 눌리지 않던 것을 메뉴 위로 올린다. */
+@media(max-width:768px){
+  body.shared-view .wishbar{bottom:calc(55px + env(safe-area-inset-bottom))}
+  body.shared-view #catalog{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
+}
 @media(min-width:900px){ .wishbar{padding:18px 40px} .wishbar .wb-t{font-size:10.5px} .wishbar-btn{padding:13px 20px;font-size:11.5px} }
 
 /* ---------------- 상세 하단 연관 상품 ---------------- */
@@ -1410,6 +1416,7 @@ body.promo-open .mbar{display:none}
 
 /* ② 검색 결과 맨 아래·0건에 붙는 카톡 카드 — 일반 피드 목록에는 넣지 않는다 */
 .grid > .sfind-wrap{grid-column:1/-1;display:block}
+.sp-res .sfind{margin:16px 0 0}
 .sfind{display:flex;align-items:center;gap:13px;margin:22px 20px 28px;padding:15px 16px;
   background:#141417;border:1px solid rgba(201,169,110,.45);border-left:3px solid var(--gold);
   text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent;
@@ -3617,7 +3624,8 @@ body.shared-view #wishSavePhotos{display:none !important}
       var hits = res.hits;
       if(runId !== searchRunSeq) return;
       if(!hits.length){
-        spRes.innerHTML = '<div class="sp-hint">조건에 맞는 상품이 없습니다.<br>찾으시는 상품 사진을 카카오톡으로 보내주시면 찾아드립니다.</div>';
+        /* 2026-12-22 개선 ②: 0건일 때도 전체 검색 결과 페이지(0건)와 같은 '사진으로 상품 찾기' 카톡 카드를 그대로 띄운다 */
+        spRes.innerHTML = '<div class="sp-hint">조건에 맞는 상품이 없습니다.<br>찾으시는 상품 사진을 카카오톡으로 보내주시면 찾아드립니다.</div>' + sFindCardHTML();
         return;
       }
       spHits = hits; spRelax = res.level > 1 ? res : null;
@@ -3644,6 +3652,7 @@ body.shared-view #wishSavePhotos{display:none !important}
     /* 2026-12-19 개선 ②: 돋보기 결과에서 상품을 누르면 검색어를 최근 검색어에 남기고,
        보던 검색 목록을 주소(#/s/검색어)로 남겨 뒤로 오면 그 결과가 그대로 돌아오게 한다.
        (검색창 정리 전에 검색어와 주소를 먼저 잡아 둔다) */
+    var navList = spHits;   /* 2026-12-22 개선 ③: 이 돋보기 검색 결과 목록(예: 버킨 491건)을 상세 이전/다음 기준으로 넘긴다 */
     if(spQ){
       pushRecentQ(spQ);
       state.sGroup = null; state.sBrand = null; state.cat = null; state.brand = null;
@@ -3651,7 +3660,7 @@ body.shared-view #wishSavePhotos{display:none !important}
       setSearchHash(spQ);
     }
     closeSearch();
-    openFromSearch(row.dataset.slug, row.dataset.id, parseInt(row.dataset.k,10));
+    openFromSearch(row.dataset.slug, row.dataset.id, parseInt(row.dataset.k,10), undefined, navList);
   });
 
   /* 검색 결과: 60개씩 나눠 그린다(끝까지 스크롤·[더 보기]로 계속 불러옴). DOM 이 멈추지 않는다. */
@@ -3862,12 +3871,12 @@ body.shared-view #wishSavePhotos{display:none !important}
     selectGroup(g);
   }
 
-  function openFromSearch(slug, id, chunk, push){
+  function openFromSearch(slug, id, chunk, push, navList){
     fetchJSON('data/c/' + slug + '-' + chunk + '.json').then(function(list){
       lastChunkList = list;
       regChunk('c', slug, chunk, list);
       var pref = (slug && CATS[slug]) ? {kind:'c', key:slug} : null;
-      for(var i=0;i<list.length;i++){ if(list[i].i === id) return openProduct(list[i], push !== false, pref); }
+      for(var i=0;i<list.length;i++){ if(list[i].i === id) return openProduct(list[i], push !== false, pref, navList); }
     }).catch(function(){});
   }
 
@@ -6761,6 +6770,7 @@ body.shared-view #wishSavePhotos{display:none !important}
      이동한다. 목록으로 돌아올 때는 진입 전에 보던 맨 위 카드를 기준으로 위치를 되돌려,
      '최근 본 상품' 줄이 새로 생기는 등 위쪽 높이가 바뀌어도 같은 자리에 서게 한다. */
   var detailNav = null, savedScroll = null;
+  var detailListScope = null;   /* 2026-12-22 개선 ③: 돋보기 검색 결과에서 연 상세의 이전/다음 기준 목록 */
   var detailScope = null;   /* 이 상세를 보는 동안 이전/다음의 기준이 되는 범위(브랜드·카테고리/대분류) */
   var openPrefer = null;    /* 상세를 열 때 먼저 시도할 범위(카톡 링크 첫 진입 = 그 상품의 브랜드·카테고리) */
   function detailListFor(p){
@@ -6943,6 +6953,11 @@ body.shared-view #wishSavePhotos{display:none !important}
      위치를 아직 모르면(카톡 링크 첫 진입) 뒤에서 찾아 숫자만 다시 그린다. */
   function navFor(p, preferScope){
     var iid = String(p.i);
+    /* 2026-12-22 개선 ③: 돋보기(검색 오버레이)에서 상품을 열었을 때도 그 검색 결과 목록 안에서 이전/다음 */
+    if(detailListScope && detailListScope.length){
+      var dli = indexOfId(detailListScope, iid);
+      if(dli >= 0) return {type:'list', list:detailListScope, idx:dli};
+    }
     /* 1) 검색·찜·공유는 그 화면의 목록이 곧 기준이다(지금까지와 같다) */
     if(state.mode === 'search'){
       var si = indexOfId(searchHits, iid);
@@ -7160,7 +7175,7 @@ body.shared-view #wishSavePhotos{display:none !important}
     if(pushedId) pushedId = p.i;
   }
 
-  function openProduct(p, push, preferScope){
+  function openProduct(p, push, preferScope, navList){
     if(isDeleted(p)){ showToast('삭제된 게시글입니다'); return; }
     /* 지은님 전용 통계: 상품 상세를 열 때 그 상품 조회 1회 기록(세션당 상품마다 1번, 손님 화면 비노출) */
     if(!ADMIN) statProduct(p);
@@ -7168,6 +7183,8 @@ body.shared-view #wishSavePhotos{display:none !important}
     if(ADMIN && adminBar) adminFold(true);
     var wasOpen = !!(detail && !detail.hidden && cur);
     if(!wasOpen){ savedScroll = captureListScroll(); detailScope = null; }
+    if(navList !== undefined) detailListScope = (navList && navList.length) ? navList : null;
+    else if(!wasOpen) detailListScope = null;
     cur = p; galIdx = 0;
     openPrefer = preferScope || null;
     detailNav = navFor(p, openPrefer);
@@ -8144,7 +8161,7 @@ body.shared-view #wishSavePhotos{display:none !important}
     setTimeout(function(){ if(!detail.classList.contains('on')){ detail.hidden = true; detail.innerHTML=''; } }, 300);
     cur = null;
     detailNav = null;
-    detailScope = null; openPrefer = null;
+    detailScope = null; openPrefer = null; detailListScope = null;
     syncDocTitle();
     renderRecent();
     restoreListScroll();
