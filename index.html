@@ -4939,8 +4939,11 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
   var BAG_GROUP = '가방';
   var CLOTHES_GROUP = '의류';
   var SHOES_GROUP = '신발';
+  /* 2026-12-23 지은님 확정 세부 카테고리: 이번 1차 배포는 신발 운동화·구두/로퍼·부츠·샌들/슬리퍼만 연다.
+     가방 토트백·숄더백·크로스백·백팩 / 의류 아우터·원피스는 분류가 쌓인 뒤 다음 배포에 연다.
+     값은 검색 색인(data/s-*.json) 11번째 칸 r[10] 에 적힌다. */
   var CLOTHES_SUBS = ['상의', '하의'];
-  var SHOES_SUBS = ['운동화'];
+  var SHOES_SUBS = ['운동화', '구두/로퍼', '부츠', '샌들/슬리퍼'];
   function itemSubsOf(group){
     if(group === CLOTHES_GROUP) return CLOTHES_SUBS;
     if(group === SHOES_GROUP) return SHOES_SUBS;
@@ -6020,7 +6023,6 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
   function subcatHit(p){
     if(!state.sSub) return true;
     var sub = subcatOf(p);
-    if(state.sSub === '운동화') return sub === '운동화';
     return sub === state.sSub;
   }
   function viewBaseCount(){
@@ -10062,6 +10064,8 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
     window.addEventListener('orientationchange', function(){ setTimeout(syncToastTop, 250); });
     /* 2026-12-14 개선안 3: 관리자 «데이터 점검» — 관리자(?admin=1)에서만 버튼·패널을 만든다 */
     try{ adminChkBoot(); }catch(e){}
+    /* 2026-12-23: 관리자 «애매한 분류» 패널 — 애매한 상품만 모아 사진·상품명·원문을 보고 한 번 눌러 세부 분류를 정한다 */
+    try{ adminAmbBoot(); }catch(e){}
   }
   /* ---------------- 관리자 «데이터 점검» (2026-12-14 개선안 3 · 2026-12-21 확장) ----------------
      손님 화면에는 절대 나오지 않고, ?admin=1 관리자 모드에서만 버튼·패널을 만든다.
@@ -10582,6 +10586,269 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
     state.items = state.items.slice().sort(function(a, b){ return old ? (t(a) - t(b)) : (t(b) - t(a)); });
     grid.innerHTML = state.items.map(function(p, i){ return cardHTML(p, i); }).join('');
     updateLine();
+  }
+
+  /* ---------------- 관리자 «애매한 분류» (?admin=1) — 2026-12-23 세부 카테고리 개편 ----------------
+     지은님 지시: "애매한건 따로 모아서 그래 나한테 물어보고 관리자창에서 내가 따로 나눌수 있게 만들어줘
+     이건 업데이트할 때 매번 애매한건 내가 나눌 수있게 해줘".
+     · data/ambiguous.json = {items:[{i,d,g,x,k,why}]} — 업데이트 때마다 애매한 상품만 모아 둔 목록.
+     · 패널은 상품 사진·상품명·브랜드·원문(본문)을 한 줄씩 보여 주고, 그 대분류(가방·의류·신발)의
+       세부 카테고리 버튼을 한 번 누르면 data/s-{g}.json 의 11번째 칸 r[10] 에 값을 적어 저장한다
+       (edited.json 에도 sub 로 남긴다 · 한 커밋). 손님 화면 세부 분류 칩이 이 r[10] 을 읽는다. */
+  var AMB = {panel:null, body:null, stat:null, tabs:null, btn:null, qbtn:null, list:[], loaded:false, filter:'all', busy:{}};
+  var AMB_SUBS = {
+    bag: ['토트백', '숄더백', '크로스백', '백팩'],
+    clothes: ['아우터', '원피스', '상의', '하의'],
+    shoes: ['운동화', '구두/로퍼', '부츠', '샌들/슬리퍼']
+  };
+  var AMB_GROUP_LAB = { bag: '가방', clothes: '의류', shoes: '신발' };
+
+  function adminAmbBoot(){
+    if(!ADMIN || AMB.panel) return;
+    var st = document.createElement('style');
+    st.textContent = '#adminBar #admAmbBtn{background:#2c2c2c;color:#f0c419;font-weight:600}' +
+      '#adminBar .ab-ambquick{display:none}' +
+      '#adminBar.ab-min .ab-ambquick{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 12px;border:0;border-radius:17px;background:rgba(21,21,21,.92);color:#f0c419;font:600 10.5px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 3px 12px rgba(0,0,0,.32);touch-action:manipulation;white-space:nowrap}' +
+      '#admAmb{position:fixed;inset:0;z-index:100002;display:none;background:rgba(6,6,6,.72);padding:14px 10px;box-sizing:border-box;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}' +
+      '#admAmb.on{display:flex;align-items:flex-start;justify-content:center}' +
+      '#admAmb .ab-bx{width:100%;max-width:620px;max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);display:flex;flex-direction:column;background:#161616;color:#f2f2f2;border:1px solid #2c2c2c;border-radius:10px;font:13px/1.5 system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.55);overflow:hidden}' +
+      '#admAmb .ab-hd{display:flex;align-items:flex-start;gap:10px;padding:14px 14px 9px;border-bottom:1px solid #262626}' +
+      '#admAmb .ab-t{font-size:15px;font-weight:700}' +
+      '#admAmb .ab-s{font-size:11px;color:#8f8f8f;margin-top:3px}' +
+      '#admAmb .ab-x{margin-left:auto;width:34px;height:34px;flex:none;border:0;border-radius:8px;background:#262626;color:#ddd;font-size:15px;font-weight:600;line-height:1}' +
+      '#admAmb .ab-tabs{display:flex;gap:6px;padding:8px 12px 2px;flex-wrap:wrap;font-size:11px;color:#aaa}' +
+      '#admAmb .ab-tab{border:1px solid #3a3a3a;background:#202020;color:#ddd;border-radius:14px;padding:5px 10px;font-size:11px;touch-action:manipulation}' +
+      '#admAmb .ab-tab.on{background:#f0c419;color:#151515;border-color:#f0c419;font-weight:700}' +
+      '#admAmb .ab-bd{overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 10px 12px;flex:1 1 auto;min-height:0}' +
+      '#admAmb .aa-row{display:flex;gap:10px;padding:10px 4px;border-bottom:1px solid #232323}' +
+      '#admAmb .aa-ph{flex:none;width:86px;height:104px;border-radius:6px;overflow:hidden;background:#222}' +
+      '#admAmb .aa-ph img{width:100%;height:100%;object-fit:cover;display:block}' +
+      '#admAmb .aa-i{flex:1 1 auto;min-width:0}' +
+      '#admAmb .aa-n{font-size:12.5px;font-weight:700;color:#f2f2f2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '#admAmb .aa-m{font-size:10.5px;color:#9a9a9a;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '#admAmb .aa-t{font-size:10.5px;color:#8d8d8d;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}' +
+      '#admAmb .aa-why{font-size:10px;color:#e8c35a;margin-top:2px;line-height:1.4}' +
+      '#admAmb .aa-btns{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}' +
+      '#admAmb .aa-b{flex:1 1 auto;min-width:62px;min-height:34px;border:1px solid #3a3a3a;border-radius:6px;background:#202020;color:#f0f0f0;font-size:11px;font-weight:600;padding:0 8px;touch-action:manipulation}' +
+      '#admAmb .aa-b:active{background:#f0c419;color:#151515}' +
+      '#admAmb .aa-b[disabled]{opacity:.4}' +
+      '#admAmb .aa-empty{padding:26px 6px;text-align:center;color:#9a9a9a;font-size:12px;line-height:1.7}' +
+      '#admAmb .ab-ft{padding:9px 14px 12px;border-top:1px solid #262626;font-size:10.5px;color:#8a8a8a;line-height:1.6}' +
+      'body.admamb-open{overflow:hidden}';
+    document.head.appendChild(st);
+
+    if(adminBar){
+      var slot = adminBar.querySelector('.ab-bulk-btns');
+      var b2 = document.createElement('button');
+      b2.id = 'admAmbBtn'; b2.type = 'button'; b2.className = 'ghost';
+      b2.textContent = '🗂 애매한 분류';
+      if(slot) slot.appendChild(b2);
+      else {
+        var row = document.createElement('div'); row.className = 'ab-row'; row.appendChild(b2); adminBar.appendChild(row);
+      }
+      AMB.btn = b2;
+      b2.addEventListener('click', function(e){ e.preventDefault(); dismissKeyboard(); ambOpen(); });
+      var q = document.createElement('button');
+      q.id = 'admAmbQuick'; q.type = 'button'; q.className = 'ab-ambquick';
+      q.setAttribute('aria-label', '애매한 분류 열기');
+      q.textContent = '🗂 애매';
+      adminBar.insertBefore(q, adminBar.firstChild);
+      AMB.qbtn = q;
+      q.addEventListener('click', function(e){ e.preventDefault(); ambOpen(); });
+    }
+
+    var box = document.createElement('div');
+    box.id = 'admAmb';
+    box.innerHTML = '<div class="ab-bx" role="dialog" aria-modal="true" aria-label="관리자 애매한 분류">' +
+        '<div class="ab-hd"><div><div class="ab-t">🗂 애매한 분류</div><div class="ab-s" id="ambStat">불러오는 중…</div></div>' +
+          '<button type="button" class="ab-x" id="ambClose" aria-label="닫기">✕</button></div>' +
+        '<div class="ab-tabs" id="ambTabs"></div>' +
+        '<div class="ab-bd" id="ambBody"><div class="aa-empty">불러오는 중…</div></div>' +
+        '<div class="ab-ft">※ 관리자(?admin=1)에서만 열립니다. 상품 사진·상품명·원문(본문)을 보고 세부 카테고리 버튼을 한 번 누르면 바로 저장됩니다 · data/s-*.json 11번째 칸 + edited.json sub · 커밋 후 남은 목록에서 빠집니다.</div>' +
+      '</div>';
+    document.body.appendChild(box);
+    AMB.panel = box;
+    AMB.body = box.querySelector('#ambBody');
+    AMB.stat = box.querySelector('#ambStat');
+    AMB.tabs = box.querySelector('#ambTabs');
+    box.addEventListener('click', function(e){
+      if(e.target === box){ ambClose(); return; }
+      var near = e.target.closest ? e.target.closest('#ambClose, #ambReload, .ab-tab, .aa-b') : null;
+      if(!near) return;
+      e.preventDefault(); e.stopPropagation(); dismissKeyboard();
+      if(near.id === 'ambClose'){ ambClose(); return; }
+      if(near.id === 'ambReload'){ AMB.loaded = false; ambLoad(); return; }
+      if(near.classList.contains('ab-tab')){ AMB.filter = near.getAttribute('data-g') || 'all'; ambRender(); return; }
+      if(near.classList.contains('aa-b')){
+        var pid = near.getAttribute('data-i'), sub = near.getAttribute('data-sub'), g = near.getAttribute('data-g');
+        var it = null;
+        AMB.list.forEach(function(x){ if(String(x.i) === String(pid)) it = x; });
+        if(!it) return;
+        var p = it.p || { i: it.i, d: it.d, s: g, x: it.x };
+        ambSet(p, g || it.g || p.s || '', sub, near);
+      }
+    });
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape' && AMB.panel && AMB.panel.classList.contains('on')) ambClose();
+    });
+  }
+  function ambOpen(){
+    if(!ADMIN) return;
+    adminAmbBoot();
+    if(!AMB.panel) return;
+    AMB.panel.classList.add('on');
+    document.body.classList.add('admamb-open');
+    if(AMB.loaded) ambRender(); else ambLoad();
+  }
+  function ambClose(){
+    if(!AMB.panel) return;
+    AMB.panel.classList.remove('on');
+    document.body.classList.remove('admamb-open');
+  }
+  function ambLoad(){
+    if(AMB.stat) AMB.stat.textContent = '불러오는 중…';
+    fetch('data/ambiguous.json?t=' + Date.now(), { cache: 'no-store' }).then(function(r){
+      return r.ok ? r.json() : { items: [] };
+    }).then(function(j){
+      AMB.list = (j && j.items) || [];
+      AMB.loaded = true;
+      return ambHydrate();
+    }).then(function(){
+      ambRender();
+    }).catch(function(){
+      AMB.list = []; AMB.loaded = true;
+      if(AMB.stat) AMB.stat.textContent = '목록(data/ambiguous.json)을 불러오지 못했습니다.';
+      ambRender();
+    });
+  }
+  /* 청크(data/c/{x}-{k}.json)에서 상품 원문(사진·이름·브랜드·본문)을 채운다 */
+  function ambHydrate(){
+    var groups = {}, keys = [];
+    AMB.list.forEach(function(it){
+      if(it.p || !it.x) return;
+      var key = it.x + '-' + (it.k || 0);
+      if(!groups[key]){ groups[key] = []; keys.push(key); }
+      groups[key].push(it);
+    });
+    return Promise.all(keys.map(function(key){
+      return fetchJSON('data/c/' + key + '.json').catch(function(){ return []; });
+    })).then(function(lists){
+      keys.forEach(function(key, i){
+        var m = {};
+        (lists[i] || []).forEach(function(p){ if(p && p.i) m[String(p.i)] = p; });
+        groups[key].forEach(function(it){
+          var p = m[String(it.i)];
+          if(p){ it.p = p; if(!it.d) it.d = p.d || ''; if(!it.g) it.g = p.s || ''; }
+        });
+      });
+    });
+  }
+  function ambRender(){
+    if(!AMB.panel) return;
+    var all = AMB.list;
+    if(AMB.stat) AMB.stat.textContent = '애매한 상품 ' + all.length + '개 · 사진·상품명·원문을 보고 버튼 한 번으로 정하세요';
+    /* 대분류 탭 */
+    var gc = { all: all.length };
+    all.forEach(function(it){ var g = it.g || (it.p && it.p.s) || ''; if(g) gc[g] = (gc[g] || 0) + 1; });
+    var tabs = '<button type="button" class="ab-tab' + (AMB.filter === 'all' ? ' on' : '') + '" data-g="all">전체 ' + all.length + '</button>';
+    ['bag', 'clothes', 'shoes'].forEach(function(g){
+      if(!gc[g]) return;
+      tabs += '<button type="button" class="ab-tab' + (AMB.filter === g ? ' on' : '') + '" data-g="' + g + '">' + esc(AMB_GROUP_LAB[g] || g) + ' ' + gc[g] + '</button>';
+    });
+    tabs += '<button type="button" id="ambReload" class="ab-tab">↻ 새로고침</button>';
+    if(AMB.tabs) AMB.tabs.innerHTML = tabs;
+
+    var rows = all.filter(function(it){ return AMB.filter === 'all' || (it.g || (it.p && it.p.s)) === AMB.filter; });
+    if(!rows.length){
+      AMB.body.innerHTML = '<div class="aa-empty">애매한 분류가 없습니다.<br>업데이트 때마다 애매한 상품이 여기에 모입니다.</div>';
+      return;
+    }
+    AMB.body.innerHTML = rows.map(function(it){
+      var p = it.p || {};
+      var g = it.g || p.s || '';
+      var cov = (p.m && p.m.length) ? p.m[0] : '';
+      var subs = AMB_SUBS[g] || [];
+      var t = String(p.title || '').replace(/\s+/g, ' ').trim();
+      var meta = [p.b || '', it.d || p.d || '', AMB_GROUP_LAB[g] || g].filter(Boolean).join(' · ');
+      return '<div class="aa-row" data-i="' + esc(String(p.i || it.i || '')) + '">' +
+        '<div class="aa-ph">' + (cov ? '<img src="' + esc(thumb(cov)) + '" alt="" loading="lazy" decoding="async" onerror="retryImg(this)">' : '') + '</div>' +
+        '<div class="aa-i">' +
+          '<div class="aa-n">' + esc(p.n || '(이름 없음)') + '</div>' +
+          '<div class="aa-m">' + esc(meta) + '</div>' +
+          (t ? '<div class="aa-t">' + esc(t) + '</div>' : '') +
+          (it.why ? '<div class="aa-why">⚠ ' + esc(it.why) + '</div>' : '') +
+          '<div class="aa-btns">' + subs.map(function(x){
+            return '<button type="button" class="aa-b" data-sub="' + esc(x) + '" data-g="' + esc(g) + '" data-i="' + esc(String(p.i || it.i || '')) + '">' + esc(x) + '</button>';
+          }).join('') + '</div>' +
+        '</div></div>';
+    }).join('');
+  }
+  /* 애매한 상품을 세부 카테고리로 확정 — data/s-{g}.json r[10] + edited.json sub 를 한 커밋으로 */
+  function ambSet(p, g, sub, btnEl){
+    var code = String(p.d || p.i || '');
+    if(!code) return;
+    if(AMB.busy[code]) return;
+    if(!admToken()){ adminNeedToken(); return; }
+    AMB.busy[code] = 1;
+    var d = String(p.d || '').trim(), pid = String(p.i || '');
+    if(btnEl){ btnEl.disabled = true; btnEl.textContent = '저장 중…'; }
+    adminMsg('세부 분류 저장 중… ' + (p.n || code) + ' → ' + sub);
+    Promise.all([ghJsonGet('data/s-' + g + '.json'), ghJsonGet('edited.json'), ghJsonGet('data/meta.json')]).then(function(res){
+      var sf = res[0], ef = res[1], mf = res[2];
+      var rows = (sf && sf.data) ? sf.data.slice() : [];
+      var found = false;
+      for(var k = 0; k < rows.length; k++){
+        var r = rows[k] || [];
+        if((pid && String(r[5] || '') === pid) || (d && String(r[3] || '').trim() === d)){
+          while(r.length < 11) r.push('');
+          r[10] = sub; rows[k] = r; found = true; break;
+        }
+      }
+      if(!found) throw new Error('검색 목록에서 상품을 찾지 못했습니다 (' + (d || pid) + ')');
+      var files = [{ path: 'data/s-' + g + '.json', content: JSON.stringify(rows) }];
+      var eo = (ef && ef.data) || {};
+      if(!eo.items || typeof eo.items !== 'object' || Object.prototype.toString.call(eo.items) === '[object Array]') eo.items = {};
+      var key = d || pid;
+      var rec = eo.items[key] || { d: d, i: pid, x: p.x || '', at: new Date().toISOString() };
+      rec.sub = sub; rec.at = new Date().toISOString();
+      if(!rec.x && p.x) rec.x = p.x;
+      eo.items[key] = rec;
+      var out = JSON.stringify({ updated: rec.at, items: eo.items }, null, 1);
+      files.push({ path: 'edited.json', content: out });
+      files.push({ path: 'data/edited.json', content: out });
+      if(mf && mf.data){
+        var mo = mf.data; mo.updated = rec.at;
+        files.push({ path: 'data/meta.json', content: JSON.stringify(mo) });
+      }
+      return ghCommit(files, 'Data: set subcategory ' + (d || pid) + ' -> ' + sub + ' (admin)');
+    }).then(function(sha){
+      delete AMB.busy[code];
+      /* 메모리 세부 분류 색인 즉시 갱신 */
+      try{
+        if(!SUBCAT[g]) SUBCAT[g] = {};
+        if(!SUBCAT_CNT[g]) SUBCAT_CNT[g] = {};
+        if(d) SUBCAT[g][d] = sub;
+        if(pid) SUBCAT[g]['i:' + pid] = sub;
+        SUBCAT_CNT[g][sub] = (SUBCAT_CNT[g][sub] || 0) + 1;
+      }catch(e){}
+      AMB.list = AMB.list.filter(function(x){ return String(x.i) !== pid && String(x.d) !== d; });
+      var rowEl = null;
+      try{
+        var esc2 = (window.CSS && CSS.escape) ? CSS.escape(pid) : String(pid).replace(/"/g, '');
+        rowEl = AMB.body.querySelector('.aa-row[data-i="' + esc2 + '"]');
+      }catch(e){}
+      if(AMB.stat) AMB.stat.textContent = '애매한 상품 ' + AMB.list.length + '개 · 사진·상품명·원문을 보고 버튼 한 번으로 정하세요';
+      ambRender();
+      adminMsg('세부 분류 저장 · ' + (p.n || '') + ' → ' + sub + ' · 커밋 ' + String(sha).slice(0, 7) + ' (새로고침하면 손님 화면에 반영)');
+      showToast((p.n || '') + ' → ' + sub);
+    }).catch(function(e){
+      delete AMB.busy[code];
+      if(btnEl){ btnEl.disabled = false; btnEl.textContent = sub; }
+      var m = (e && e.message ? e.message : String(e));
+      if(/\b(401|403)\b/.test(m)) m += ' — 토큰 권한(Contents: Read and write)과 만료를 확인해 주세요.';
+      adminMsg('세부 분류 저장 실패: ' + m);
+      showToast('저장 실패 — 위 관리자 바를 확인해 주세요');
+    });
   }
 
   function admToken(){
