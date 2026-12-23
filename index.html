@@ -10628,7 +10628,8 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
       '#admAmb .ab-tab.on{background:#f0c419;color:#151515;border-color:#f0c419;font-weight:700}' +
       '#admAmb .ab-bd{overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 10px 12px;flex:1 1 auto;min-height:0}' +
       '#admAmb .aa-row{display:flex;gap:10px;padding:10px 4px;border-bottom:1px solid #232323}' +
-      '#admAmb .aa-ph{flex:none;width:86px;height:104px;border-radius:6px;overflow:hidden;background:#222}' +
+      '#admAmb .aa-ph{position:relative;flex:none;width:86px;height:104px;border-radius:6px;overflow:hidden;background:#222;cursor:zoom-in;touch-action:manipulation}' +
+      '#admAmb .aa-ph[data-az]::after{content:"⤢";position:absolute;right:4px;bottom:4px;width:20px;height:20px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(0,0,0,.62);color:#fff;font-size:11px;line-height:1;pointer-events:none}' +
       '#admAmb .aa-ph img{width:100%;height:100%;object-fit:cover;display:block}' +
       '#admAmb .aa-i{flex:1 1 auto;min-width:0}' +
       '#admAmb .aa-n{font-size:12.5px;font-weight:700;color:#f2f2f2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
@@ -10641,7 +10642,26 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
       '#admAmb .aa-b[disabled]{opacity:.4}' +
       '#admAmb .aa-empty{padding:26px 6px;text-align:center;color:#9a9a9a;font-size:12px;line-height:1.7}' +
       '#admAmb .ab-ft{padding:9px 14px 12px;border-top:1px solid #262626;font-size:10.5px;color:#8a8a8a;line-height:1.6}' +
-      'body.admamb-open{overflow:hidden}';
+      '#admAmbZoom{position:fixed;inset:0;z-index:100010;display:none;background:rgba(4,4,4,.94);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);font-family:system-ui,sans-serif}' +
+      '#admAmbZoom.on{display:flex;flex-direction:column}' +
+      '#admAmbZoom .az-bar{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 12px 8px;color:#eee}' +
+      '#admAmbZoom .az-n{font-size:11.5px;font-weight:700;line-height:1.4;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '#admAmbZoom .az-c{flex:none;margin-left:auto;font-size:11px;color:#bbb;letter-spacing:.06em}' +
+      '#admAmbZoom .az-x{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:16px;font-weight:700;line-height:1;touch-action:manipulation}' +
+      '#admAmbZoom .az-stage{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 4px 8px}' +
+      '#admAmbZoom .az-img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:4px;background:#111}' +
+      '#admAmbZoom .az-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:44px;height:64px;display:flex;align-items:center;justify-content:center;border:0;border-radius:8px;background:rgba(20,20,20,.55);color:#fff;font-size:28px;line-height:1;touch-action:manipulation}' +
+      '#admAmbZoom .az-nav[hidden]{display:none}' +
+      '#admAmbZoom .az-nav.prev{left:6px}' +
+      '#admAmbZoom .az-nav.next{right:6px}' +
+      '#admAmbZoom .az-thumbs{flex:none;display:flex;gap:6px;overflow-x:auto;padding:6px 10px calc(env(safe-area-inset-bottom) + 10px);scrollbar-width:none}' +
+      '#admAmbZoom .az-thumbs[hidden]{display:none}' +
+      '#admAmbZoom .az-thumbs::-webkit-scrollbar{display:none}' +
+      '#admAmbZoom .az-th{flex:none;width:44px;height:54px;border:2px solid rgba(255,255,255,.14);border-radius:5px;overflow:hidden;padding:0;background:#222}' +
+      '#admAmbZoom .az-th.on{border-color:#f0c419}' +
+      '#admAmbZoom .az-th img{width:100%;height:100%;object-fit:cover;display:block}' +
+      'body.admamb-open{overflow:hidden}' +
+      'body.admamb-zoom{overflow:hidden}';
     document.head.appendChild(st);
 
     if(adminBar){
@@ -10671,15 +10691,47 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
           '<button type="button" class="ab-x" id="ambClose" aria-label="닫기">✕</button></div>' +
         '<div class="ab-tabs" id="ambTabs"></div>' +
         '<div class="ab-bd" id="ambBody"><div class="aa-empty">불러오는 중…</div></div>' +
-        '<div class="ab-ft">※ 관리자(?admin=1)에서만 열립니다. 상품 사진·상품명·원문(본문)을 보고 세부 카테고리 버튼을 한 번 누르면 바로 저장됩니다 · data/s-*.json 11번째 칸 + edited.json sub · 커밋 후 남은 목록에서 빠집니다.</div>' +
+        '<div class="ab-ft">※ 관리자(?admin=1)에서만 열립니다. 상품 사진·상품명·원문(본문)을 보고 세부 카테고리 버튼을 한 번 누르면 바로 저장됩니다 · 사진을 누르면 크게 봅니다 · data/s-*.json 11번째 칸 + edited.json sub · 커밋 후 남은 목록에서 빠집니다.</div>' +
       '</div>';
     document.body.appendChild(box);
     AMB.panel = box;
     AMB.body = box.querySelector('#ambBody');
     AMB.stat = box.querySelector('#ambStat');
     AMB.tabs = box.querySelector('#ambTabs');
+    /* 2026-12-23: «애매한 분류» 썸네일을 누르면 상품 사진 전체를 크게 보는 라이트박스(관리자 전용).
+       패널(#admAmb) 위에 따로 띄우고, 닫아도 패널과 그 스크롤·목록 상태는 건드리지 않는다. */
+    var zb = document.createElement('div');
+    zb.id = 'admAmbZoom';
+    zb.setAttribute('role', 'dialog'); zb.setAttribute('aria-modal', 'true'); zb.setAttribute('aria-label', '상품 사진 크게 보기');
+    zb.innerHTML =
+      '<div class="az-bar"><span class="az-n" id="azName"></span><span class="az-c" id="azCount"></span>' +
+        '<button type="button" class="az-x" id="azClose" aria-label="닫기">✕</button></div>' +
+      '<div class="az-stage" id="azStage"><button type="button" class="az-nav prev" id="azPrev" aria-label="이전 사진">‹</button>' +
+        '<img class="az-img" id="azImg" alt="" decoding="async" onerror="retryImg(this)">' +
+        '<button type="button" class="az-nav next" id="azNext" aria-label="다음 사진">›</button></div>' +
+      '<div class="az-thumbs" id="azThumbs" hidden></div>';
+    document.body.appendChild(zb);
+    AMB.zoom = { el: zb, img: zb.querySelector('#azImg'), name: zb.querySelector('#azName'), count: zb.querySelector('#azCount'),
+      prev: zb.querySelector('#azPrev'), next: zb.querySelector('#azNext'), thumbs: zb.querySelector('#azThumbs'), stage: zb.querySelector('#azStage'),
+      imgs: [], idx: 0, it: null };
+    zb.addEventListener('click', function(e){
+      var t = e.target;
+      if(t === zb || t === AMB.zoom.stage){ ambZoomClose(); return; }
+      var zb1 = t.closest ? t.closest('#azClose, #azPrev, #azNext, .az-th') : null;
+      if(!zb1) return;
+      e.preventDefault(); e.stopPropagation();
+      if(zb1.id === 'azClose'){ ambZoomClose(); return; }
+      if(zb1.id === 'azPrev'){ ambZoomGo(AMB.zoom.idx - 1); return; }
+      if(zb1.id === 'azNext'){ ambZoomGo(AMB.zoom.idx + 1); return; }
+      if(zb1.classList.contains('az-th')){
+        var zi = parseInt(zb1.getAttribute('data-azi'), 10);
+        if(!isNaN(zi)) ambZoomGo(zi);
+      }
+    });
     box.addEventListener('click', function(e){
       if(e.target === box){ ambClose(); return; }
+      var ph = e.target.closest ? e.target.closest('.aa-ph') : null;
+      if(ph && ph.getAttribute('data-az')){ e.preventDefault(); e.stopPropagation(); dismissKeyboard(); ambZoomOpen(ph.getAttribute('data-az')); return; }
       var near = e.target.closest ? e.target.closest('#ambClose, #ambReload, .ab-tab, .aa-b') : null;
       if(!near) return;
       e.preventDefault(); e.stopPropagation(); dismissKeyboard();
@@ -10695,9 +10747,21 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
         ambSet(p, g || it.g || p.s || '', sub, near);
       }
     });
-    document.addEventListener('keydown', function(e){
-      if(e.key === 'Escape' && AMB.panel && AMB.panel.classList.contains('on')) ambClose();
+    box.addEventListener('keydown', function(e){
+      if(e.key !== 'Enter' && e.key !== ' ') return;
+      var ph = e.target.closest ? e.target.closest('.aa-ph') : null;
+      if(!ph || !ph.getAttribute('data-az')) return;
+      e.preventDefault(); ambZoomOpen(ph.getAttribute('data-az'));
     });
+    document.addEventListener('keydown', function(e){
+      if(AMB.zoom && AMB.zoom.el && AMB.zoom.el.classList.contains('on')){
+        if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); ambZoomClose(); return; }
+        if(e.key === 'ArrowLeft'){ e.preventDefault(); e.stopPropagation(); ambZoomGo(AMB.zoom.idx - 1); return; }
+        if(e.key === 'ArrowRight'){ e.preventDefault(); e.stopPropagation(); ambZoomGo(AMB.zoom.idx + 1); return; }
+        return;
+      }
+      if(e.key === 'Escape' && AMB.panel && AMB.panel.classList.contains('on')) ambClose();
+    }, true);
   }
   function ambOpen(){
     if(!ADMIN) return;
@@ -10709,6 +10773,7 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
   }
   function ambClose(){
     if(!AMB.panel) return;
+    ambZoomClose();
     AMB.panel.classList.remove('on');
     document.body.classList.remove('admamb-open');
   }
@@ -10780,8 +10845,9 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
       var subs = AMB_SUBS[g] || [];
       var t = String(p.title || '').replace(/\s+/g, ' ').trim();
       var meta = [p.b || '', it.d || p.d || '', AMB_GROUP_LAB[g] || g].filter(Boolean).join(' · ');
-      return '<div class="aa-row" data-i="' + esc(String(p.i || it.i || '')) + '">' +
-        '<div class="aa-ph">' + (cov ? '<img src="' + esc(thumb(cov)) + '" alt="" loading="lazy" decoding="async" onerror="retryImg(this)">' : '') + '</div>' +
+      var pidZ = String(p.i || it.i || '');
+      return '<div class="aa-row" data-i="' + esc(pidZ) + '">' +
+        '<div class="aa-ph"' + (cov ? ' data-az="' + esc(pidZ) + '" role="button" tabindex="0" title="사진 크게 보기" aria-label="사진 크게 보기"' : '') + '>' + (cov ? '<img src="' + esc(thumb(cov)) + '" alt="" loading="lazy" decoding="async" onerror="retryImg(this)">' : '') + '</div>' +
         '<div class="aa-i">' +
           '<div class="aa-n">' + esc(p.n || '(이름 없음)') + '</div>' +
           '<div class="aa-m">' + esc(meta) + '</div>' +
@@ -10792,6 +10858,77 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
           }).join('') + '</div>' +
         '</div></div>';
     }).join('');
+  }
+  /* 2026-12-23: «애매한 분류» 사진 크게 보기(라이트박스) — 썸네일을 누르면 그 상품의 사진 전체(p.m)를
+     큰 이미지로 보여 주고 좌우 버튼·화살표 키·아래 썸네일 띠로 넘긴다. X·배경 클릭·ESC 로 닫으며,
+     닫아도 «애매한 분류» 패널과 그 스크롤·목록 상태는 그대로 둔다. */
+  function ambZoomOpen(pid){
+    if(!AMB.zoom) return;
+    var it = null;
+    AMB.list.forEach(function(x){ if(String(x.i) === String(pid)) it = x; });
+    if(!it) return;
+    var p = it.p || {};
+    var imgs = [];
+    (p.m || []).forEach(function(u){ if(u) imgs.push(String(u)); });
+    if(!imgs.length && p.cv) imgs.push(String(p.cv));
+    if(!imgs.length) return;
+    var z = AMB.zoom;
+    z.it = it; z.imgs = imgs; z.idx = 0;
+    z.name.textContent = (p.n || '(이름 없음)') + (it.d ? ' · ' + it.d : '');
+    z.el.classList.add('on');
+    document.body.classList.add('admamb-zoom');
+    ambZoomBuild();
+    ambZoomPaint();
+  }
+  function ambZoomBuild(){
+    var z = AMB.zoom; if(!z || !z.thumbs) return;
+    if(z.imgs.length < 2){ z.thumbs.hidden = true; z.thumbs.innerHTML = ''; return; }
+    z.thumbs.hidden = false;
+    z.thumbs.innerHTML = z.imgs.map(function(u, i){
+      return '<button type="button" class="az-th" data-azi="' + i + '" aria-label="' + (i + 1) + '번째 사진 보기"><img src="' + esc(mini(u)) + '" alt="" loading="lazy" decoding="async"></button>';
+    }).join('');
+  }
+  function ambZoomPaint(){
+    var z = AMB.zoom; if(!z || !z.imgs.length) return;
+    var u = z.imgs[z.idx], p = (z.it && z.it.p) || {};
+    z.img.src = big(u);
+    z.img.alt = (p.n || '상품') + ' 사진 ' + (z.idx + 1);
+    z.count.textContent = (z.idx + 1) + ' / ' + z.imgs.length;
+    z.prev.hidden = z.idx <= 0;
+    z.next.hidden = z.idx >= z.imgs.length - 1;
+    if(z.thumbs && z.imgs.length > 1){
+      var ths = z.thumbs.children;
+      for(var i = 0; i < ths.length; i++){
+        var on = (i === z.idx);
+        if(ths[i].classList.contains('on') !== on) ths[i].classList.toggle('on', on);
+      }
+      var act = ths[z.idx];
+      if(act){
+        var left = act.offsetLeft - (z.thumbs.clientWidth - act.offsetWidth) / 2;
+        if(left < 0) left = 0;
+        try{ z.thumbs.scrollTo({left: left, behavior: 'smooth'}); }catch(e){ z.thumbs.scrollLeft = left; }
+      }
+    }
+    /* 옆 컷 미리 받아 두어 넘길 때 바로 뜨게 한다 */
+    [z.idx - 1, z.idx + 1].forEach(function(i){
+      if(i < 0 || i >= z.imgs.length) return;
+      var pre = new Image(); pre.src = big(z.imgs[i]);
+    });
+  }
+  function ambZoomGo(i){
+    var z = AMB.zoom; if(!z || !z.imgs.length) return;
+    i = Math.max(0, Math.min(z.imgs.length - 1, i));
+    if(i === z.idx) return;
+    z.idx = i;
+    ambZoomPaint();
+  }
+  function ambZoomClose(){
+    var z = AMB.zoom; if(!z) return;
+    z.el.classList.remove('on');
+    z.img.removeAttribute('src');
+    z.imgs = []; z.idx = 0; z.it = null;
+    if(z.thumbs){ z.thumbs.innerHTML = ''; z.thumbs.hidden = true; }
+    document.body.classList.remove('admamb-zoom');
   }
   /* 애매한 상품을 세부 카테고리로 확정 — data/s-{g}.json r[10] + edited.json sub + data/ambiguous.json 정리 + meta.json 을 한 커밋으로.
      2026-12-23 수정 (지은님 "애매한품목 작동이 안되네" · "반응이 너무 느림"):
