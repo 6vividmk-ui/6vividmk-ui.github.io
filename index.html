@@ -5031,9 +5031,11 @@ window.vividPushState = function(st, url){
   /* 2026-12-23 지은님 확정 세부 카테고리: 이번 1차 배포는 신발 운동화·구두/로퍼·부츠·샌들/슬리퍼만 연다.
      가방 토트백·숄더백·크로스백·백팩 / 의류 아우터·원피스는 분류가 쌓인 뒤 다음 배포에 연다.
      값은 검색 색인(data/s-*.json) 11번째 칸 r[10] 에 적힌다. */
+  var BAG_SUBS = ['토트백', '숄더백', '크로스백', '백팩'];
   var CLOTHES_SUBS = ['아우터', '원피스', '상의', '하의'];
   var SHOES_SUBS = ['운동화', '구두/로퍼', '부츠', '샌들/슬리퍼'];
   function itemSubsOf(group){
+    if(group === BAG_GROUP) return BAG_SUBS;
     if(group === CLOTHES_GROUP) return CLOTHES_SUBS;
     if(group === SHOES_GROUP) return SHOES_SUBS;
     return null;
@@ -6079,12 +6081,13 @@ window.vividPushState = function(st, url){
     syncSearchHash(true);
   }
   /* ---------------- 2026-12-22 개선 ②: 의류 상의·하의 / 신발 운동화 세부 분류 필터 ----------------
-     분류는 검색 색인(data/s-clothes.json 11번째 칸 r[10] = '상의'|'하의', data/s-shoes.json r[10] = '운동화').
-     검색이 아니라 현재 대분류 목록(data/n/clothes-*.json · shoes-*.json) 안에서 분류가 맞는 상품만 남긴다. */
+     분류는 검색 색인(data/s-bag.json r[10] = 토트백·숄더백·크로스백·백팩, data/s-clothes.json r[10] = 아우터·원피스·상의·하의,
+     data/s-shoes.json r[10] = 운동화·구두/로퍼·부츠·샌들/슬리퍼).
+     검색이 아니라 현재 대분류 목록(data/n/*-*.json) 안에서 분류가 맞는 상품만 남긴다. */
   var SUBCAT = {}, SUBCAT_CNT = {}, SUBCAT_P = {}, SUBCAT_SLUG = {};
   function loadSubIndex(group){
     var key = groupKeyOf(group);
-    if(key !== 'clothes' && key !== 'shoes') return Promise.resolve(null);
+    if(key !== 'bag' && key !== 'clothes' && key !== 'shoes') return Promise.resolve(null);
     if(SUBCAT[key]) return Promise.resolve(SUBCAT[key]);
     if(SUBCAT_P[key]) return SUBCAT_P[key];
     SUBCAT_P[key] = fetchJSON('data/s-' + key + '.json').then(function(rows){
@@ -13008,7 +13011,7 @@ window.vividPushState = function(st, url){
     sel.innerHTML = html;
   }
   /* 2026-12-23: 관리자 수정 창 «세부 카테고리» — data/s-{g}.json 의 r[10] 을 상품번호(d)·상품id(i) 로 찾는 색인.
-     손님 화면 loadSubIndex 는 의류·신발만 읽으므로 가방까지 함께 읽는 관리자용을 따로 둔다. 같은 SUBCAT 캐시를 쓴다. */
+     손님 화면 loadSubIndex 와 같은 data/s-{g}.json·SUBCAT 캐시를 쓴다(가방·의류·신발). */
   var ADM_SUB_P = {};
   function adminSubLoad(group){
     var g = String(group || '');
