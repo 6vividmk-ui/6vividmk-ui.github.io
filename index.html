@@ -10743,10 +10743,13 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
       });
     });
   }
+  function ambStatText(){
+    return (AMB.pending ? '저장 중 ' + AMB.pending + '건 · ' : '') + '애매한 상품 ' + AMB.list.length + '개 · 사진·상품명·원문을 보고 버튼 한 번으로 정하세요';
+  }
   function ambRender(){
     if(!AMB.panel) return;
     var all = AMB.list;
-    if(AMB.stat) AMB.stat.textContent = '애매한 상품 ' + all.length + '개 · 사진·상품명·원문을 보고 버튼 한 번으로 정하세요';
+    if(AMB.stat) AMB.stat.textContent = ambStatText();
     /* 대분류 탭 */
     var gc = { all: all.length };
     all.forEach(function(it){ var g = it.g || (it.p && it.p.s) || ''; if(g) gc[g] = (gc[g] || 0) + 1; });
@@ -10783,7 +10786,16 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
         '</div></div>';
     }).join('');
   }
-  /* 애매한 상품을 세부 카테고리로 확정 — data/s-{g}.json r[10] + edited.json sub 를 한 커밋으로 */
+  /* 애매한 상품을 세부 카테고리로 확정 — data/s-{g}.json r[10] + edited.json sub + data/ambiguous.json 정리 + meta.json 을 한 커밋으로.
+     2026-12-23 수정 (지은님 "애매한품목 작동이 안되네" · "반응이 너무 느림"):
+       · data/ambiguous.json 에서 이 상품을 빼고 함께 커밋한다 — 예전에는 목록이 그대로 남아 새로고침하면 그 27건이 다시 떴다.
+       · data/meta.json 은 updated 와 light.tag 를 함께 맞춘다 — light.tag ≠ updated 면 손님 화면이 경량 목록(data/l)을 버리고
+         원본으로 돌아간다. data/l 카드에는 세부 분류(r[10])가 없고 이 저장은 r[10] 만 바꾸므로(data/n·data/c 불변)
+         light 파일은 그대로 두고 tag 만 맞춰도 안전하다.
+       · 누른 즉시 화면에서 카드를 빼고(반응 즉시) 저장은 한 줄짜리 큐로 순서대로 보낸다 — 연속 클릭 때 두 커밋이
+         같은 옛 파일을 읽어 서로의 분류를 덮어쓰던 문제(409 · 마지막 클릭 유실)를 막는다. 큐의 각 저장은 자기 차례에
+         최신 파일을 다시 읽는다. 실패하면 뺐던 카드를 제자리에 되돌리고 오류를 관리자 바·토스트로 보여 준다. */
+  var AMB_Q = Promise.resolve();
   function ambSet(p, g, sub, btnEl){
     var code = String(p.d || p.i || '');
     if(!code) return;
@@ -10791,38 +10803,66 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
     if(!admToken()){ adminNeedToken(); return; }
     AMB.busy[code] = 1;
     var d = String(p.d || '').trim(), pid = String(p.i || '');
-    if(btnEl){ btnEl.disabled = true; btnEl.textContent = '저장 중…'; }
+    function ambMatch(x){ return (pid && String(x.i) === pid) || (d && String(x.d) === d); }
+    /* 화면에서 먼저 뺀다 — 기다리지 않고 바로 다음 항목으로 넘어간다 */
+    var removed = [], pos0 = -1;
+    AMB.list.forEach(function(x, ix){
+      if(ambMatch(x)){ if(pos0 < 0) pos0 = ix; removed.push(x); }
+    });
+    AMB.list = AMB.list.filter(function(x){ return !ambMatch(x); });
+    AMB.pending = (AMB.pending || 0) + 1;
+    ambRender();
     adminMsg('세부 분류 저장 중… ' + (p.n || code) + ' → ' + sub);
-    Promise.all([ghJsonGet('data/s-' + g + '.json'), ghJsonGet('edited.json'), ghJsonGet('data/meta.json')]).then(function(res){
-      var sf = res[0], ef = res[1], mf = res[2];
-      var rows = (sf && sf.data) ? sf.data.slice() : [];
-      var found = false;
-      for(var k = 0; k < rows.length; k++){
-        var r = rows[k] || [];
-        if((pid && String(r[5] || '') === pid) || (d && String(r[3] || '').trim() === d)){
-          while(r.length < 11) r.push('');
-          r[10] = sub; rows[k] = r; found = true; break;
+    var job = function(){
+      return Promise.all([
+        ghJsonGet('data/s-' + g + '.json'),
+        ghJsonGet('edited.json'),
+        ghJsonGet('data/meta.json'),
+        ghJsonGet('data/ambiguous.json')
+      ]).then(function(res){
+        var sf = res[0], ef = res[1], mf = res[2], af = res[3];
+        var rows = (sf && sf.data) ? sf.data.slice() : [];
+        var found = false;
+        for(var k = 0; k < rows.length; k++){
+          var r = rows[k] || [];
+          if((pid && String(r[5] || '') === pid) || (d && String(r[3] || '').trim() === d)){
+            while(r.length < 11) r.push('');
+            r[10] = sub; rows[k] = r; found = true; break;
+          }
         }
-      }
-      if(!found) throw new Error('검색 목록에서 상품을 찾지 못했습니다 (' + (d || pid) + ')');
-      var files = [{ path: 'data/s-' + g + '.json', content: JSON.stringify(rows) }];
-      var eo = (ef && ef.data) || {};
-      if(!eo.items || typeof eo.items !== 'object' || Object.prototype.toString.call(eo.items) === '[object Array]') eo.items = {};
-      var key = d || pid;
-      var rec = eo.items[key] || { d: d, i: pid, x: p.x || '', at: new Date().toISOString() };
-      rec.sub = sub; rec.at = new Date().toISOString();
-      if(!rec.x && p.x) rec.x = p.x;
-      eo.items[key] = rec;
-      var out = JSON.stringify({ updated: rec.at, items: eo.items }, null, 1);
-      files.push({ path: 'edited.json', content: out });
-      files.push({ path: 'data/edited.json', content: out });
-      if(mf && mf.data){
-        var mo = mf.data; mo.updated = rec.at;
-        files.push({ path: 'data/meta.json', content: JSON.stringify(mo) });
-      }
-      return ghCommit(files, 'Data: set subcategory ' + (d || pid) + ' -> ' + sub + ' (admin)');
-    }).then(function(sha){
+        if(!found) throw new Error('검색 목록에서 상품을 찾지 못했습니다 (' + (d || pid) + ')');
+        var files = [{ path: 'data/s-' + g + '.json', content: JSON.stringify(rows) }];
+        var eo = (ef && ef.data) || {};
+        if(!eo.items || typeof eo.items !== 'object' || Object.prototype.toString.call(eo.items) === '[object Array]') eo.items = {};
+        var key = d || pid;
+        var rec = eo.items[key] || { d: d, i: pid, x: p.x || '', at: new Date().toISOString() };
+        rec.sub = sub; rec.at = new Date().toISOString();
+        if(!rec.x && p.x) rec.x = p.x;
+        eo.items[key] = rec;
+        var out = JSON.stringify({ updated: rec.at, items: eo.items }, null, 1);
+        files.push({ path: 'edited.json', content: out });
+        files.push({ path: 'data/edited.json', content: out });
+        /* 애매한 분류 목록에서 이 상품을 뺀다 */
+        if(af && af.data && af.data.items){
+          var ao = af.data;
+          ao.items = ao.items.filter(function(x){ return String(x.i) !== pid && String(x.d) !== d; });
+          ao.updated = rec.at;
+          files.push({ path: 'data/ambiguous.json', content: JSON.stringify(ao) });
+        }
+        if(mf && mf.data){
+          var mo = mf.data; mo.updated = rec.at;
+          if(!mo.light || typeof mo.light !== 'object') mo.light = { bucket: 64 };
+          mo.light.tag = rec.at;
+          files.push({ path: 'data/meta.json', content: JSON.stringify(mo) });
+        }
+        return ghCommit(files, 'Data: set subcategory ' + (d || pid) + ' -> ' + sub + ' (admin)');
+      });
+    };
+    var run = AMB_Q.then(job, job);
+    AMB_Q = run.catch(function(){});
+    run.then(function(sha){
       delete AMB.busy[code];
+      AMB.pending = Math.max(0, (AMB.pending || 1) - 1);
       /* 메모리 세부 분류 색인 즉시 갱신 */
       try{
         if(!SUBCAT[g]) SUBCAT[g] = {};
@@ -10831,19 +10871,24 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
         if(pid) SUBCAT[g]['i:' + pid] = sub;
         SUBCAT_CNT[g][sub] = (SUBCAT_CNT[g][sub] || 0) + 1;
       }catch(e){}
-      AMB.list = AMB.list.filter(function(x){ return String(x.i) !== pid && String(x.d) !== d; });
-      var rowEl = null;
-      try{
-        var esc2 = (window.CSS && CSS.escape) ? CSS.escape(pid) : String(pid).replace(/"/g, '');
-        rowEl = AMB.body.querySelector('.aa-row[data-i="' + esc2 + '"]');
-      }catch(e){}
-      if(AMB.stat) AMB.stat.textContent = '애매한 상품 ' + AMB.list.length + '개 · 사진·상품명·원문을 보고 버튼 한 번으로 정하세요';
+      /* 저장 중에 새로고침 등으로 다시 들어온 항목이 있으면 한 번 더 거른다 */
+      AMB.list = AMB.list.filter(function(x){ return !ambMatch(x); });
       ambRender();
       adminMsg('세부 분류 저장 · ' + (p.n || '') + ' → ' + sub + ' · 커밋 ' + String(sha).slice(0, 7) + ' (새로고침하면 손님 화면에 반영)');
       showToast((p.n || '') + ' → ' + sub);
-    }).catch(function(e){
+    }, function(e){
       delete AMB.busy[code];
-      if(btnEl){ btnEl.disabled = false; btnEl.textContent = sub; }
+      AMB.pending = Math.max(0, (AMB.pending || 1) - 1);
+      /* 실패 — 뺐던 카드를 제자리에 되돌린다 */
+      var still = {};
+      AMB.list.forEach(function(x){ still[String(x.i) + '|' + String(x.d)] = 1; });
+      for(var r2 = removed.length - 1; r2 >= 0; r2--){
+        var it0 = removed[r2];
+        if(still[String(it0.i) + '|' + String(it0.d)]) continue;
+        var at2 = (pos0 >= 0 && pos0 <= AMB.list.length) ? pos0 : 0;
+        AMB.list.splice(at2, 0, it0);
+      }
+      ambRender();
       var m = (e && e.message ? e.message : String(e));
       if(/\b(401|403)\b/.test(m)) m += ' — 토큰 권한(Contents: Read and write)과 만료를 확인해 주세요.';
       adminMsg('세부 분류 저장 실패: ' + m);
