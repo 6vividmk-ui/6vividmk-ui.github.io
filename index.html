@@ -9762,6 +9762,13 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
       '#admEdit .ax-ph .ax-rm{position:absolute;right:4px;bottom:4px;width:26px;height:26px;background:#c0392b;font-size:14px}'+
       '#admEdit .ax-ph .ax-ord{position:absolute;left:4px;bottom:4px;height:24px;max-width:52px;border:0;border-radius:5px;background:rgba(17,17,17,.72);color:#fff;font:700 12px/1 system-ui,sans-serif;padding:0 2px;text-align:center;-webkit-appearance:none;appearance:none}'+
       '#admEdit .ax-ph.lead .ax-ord{background:#1f8a5b}'+
+      '#admEdit .ax-subwrap{display:none;margin-top:2px}'+
+      '#admEdit .ax-subwrap.on{display:block}'+
+      '#admEdit .ax-subs{display:flex;flex-wrap:wrap;gap:6px}'+
+      '#admEdit .ax-sub{flex:0 0 auto;min-height:36px;padding:0 12px;border:1px solid #e2e2e2;border-radius:18px;background:#fafafa;color:#333;font:600 12px/1 system-ui,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent}'+
+      '#admEdit .ax-sub.on{background:#1f8a5b;border-color:#1f8a5b;color:#fff}'+
+      '#admEdit .ax-sub[disabled]{opacity:.5}'+
+      '#admEdit .ax-subcur{font-size:10.5px;color:#8a8a8a;margin:6px 0 0}'+
       '#admEdit .ax-empty{padding:14px 0;text-align:center;color:#aaa;font-size:11.5px}'+
       '#admEdit .ax-msg{min-height:16px;padding:0 16px 4px;font-size:11px;color:#c0392b}'+
       '#admEdit .ax-ft{display:flex;gap:8px;padding:10px 16px calc(18px + env(safe-area-inset-bottom,0px));border-top:1px solid #eee;background:#fff;position:relative;z-index:2}'+
@@ -11951,10 +11958,10 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
     ]).then(function(res){
       var sfSrc = res[0], sfDst = res[1], tfDst = res[2], mf = res[3], mv = res[4];
       var srcRows = (sfSrc && sfSrc.data) ? sfSrc.data.slice() : [];
-      var srcChunk = 0;
+      var srcChunk = 0, srcRow0 = null;
       for(var i=0;i<srcRows.length;i++){
         var r = srcRows[i] || [];
-        if(r[5] === p.i || String(r[3] || '') === d){ srcChunk = parseInt(r[6], 10) || 0; break; }
+        if(r[5] === p.i || String(r[3] || '') === d){ srcChunk = parseInt(r[6], 10) || 0; srcRow0 = r; break; }
       }
       var srcPath = 'data/c/' + srcSlug + '-' + srcChunk + '.json';
       return ghJsonGet(srcPath).then(function(cfSrc){
@@ -11974,6 +11981,8 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
 
         var newRow = [moved.n || '', moved.b || '', moved.c || '', moved.d || '', moved.x || '', moved.i || '', 0, -1, -1,
                       (moved.k && moved.k.length ? moved.k.join(' ') : '')];
+        /* 2026-12-23: 같은 대분류 안에서 게시판만 옮길 때는 세부 카테고리(r[10])도 그대로 따라간다 */
+        if(sameSearch && srcRow0 && srcRow0.length > 10 && srcRow0[10]) newRow.push(srcRow0[10]);
         var num = parseInt(String(moved.d || '').replace(/\D/g, ''), 10) || 0;
         if(sameSearch){
           var rows = srcRows.filter(function(r){ r = r || []; return !(r[5] === p.i || String(r[3] || '') === d); });
@@ -12110,6 +12119,30 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
     if(!html) html = '<option value="' + esc(p.x || '') + '">' + esc(catLabel(p.x, p.c) || '') + '</option>';
     sel.innerHTML = html;
   }
+  /* 2026-12-23: 관리자 수정 창 «세부 카테고리» — data/s-{g}.json 의 r[10] 을 상품번호(d)·상품id(i) 로 찾는 색인.
+     손님 화면 loadSubIndex 는 의류·신발만 읽으므로 가방까지 함께 읽는 관리자용을 따로 둔다. 같은 SUBCAT 캐시를 쓴다. */
+  var ADM_SUB_P = {};
+  function adminSubLoad(group){
+    var g = String(group || '');
+    if(typeof AMB_SUBS !== 'object' || !AMB_SUBS[g]) return Promise.resolve(null);
+    if(SUBCAT[g]) return Promise.resolve(SUBCAT[g]);
+    if(ADM_SUB_P[g]) return ADM_SUB_P[g];
+    ADM_SUB_P[g] = fetch('data/s-' + g + '.json?t=' + Date.now(), { cache: 'no-store' }).then(function(r){
+      return r.ok ? r.json() : [];
+    }).then(function(rows){
+      var m = {};
+      (rows || []).forEach(function(r){
+        if(!r) return;
+        var sub = r[10] ? String(r[10]) : '';
+        if(!sub) return;
+        if(r[3]) m[String(r[3])] = sub;
+        if(r[5]) m['i:' + String(r[5])] = sub;
+      });
+      SUBCAT[g] = m;
+      return m;
+    }).catch(function(){ ADM_SUB_P[g] = null; return null; });
+    return ADM_SUB_P[g];
+  }
   function adminEditModal(p){
     var prev = document.getElementById('admEdit');
     if(prev && prev.parentNode) prev.parentNode.removeChild(prev);
@@ -12123,6 +12156,14 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
                  u: String(p.u || (isShoes ? SHOE_GUIDE : '')),
                  imgs: (p.m || []).slice() };
     var busy = false;
+    /* 2026-12-23: 일반 상품 수정 창에서도 세부 카테고리를 바꾼다 — "운동화에 부츠 넣어놔서 옮기려니 없어".
+       목록은 «애매한 분류» 패널과 같은 AMB_SUBS(가방·의류·신발)이고, 저장되는 곳도 같은 data/s-{g}.json r[10] · edited.json sub 다.
+       지금 정해진 값은 data/s-{g}.json 에서 읽어 기본 선택으로 보여 준다. */
+    var subGroup = (typeof AMB_SUBS === 'object' && p.s && AMB_SUBS[p.s]) ? p.s
+                     : (typeof aaddGroupOf === 'function' ? aaddGroupOf(p.x) : '');
+    var hasSubs = !!(typeof AMB_SUBS === 'object' && subGroup && AMB_SUBS[subGroup]);
+    var subList = hasSubs ? AMB_SUBS[subGroup] : [];
+    var origSub = '', selSub = '', subLoaded = !hasSubs, subActive = hasSubs, subPromise = null;
 
     var dlg = document.createElement('div');
     dlg.id = 'admEdit';
@@ -12142,6 +12183,11 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
           '<input id="axSize" type="text" maxlength="60" value="'+esc(orig.z)+'" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">'+
           '<label class="ax-lb" for="axCat">품목(카테고리)<span class="ax-hint">바꾸면 그 게시판으로 함께 옮깁니다</span></label>'+
           '<select id="axCat"></select>'+
+          '<div class="ax-subwrap" id="axSubWrap">'+
+            '<label class="ax-lb" id="axSubLb">세부 카테고리<span class="ax-hint">손님 화면 세부 분류 칩에 바로 반영 · 고른 뒤 저장</span></label>'+
+            '<div class="ax-subs" id="axSubs" role="radiogroup" aria-labelledby="axSubLb"></div>'+
+            '<div class="ax-subcur" id="axSubCur"></div>'+
+          '</div>'+
           (isShoes ? '<label class="ax-lb" for="axGuide">신발 안내 문구<span class="ax-hint">상세 화면에 그대로 보입니다</span></label>'+
                      '<textarea id="axGuide" rows="3" spellcheck="false">'+esc(orig.u)+'</textarea>' : '')+
           '<label class="ax-lb">사진 <span id="axImgN">'+imgs.length+'</span>컷<span class="ax-hint">번호는 상세 사진 순서 · [대표]가 겉표지 · [대표로] · × 빼기</span></label>'+
@@ -12175,6 +12221,41 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
     renderImgs();
     fillBrandList(dlg);
     fillCatSelect(dlg, p);
+    var axCatSel = dlg.querySelector('#axCat');
+    var axSubWrap = dlg.querySelector('#axSubWrap'), axSubBox = dlg.querySelector('#axSubs'), axSubCur = dlg.querySelector('#axSubCur');
+    function paintSubs(){
+      if(!hasSubs || !axSubBox) return;
+      axSubBox.innerHTML = subList.map(function(x){
+        var on = (selSub === x);
+        return '<button type="button" class="ax-sub' + (on ? ' on' : '') + '" data-sub="' + esc(x) + '" role="radio" aria-checked="' + (on ? 'true' : 'false') + '">' + esc(x) + '</button>';
+      }).join('');
+      if(axSubCur) axSubCur.textContent = selSub ? ('선택한 세부 카테고리: ' + selSub) : '아직 세부 카테고리가 없습니다 — 하나를 고르면 저장됩니다';
+    }
+    if(hasSubs){
+      axSubWrap.classList.add('on');
+      paintSubs();
+      if(axSubCur) axSubCur.textContent = '세부 카테고리 불러오는 중…';
+      subPromise = adminSubLoad(subGroup).then(function(map){
+        var cur = (map && (map[String(p.d || '')] || map['i:' + String(p.i || '')])) || '';
+        origSub = cur; selSub = cur; subLoaded = true;
+        paintSubs();
+      }, function(){ subLoaded = true; paintSubs(); });
+      if(axSubBox) axSubBox.addEventListener('click', function(e){
+        var sb = e.target.closest ? e.target.closest('button[data-sub]') : null;
+        if(!sb || busy || !subLoaded) return;
+        e.preventDefault(); e.stopPropagation();
+        selSub = sb.getAttribute('data-sub') || '';
+        paintSubs(); msg('');
+      });
+      /* 품목을 다른 대분류(신발→가방 등)로 옮겨 가면 세부 분류 목록이 달라진다 — 옮긴 뒤 다시 고르도록 이 칸을 숨기고 값을 보내지 않는다 */
+      if(axCatSel) axCatSel.addEventListener('change', function(){
+        var g2 = '';
+        ((META && META.categories) || []).forEach(function(c){ if(c.slug === axCatSel.value) g2 = c.group || ''; });
+        if(!g2) g2 = (typeof aaddGroupOf === 'function') ? aaddGroupOf(axCatSel.value) : subGroup;
+        subActive = (g2 === subGroup);
+        if(axSubWrap){ if(subActive) axSubWrap.classList.add('on'); else axSubWrap.classList.remove('on'); }
+      });
+    }
     /* 사진 순서 번호(1~N) — 번호를 고르면 그 자리로 옮기고 나머지 번호가 1..N 으로 다시 매겨진다.
        1번이 곧 대표(겉표지)라서 바꾼 순서가 상세 화면·목록 썸네일·저장에 그대로 이어진다. */
     box.addEventListener('change', function(e){
@@ -12223,6 +12304,11 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
       e.preventDefault(); e.stopPropagation();
       if(busy) return;
       dismissKeyboard();
+      if(hasSubs && subActive && !subLoaded && subPromise){
+        msg('세부 카테고리를 불러오는 중…');
+        subPromise.then(function(){ var sb2 = dlg.querySelector('.ax-save'); if(sb2 && !sb2.disabled) sb2.click(); });
+        return;
+      }
       var nv = String(dlg.querySelector('#axName').value || '').replace(/\s+/g, ' ').trim();
       var tv = String(dlg.querySelector('#axTitle').value || '');
       var gEl = dlg.querySelector('#axGuide');
@@ -12240,6 +12326,7 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
       if(sv != null && sv !== orig.z) ch.z = sv;
       if(imgs.length !== orig.imgs.length || imgs.join('\n') !== orig.imgs.join('\n')){ ch.imgs = imgs.slice(); ch.cv = ''; }
       else if(coverUrl && coverUrl !== cover0){ ch.cv = coverUrl; }
+      if(hasSubs && subActive && subLoaded && selSub !== origSub) ch.sub = selSub;
       /* 품목이 바뀌면 게시글을 그 게시판으로 옮기는 이동 경로까지 함께 실행한다 */
       var catChanged = !!(cv && cv !== orig.x);
       var newCat = null;
@@ -12294,6 +12381,8 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
     if(ch.imgs) changes.m = ch.imgs;
     /* 사진 순서를 바꾸면 겉표지 전용 사진(cv)은 비운다 — 1번 사진이 다시 대표가 된다 */
     if(ch.cv != null) changes.cv = ch.cv;
+    /* 2026-12-23: 세부 카테고리 변경(같은 대분류 안에서의 이동 포함) */
+    if(ch.sub != null) changes.sub = ch.sub;
     function hit(o){
       if(!o) return false;
       if(pid && String(o.i || '') === pid) return true;
@@ -12301,8 +12390,14 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
     }
     function patch(o){
       if(!hit(o)) return false;
-      for(var k in changes){ if(Object.prototype.hasOwnProperty.call(changes, k)) o[k] = changes[k]; }
-      return true;
+      var applied = false;
+      for(var k in changes){
+        if(!Object.prototype.hasOwnProperty.call(changes, k)) continue;
+        /* 2026-12-23: 세부 카테고리(sub)는 검색 색인(data/s-) 11번째 칸 r[10] 에만 적는다 — 게시글(data/c)·피드(data/n) 객체는 건드리지 않는다 */
+        if(k === 'sub') continue;
+        if(o[k] !== changes[k]){ o[k] = changes[k]; applied = true; }
+      }
+      return applied;
     }
     var oldCover = covOf(p);
     var newCover = changes.cv ? changes.cv : ((changes.m && changes.m[0]) || oldCover);
@@ -12316,7 +12411,7 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
        바꿈) 1.1MB 짜리 검색 색인(data/s-bag.json)을 내려받지 않고, 경량 위치 색인 data/pi
        (상품id→[슬러그, 청크, 전체피드, 대분류피드])로 게시글 청크와 피드만 바로 찾는다.
        pi 에 피드 위치가 없는 예전 색인이거나 이름을 바꿀 때만 검색 색인을 받는다. */
-    var needS = (changes.n != null || changes.b != null);
+    var needS = (changes.n != null || changes.b != null || changes.sub != null);
     return piLookup(d || pid).catch(function(){ return null; }).then(function(loc){
       var chunkNo = (loc && loc[1] != null) ? (parseInt(loc[1], 10) || 0) : null;
       var feedA = (loc && loc[2] != null && loc[2] !== '') ? parseInt(loc[2], 10) : -1;
@@ -12347,6 +12442,7 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
       if(stubPath) paths.push(stubPath);
       paths.push('edited.json');
       paths.push('data/meta.json');
+      if(changes.sub != null) paths.push('data/ambiguous.json');
       return Promise.all(paths.map(function(pp){
         return ghGet(pp).catch(function(){ return null; });
       })).then(function(rs){
@@ -12374,47 +12470,78 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
             files.push({ path: stubPath, content: html.split(oldCover).join(newCover) });
           }
         }
-        /* 검색 목록의 이름·상표 — 검색 결과와 브랜드 검색에 바로 반영된다(2026-12-05 개선 #2) */
-        if((changes.n != null || changes.b != null) && sf && sf.data){
+        /* 검색 목록의 이름·상표 — 검색 결과와 브랜드 검색에 바로 반영된다(2026-12-05 개선 #2)
+           2026-12-23: 세부 카테고리(changes.sub)도 같은 검색 색인 11번째 칸 r[10] 에 적는다(ambSet 과 같은 저장소) */
+        if((changes.n != null || changes.b != null || changes.sub != null) && sf && sf.data){
           var srows = sf.data, ok2 = false;
           for(var k=0;k<srows.length;k++){
             var r = srows[k] || [];
             if((pid && String(r[5] || '') === pid) || (d && String(r[3] || '').trim() === d)){
               if(changes.n != null) r[0] = changes.n;
               if(changes.b != null) r[1] = changes.b;
+              if(changes.sub != null){ while(r.length < 11) r.push(''); r[10] = changes.sub; }
               srows[k] = r; ok2 = true; break;
             }
           }
           if(ok2) files.push({ path: 'data/s-' + srcKey + '.json', content: JSON.stringify(srows) });
+          else if(changes.sub != null) throw new Error('검색 목록에서 상품을 찾지 못했습니다 (' + (d || pid) + ')');
         }
-        /* 수정 기록(edited.json + 사본) */
-        var rec = { d: d, i: pid, x: p.x || '', at: new Date().toISOString() };
+        /* 수정 기록(edited.json + 사본) — 2026-12-23: 이미 있는 기록(예: ambSet 이 남긴 sub)을 덮어쓰지 않고 합친다 */
+        var ef = got['edited.json'], eo = {};
+        if(ef && ef.content){ try{ eo = JSON.parse(b64d(ef.content)) || {}; }catch(e){ eo = {}; } }
+        if(!eo.items || typeof eo.items !== 'object' || Object.prototype.toString.call(eo.items) === '[object Array]') eo.items = {};
+        var prevRec = eo.items[d || pid];
+        var rec = (prevRec && typeof prevRec === 'object') ? prevRec : {};
+        rec.d = d; rec.i = pid; rec.x = p.x || ''; rec.at = new Date().toISOString();
         if(ch.n != null) rec.n = ch.n;
         if(ch.title != null) rec.title = ch.title;
         if(ch.u != null) rec.u = ch.u;
         if(ch.b != null) rec.b = ch.b;
         if(ch.z != null) rec.z = ch.z;
         if(ch.imgs) rec.imgs = ch.imgs;
-        var ef = got['edited.json'], eo = {};
-        if(ef && ef.content){ try{ eo = JSON.parse(b64d(ef.content)) || {}; }catch(e){ eo = {}; } }
-        if(!eo.items || typeof eo.items !== 'object' || Object.prototype.toString.call(eo.items) === '[object Array]') eo.items = {};
+        if(ch.sub != null) rec.sub = ch.sub;
         eo.items[d || pid] = rec;
         var out = JSON.stringify({ updated: rec.at, items: eo.items }, null, 1);
         files.push({ path: 'edited.json', content: out });
         files.push({ path: 'data/edited.json', content: out });
+        /* 세부 카테고리를 정했으면 «애매한 분류» 목록(data/ambiguous.json)에서도 이 상품을 뺀다 — ambSet 과 같은 규칙 */
+        if(changes.sub != null){
+          var af = got['data/ambiguous.json'];
+          if(af && af.content){
+            try{
+              var ao = JSON.parse(b64d(af.content));
+              if(ao && ao.items && ao.items.length){
+                var abefore = ao.items.length;
+                ao.items = ao.items.filter(function(x){ return String(x.i) !== pid && String(x.d) !== d; });
+                if(ao.items.length !== abefore){
+                  ao.updated = rec.at;
+                  files.push({ path: 'data/ambiguous.json', content: JSON.stringify(ao) });
+                }
+              }
+            }catch(e){}
+          }
+        }
         var mf = got['data/meta.json'];
         if(mf && mf.content){
           try{
             var mo = JSON.parse(b64d(mf.content));
             if(mo && typeof mo === 'object'){
               mo.updated = rec.at;
+              /* 2026-12-23: 세부 카테고리만 바꾼 저장(r[10] 만 변경 · data/n·data/c·data/l 카드 불변)은
+                 ambSet() 처럼 light.tag 도 updated 와 맞춰 손님이 경량 목록(data/l)을 그대로 쓰게 한다.
+                 다른 칸(이름·브랜드·사이즈·사진·설명)이 함께 바뀌면 light.tag 는 두고, 손님이 원본 조각을 읽게 한다. */
+              if(changes.sub != null && Object.keys(changes).length === 1){
+                if(!mo.light || typeof mo.light !== 'object') mo.light = { bucket: 64 };
+                mo.light.tag = rec.at;
+              }
               files.push({ path: 'data/meta.json', content: JSON.stringify(mo) });
               DATA_V = rec.at;
             }
           }catch(e){}
         }
         if(!files.length) throw new Error('바꿀 파일을 찾지 못했습니다(' + (d || pid) + ')');
-        return ghCommit(files, 'Data: edit post ' + (d || pid) + ' in ' + p.x + ' (admin)').catch(function(e){
+        var cmsg = 'Data: edit post ' + (d || pid) + ' in ' + p.x + (changes.sub != null ? ' · sub ' + changes.sub : '') + ' (admin)';
+        return ghCommit(files, cmsg).catch(function(e){
           /* 다른 기기가 먼저 올린 경우(409/422) 최신 트리로 한 번 더 —
              2026-12-07 개선 #2: 다만 이미 이 수정이 반영돼 있으면(응답만 유실) 또 커밋하지 않는다 */
           var m = (e && e.message) || '';
@@ -12429,6 +12556,16 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
       });
     }).then(function(sha){
       applyEditLocally(p, changes);
+      /* 세부 카테고리를 정했으면 «애매한 분류» 패널의 메모리 목록에서도 뺀다 */
+      if(changes.sub != null){
+        try{
+          if(typeof AMB === 'object' && AMB && AMB.list && AMB.list.length){
+            var ab0 = AMB.list.length;
+            AMB.list = AMB.list.filter(function(x){ return String(x.i) !== pid && String(x.d) !== d; });
+            if(AMB.list.length !== ab0 && AMB.panel && AMB.panel.classList.contains('on')) ambRender();
+          }
+        }catch(e){}
+      }
       try{
         if(changes.m && typeof THUMB_SHARD === 'object' && THUMB_SHARD){
           for(var k in THUMB_SHARD){ if(THUMB_SHARD[k] && THUMB_SHARD[k][pid] != null) THUMB_SHARD[k][pid] = newCover; }
@@ -12457,6 +12594,16 @@ footer{border-top:1px solid transparent;box-shadow:inset 0 1px 0 rgba(220,170,15
     if(changes.z != null) p.z = changes.z;
     if(changes.m) p.m = changes.m.slice();
     if(changes.cv !== undefined) p.cv = changes.cv;
+    if(changes.sub != null){
+      try{
+        var sg = (p.s === 'jewelry') ? 'jewelry' : (p.s || 'shoes');
+        if(!SUBCAT[sg]) SUBCAT[sg] = {};
+        if(!SUBCAT_CNT[sg]) SUBCAT_CNT[sg] = {};
+        if(p.d) SUBCAT[sg][String(p.d)] = changes.sub;
+        if(p.i) SUBCAT[sg]['i:' + String(p.i)] = changes.sub;
+        SUBCAT_CNT[sg][changes.sub] = (SUBCAT_CNT[sg][changes.sub] || 0) + 1;
+      }catch(e){}
+    }
     try{
       var esc2 = (window.CSS && CSS.escape) ? CSS.escape(p.i) : String(p.i).replace(/"/g, '');
       var nodes = document.querySelectorAll('.card[data-id="' + esc2 + '"], .rail-card[data-id="' + esc2 + '"]');
