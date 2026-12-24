@@ -80,16 +80,25 @@ def main(root):
 
     os.makedirs(os.path.join(data, 'l', 'n'), exist_ok=True)
     os.makedirs(os.path.join(data, 'l', 'c'), exist_ok=True)
+    os.makedirs(os.path.join(data, 'l', 's'), exist_ok=True)
     os.makedirs(os.path.join(data, 'm'), exist_ok=True)
     # stale files from earlier runs?
-    for old in glob.glob(os.path.join(data, 'l', 'n', '*.json')) + glob.glob(os.path.join(data, 'l', 'c', '*.json')) + glob.glob(os.path.join(data, 'm', '*.json')):
+    for old in glob.glob(os.path.join(data, 'l', 'n', '*.json')) + glob.glob(os.path.join(data, 'l', 'c', '*.json')) + glob.glob(os.path.join(data, 'l', 's', '*.json')) + glob.glob(os.path.join(data, 'm', '*.json')):
         os.remove(old)
+
+    def is_del(it):
+        return str(it.get('d') or '').strip() in DEL
 
     def light(it):
         m = it.get('m') or []
         cov = it.get('cv') or (m[0] if m else '')
         vn = (1 if cov else 0) + sum(1 for u in m if u != cov)
-        slug, ck, bk = cmap[str(it['i'])]
+        loc = cmap.get(str(it['i']))
+        if loc:
+            slug, ck, bk = loc
+        else:
+            # 2026-12-24: n 조각에만 남은 삭제분·고아 항목이 있어도 멈추지 않게(x·위치 없음)
+            slug, ck, bk = it.get('x', ''), None, None
         return {
             'i': it['i'], 'n': it.get('n', ''), 'b': it.get('b', ''), 'c': it.get('c', ''),
             'd': it.get('d', ''), 'z': it.get('z', ''), 'x': it.get('x', ''), 't': it.get('t', 0),
@@ -97,11 +106,12 @@ def main(root):
         }
 
     # ---- light n chunks ----
+    # 2026-12-24: 삭제분(deleted-ids.json)은 경량 목록에도 넣지 않는다 — 카드 수·검색과 어긋나지 않게
     n_paths = sorted(glob.glob(os.path.join(data, 'n', '*.json')))
     n_gz_o = n_gz_l = 0
     n_items = 0
     for f in n_paths:
-        arr = json.load(open(f, encoding='utf-8'))
+        arr = [it for it in json.load(open(f, encoding='utf-8')) if not is_del(it)]
         li = [light(it) for it in arr]
         n_items += len(li)
         out = jdump(li).encode('utf-8')
@@ -113,13 +123,71 @@ def main(root):
     c_gz_o = c_gz_l = 0
     c_items = 0
     for f in c_paths:
-        arr = json.load(open(f, encoding='utf-8'))
+        arr = [it for it in json.load(open(f, encoding='utf-8')) if not is_del(it)]
         li = [light(it) for it in arr]
         c_items += len(li)
         out = jdump(li).encode('utf-8')
         open(os.path.join(data, 'l', 'c', os.path.basename(f)), 'wb').write(out)
         c_gz_o += len(gzip.compress(open(f, 'rb').read(), 9))
         c_gz_l += len(gzip.compress(out, 9))
+
+    # ---- 2026-12-24 v2: 세부분류 전용 경량 목록 data/l/s/{g}-{slug}-{k}.json ----
+    # 가방→백팩처럼 적은 분류가 49조각을 순차 스캔(약 22초)하지 않도록, 세부분류별로 300개씩 따로 담는다.
+    # meta.light.sub[g][slug] = {n: 조각수, count: 건수} — index.html 의 subListInfo() 가 읽는다.
+    SUB_SLUG = {
+        'bag': {'숄더·크로스·토트': 'shoulder', '클러치': 'clutch', '백팩': 'backpack'},
+        'clothes': {'아우터': 'outer', '원피스': 'onepiece', '상의': 'top', '하의': 'bottom'},
+        'shoes': {'운동화': 'sneakers', '구두/로퍼': 'loafer', '부츠': 'boots', '샌들/슬리퍼': 'sandal'},
+    }
+    SUB_CHUNK = 300
+    s_dir = os.path.join(data, 'l', 's')
+    os.makedirs(s_dir, exist_ok=True)
+    sub_meta = {}
+    sub_files_n = 0
+    sub_gz = 0
+    for g, smap in SUB_SLUG.items():
+        sf = os.path.join(data, 's-%s.json' % g)
+        if not os.path.isfile(sf):
+            continue
+        rows = json.load(open(sf, encoding='utf-8'))
+        by_d = {}
+        by_i = {}
+        for r in rows:
+            if not r:
+                continue
+            sub = str(r[10] if len(r) > 10 and r[10] is not None else '')
+            if not sub:
+                continue
+            d = str(r[3] if len(r) > 3 and r[3] is not None else '').strip()
+            iid = str(r[5] if len(r) > 5 and r[5] is not None else '')
+            if d:
+                by_d[d] = sub
+            if iid:
+                by_i[iid] = sub
+        buckets_s = {}
+        gfiles = glob.glob(os.path.join(data, 'l', 'n', '%s-*.json' % g))
+        gfiles.sort(key=lambda p: int(re.search(r'-(\d+)\.json$', p).group(1)))
+        for f in gfiles:
+            arr = json.load(open(f, encoding='utf-8'))
+            for it in arr:
+                d = str(it.get('d') or '').strip()
+                iid = str(it.get('i') or '')
+                sub = by_d.get(d) or by_i.get(iid) or ''
+                slug = smap.get(sub)
+                if not slug:
+                    continue
+                buckets_s.setdefault(slug, []).append(it)
+        sub_meta[g] = {}
+        for sub, slug in smap.items():
+            items = buckets_s.get(slug) or []
+            nch = (len(items) + SUB_CHUNK - 1) // SUB_CHUNK
+            sub_meta[g][slug] = {'n': nch, 'count': len(items)}
+            for k in range(nch):
+                part = items[k * SUB_CHUNK:(k + 1) * SUB_CHUNK]
+                raw = jdump(part).encode('utf-8')
+                sub_gz += len(gzip.compress(raw, 9))
+                open(os.path.join(s_dir, '%s-%s-%d.json' % (g, slug, k)), 'wb').write(raw)
+                sub_files_n += 1
 
     # ---- m buckets (full items incl. m) ----
     m_gz = 0
@@ -189,7 +257,10 @@ def main(root):
     # ---- meta.json ----
     upd = time.strftime('%Y-%m-%dT%H:%M:%S', time.gmtime(now)) + '.%03dZ' % int((time.time() % 1) * 1000)
     meta['updated'] = upd
-    meta['light'] = {'tag': upd, 'bucket': BUCKET}
+    # v:2 — index.html lightOn() 은 v===2 이고 stale 이 없고 tag===updated 인 경량 목록만 쓴다.
+    # stale 은 관리자 저장(이름·사진·삭제·이동)이 data/l 을 낡게 만들었을 때 index.html 이 true 로 찍는다.
+    # 이 스크립트를 다시 돌리면 data/l 을 최신 data/n·data/c·data/s 로 다시 만들고 light 객체를 새로 쓴다(stale 해제).
+    meta['light'] = {'v': 2, 'tag': upd, 'bucket': BUCKET, 'sub': sub_meta}
     meta['season'] = {
         'week': {'count': week_n, 'cut': cut},
         'winter': {'count': winter_n},
@@ -201,6 +272,7 @@ def main(root):
     print('light n: orig gz %d KB -> %d KB' % (n_gz_o // 1024, n_gz_l // 1024))
     print('light c: orig gz %d KB -> %d KB' % (c_gz_o // 1024, c_gz_l // 1024))
     print('m buckets: %d KB total, max %d KB (%s)' % (m_gz // 1024, mx[0] // 1024, mx[1]))
+    print('light sub: %d files, %d KB gz, meta=%s' % (sub_files_n, sub_gz // 1024, jdump(sub_meta)))
     print('meta.updated=%s light.bucket=%d season: week=%d cut=%d winter=%d holiday=%d' % (upd, BUCKET, week_n, cut, winter_n, holiday_n))
     print('total meta.total=%s' % total)
     print('done in %.1fs' % (time.time() - t0))
