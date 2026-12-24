@@ -2714,10 +2714,19 @@ window.vividPushState = function(st, url){
   /* 한 번 실패하면 0.8초 뒤 한 번 더 시도한다(2026-12-03 개선 #3 — 한 번의 실패로 화면이 멈추지 않게) */
   function fetchRetry(url, opt, tries){
     tries = (tries == null) ? 1 : tries;
-    return fetch(url, opt).then(function(r){
+    /* 2026-12-24 수리: 요청 하나가 모바일에 매달리면 state.busy 가 영원히 true 로 남아 로딩 점이 멈추지 않았다
+       → 15초 타임아웃(AbortController)을 걸어 실패로 끝내고 기존 catch 가 점을 끄게 한다. */
+    var o = {};
+    if(opt) for(var ok in opt){ if(Object.prototype.hasOwnProperty.call(opt, ok)) o[ok] = opt[ok]; }
+    var ac = (typeof AbortController === 'function') ? new AbortController() : null;
+    var tm = 0;
+    if(ac){ o.signal = ac.signal; tm = setTimeout(function(){ try{ ac.abort(); }catch(e){} }, 15000); }
+    return fetch(url, o).then(function(r){
+      if(tm) clearTimeout(tm);
       if(!r.ok) throw new Error(r.status);
       return r.json();
     }).catch(function(err){
+      if(tm) clearTimeout(tm);
       if(tries <= 0) throw err;
       return new Promise(function(res){ setTimeout(res, 800); }).then(function(){ return fetchRetry(url, opt, tries - 1); });
     });
@@ -6608,6 +6617,7 @@ window.vividPushState = function(st, url){
   function loadNext(){
     if(!META || state.busy) return;
     if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared' || state.mode === 'chk') return;
+    if(state.done && !pendingCards.length){ if(sentinel.style.display !== 'none') sentinel.style.display = 'none'; return; }
     /* 2026-12-18 성능: 대기열에 남은 카드가 있으면 다음 청크를 받기 전에 60장 먼저 이어 그린다.
        (스크롤 앵커링으로 sentinel 이 화면에 고정되지 않게 CSS overflow-anchor:none 을 두어서
         한 묶음 그리면 sentinel 이 내려가 멈춘다 — 화면이 아직 짧아 sentinel 이 가까울 때만 계속 채운다.)
@@ -6616,6 +6626,7 @@ window.vividPushState = function(st, url){
       flushPendingCards(CARD_BATCH);
       if(!pendingCards.length && state.done){ sentinel.style.display = 'none'; return; }
       if(!state.busy && sentinel.getBoundingClientRect().top < window.innerHeight + 700) loadNext();
+      else loadCheckSoon();
       return;
     }
     if(state.done) return;
@@ -6672,7 +6683,12 @@ window.vividPushState = function(st, url){
         return;
       }
       state.busy = false;
-      if(!state.done && sentinel.getBoundingClientRect().top < window.innerHeight + 700) loadNext();
+      /* 2026-12-24 수리: 마지막 청크까지 다 읽었으면(세부 분류 필터로 그 청크에 맞는 상품이 0건이어도)
+         바로 종료로 표시한다. 남은 카드가 없으면 로딩 점 3개를 즉시 숨긴다 — 맨 끝에서 계속 돌던 원인. */
+      if(state.page >= chunkCount()) state.done = true;
+      if(state.done && !pendingCards.length){ sentinel.style.display = 'none'; return; }
+      if((!state.done || pendingCards.length) && sentinel.getBoundingClientRect().top < window.innerHeight + 700) loadNext();
+      else loadCheckSoon();
     }).catch(function(){
       state.busy = false; state.done = true; sentinel.style.display = 'none';
       /* 빈 화면만 남기지 않는다: 첫 조각이면 안내 + [다시 시도], 뒤쪽 실패는 조용한 알림 */
@@ -7172,6 +7188,26 @@ window.vividPushState = function(st, url){
     });
   }, {rootMargin:'700px 0px'});
   io.observe(sentinel);
+  /* 2026-12-24 수리 A: 관성 스크롤 중 카드가 붙으면 sentinel 이 700px 경계를 나갔다 같은 프레임에
+     다시 들어와 IntersectionObserver 가 '들어옴'을 다시 보고하지 않는다 → 점 3개가 영원히 돈다.
+     스크롤 프레임마다 + 멈춘 뒤 350ms 워치독으로 같은 조건을 직접 확인해 loadNext 를 부른다
+     (중복 호출은 state.busy 가 막고, 다 읽었으면 state.done 이 막는다). */
+  var _loadRaf = 0, _loadTo = 0;
+  function loadCheck(){
+    if(!META || state.busy || state.done) return;
+    if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared' || state.mode === 'chk') return;
+    if(sentinel.style.display === 'none') return;
+    if(sentinel.getBoundingClientRect().top < window.innerHeight + 700) loadNext();
+  }
+  function loadCheckSoon(){
+    if(_loadTo) return;
+    _loadTo = setTimeout(function(){ _loadTo = 0; loadCheck(); }, 350);
+  }
+  window.addEventListener('scroll', function(){
+    if(_loadRaf) return;
+    _loadRaf = 1;
+    (window.requestAnimationFrame || function(f){ return setTimeout(f, 16); })(function(){ _loadRaf = 0; loadCheck(); });
+  }, {passive:true});
 
   /* ---------------- 상세 페이지 ---------------- */
   var detail = el('detail'), cur = null, galIdx = 0;
@@ -11243,6 +11279,10 @@ window.vividPushState = function(st, url){
      화면은 누른 즉시 갱신하고(모달 닫힘·카드 이동/삭제), 관리자 바에 «저장 중 N건»과 완료·실패를 보여 준다. */
   var SAVE_Q = Promise.resolve();
   var SAVE_ST = { pending: 0, ok: 0, fail: 0, last: '' };
+  /* 2026-12-24 수리: 각 저장 작업이 ghJsonGetFresh 로 읽은 파일의 blob sha 를 적어 둔다.
+     커밋 직전에 최신 head 의 tree 와 비교해 그 사이 다른 기기·탭이 같은 파일을 바꿨으면
+     옛 내용으로 덮지 않고(충돌) 최신 본문을 다시 읽어 다시 저장한다. */
+  var FRESH_SHA = {};
   var QCLS_ON = false;
   function saveBarPaint(){
     if(!adminBar) return;
@@ -11263,7 +11303,18 @@ window.vividPushState = function(st, url){
   function saveEnqueue(label, jobFn){
     SAVE_ST.pending++;
     saveBarPaint();
-    var run = SAVE_Q.then(function(){ return jobFn(); });
+    function attempt(n){
+      return Promise.resolve().then(function(){ return jobFn(); }).catch(function(err){
+        var m = (err && err.message) || String(err || '');
+        if(n < 2 && (err && err.conflict || /\b(409|422)\b/.test(m))){
+          /* 충돌 — 잠시 뒤 최신 본문을 다시 읽어 같은 작업을 다시 만든다 */
+          FRESH_SHA = {};
+          return new Promise(function(r){ setTimeout(r, 400 + n * 700 + Math.floor(Math.random() * 300)); }).then(function(){ return attempt(n + 1); });
+        }
+        throw err;
+      });
+    }
+    var run = SAVE_Q.then(function(){ FRESH_SHA = {}; return attempt(0); });
     var tail = run.then(function(res){
       try{ SAVE_ST.pending = Math.max(0, SAVE_ST.pending - 1); SAVE_ST.ok++; }catch(e){}
       saveBarPaint();
@@ -11511,12 +11562,12 @@ window.vividPushState = function(st, url){
     var p = rec.p, d = String(p.d || '').trim(), pid = String(p.i || '');
     var srcSlug = rec.srcSlug, dstSlug = rec.dstSlug, srcKey = rec.srcKey, dstS = rec.dstS;
     return Promise.all([
-      ghJsonGet('data/c/' + dstSlug + '-0.json'),
-      ghJsonGet('data/c/' + srcSlug + '-' + rec.srcChunk + '.json'),
-      ghJsonGet('data/s-' + srcKey + '.json'),
-      ghJsonGet('data/s-' + dstS + '.json'),
-      ghJsonGet('data/meta.json'),
-      ghJsonGet('moved.json')
+      ghJsonGetFresh('data/c/' + dstSlug + '-0.json'),
+      ghJsonGetFresh('data/c/' + srcSlug + '-' + rec.srcChunk + '.json'),
+      ghJsonGetFresh('data/s-' + srcKey + '.json'),
+      ghJsonGetFresh('data/s-' + dstS + '.json'),
+      ghJsonGetFresh('data/meta.json'),
+      ghJsonGetFresh('moved.json')
     ]).then(function(res){
       var df = res[0], sf = res[1], srSrc = res[2], srDst = res[3], mf = res[4], mv = res[5];
       var now = new Date().toISOString();
@@ -11629,6 +11680,7 @@ window.vividPushState = function(st, url){
       if(CHK.panel && CHK.panel.classList.contains('on')) chkRender();
     } else if(state.sSub && state.sSub !== sub){
       hideCard(pid, '', true);
+      try{ setCatCount(subCountForView(state.sSub)); }catch(e){}
       try{ updateLine(); }catch(e){}
     }
     showToast((p.n || '') + ' → ' + sub + ' 저장 중…');
@@ -11637,6 +11689,9 @@ window.vividPushState = function(st, url){
       showToast((p.n || '') + ' → ' + sub);
       return sha;
     }, function(e){
+      /* 실패 — 메모리 분류를 원래대로 되돌리고(카드를 뺐으면 목록도 되돌린다) 오류를 알린다 */
+      try{ subIndexSet(p, g, prev || ''); repaintQuickBars(); }catch(e2){}
+      try{ if(state.mode === 'chk'){ if(CHK.panel && CHK.panel.classList.contains('on')) chkRender(); } else if(state.sSub && state.sSub !== sub) refreshViewSub(); }catch(e3){}
       adminFail('세부 분류', e);
       showToast('저장 실패 — 위 관리자 바를 확인해 주세요');
       return null;
@@ -11901,15 +11956,17 @@ window.vividPushState = function(st, url){
       var head = null, t = Date.now() + 'chk';
       return api('/git/ref/heads/' + GH_BRANCH + '?t=' + t, { headers: ghHeaders() }).then(function(ref){
         head = ref.object.sha;
-        return api('/git/trees/' + head + '?recursive=1&t=' + t, { headers: ghHeaders() });
-      }).then(function(tr){
-        return buildEntries().then(function(ents){
-          var map = {};
-          (tr.tree || []).forEach(function(x){ if(x.type === 'blob') map[x.path] = x.sha; });
-          for(var i=0;i<ents.length;i++){
-            var en = ents[i];
-            if(en.sha == null){ if(map[en.path]) return null; }        /* 지우려는 파일이 아직 있으면 아직 반영 전 */
-            else if(map[en.path] !== en.sha) return null;              /* 내용이 다르면 아직 반영 전 */
+        return buildEntries();
+      }).then(function(ents){
+        /* 2026-12-24: recursive tree 대신 파일별 /contents?ref=head 로 blob sha 만 비교한다 */
+        return Promise.all(ents.map(function(en){
+          return api('/contents/' + en.path + '?ref=' + head + '&t=' + Date.now(), { headers: ghHeaders(), cache: 'no-store' })
+            .then(function(c){ return [en, (c && c.sha) || null]; }, function(){ return [en, null]; });
+        })).then(function(rs){
+          for(var i=0;i<rs.length;i++){
+            var en = rs[i][0], cur = rs[i][1];
+            if(en.sha == null){ if(cur) return null; }        /* 지우려는 파일이 아직 있으면 아직 반영 전 */
+            else if(cur !== en.sha) return null;              /* 내용이 다르면 아직 반영 전 */
           }
           return head;
         });
@@ -11922,6 +11979,25 @@ window.vividPushState = function(st, url){
         return api('/git/commits/' + head + '?t=' + t, { headers: ghHeaders() });
       }).then(function(cm){
         baseTree = cm.tree.sha;
+        /* 2026-12-24 수리: 이 작업이 ghJsonGetFresh 로 읽은 파일이 그 사이 최신 head 에서 바뀌었으면
+           옛 내용으로 덮지 않고 충돌로 알린다 — saveEnqueue 가 최신 본문을 다시 읽어 다시 저장한다. */
+        var paths = files.map(function(f){ return f.path; }).filter(function(p){ return FRESH_SHA[p]; });
+        if(!paths.length) return null;
+        /* 파일별로 이 커밋(head)의 blob sha 만 작게 물어본다 — 16MB recursive tree 를 받지 않는다 */
+        return Promise.all(paths.map(function(pp){
+          return api('/contents/' + pp + '?ref=' + head + '&t=' + Date.now(), { headers: ghHeaders(), cache: 'no-store' })
+            .then(function(c){ return [pp, (c && c.sha) || null]; }, function(){ return [pp, null]; });
+        })).then(function(rs){
+          for(var ci = 0; ci < rs.length; ci++){
+            if(rs[ci][1] !== FRESH_SHA[rs[ci][0]]){
+              var ce = new Error('그사이 다른 저장이 먼저 반영됐습니다 (' + rs[ci][0] + ') — 최신 내용으로 다시 저장합니다');
+              ce.conflict = true;
+              throw ce;
+            }
+          }
+          return null;
+        });
+      }).then(function(){
         return buildEntries();
       }).then(function(tree){
         return api('/git/trees', {
@@ -11937,13 +12013,20 @@ window.vividPushState = function(st, url){
         return api('/git/refs/heads/' + GH_BRANCH, {
           method: 'PATCH', headers: ghHeaders(),
           body: JSON.stringify({ sha: cm.sha, force: false })
-        }).then(function(){ return cm.sha; });
+        }).then(function(){ FRESH_SHA = {}; return cm.sha; });
       }).catch(function(e){
         var m = (e && e.message) || '';
-        if(n < 2 && /\b(409|422)\b/.test(m)){
-          return new Promise(function(r){ setTimeout(r, 500 + n * 700); }).then(function(){
-            /* 2026-12-07 개선 #2: 이미 반영된 내용이면 커밋을 새로 만들지 않고 그 head 를 돌려준다 */
-            return alreadyApplied().then(function(applied){ return applied || attempt(n + 1); });
+        if(e && e.conflict) throw e;
+        if(/\b(409|422)\b/.test(m)){
+          return new Promise(function(r){ setTimeout(r, 400); }).then(function(){
+            /* 2026-12-07 개선 #2: 이미 반영된 내용이면 커밋을 새로 만들지 않고 그 head 를 돌려준다.
+               2026-12-24: 아직 반영 전이면 옛 내용으로 다시 시도하지 않고 충돌로 돌려줘 최신 본문으로 다시 읽게 한다. */
+            return alreadyApplied().then(function(applied){
+              if(applied){ FRESH_SHA = {}; return applied; }
+              var ce = new Error('다른 기기에서 먼저 저장했습니다 (' + m.slice(0, 80) + ')');
+              ce.conflict = true;
+              throw ce;
+            });
           });
         }
         throw e;
@@ -12023,9 +12106,10 @@ window.vividPushState = function(st, url){
     items.forEach(function(x){ delIds[String(x.pid || x.p.i || '')] = 1; if(x.d) delCodes[String(x.d)] = 1; });
     var delMain = null, delIdsJson = null, chunks = {}, idxFiles = {}, metaFile = null;
     adminMsg('일괄 삭제 중… (1/4 삭제 목록·원본 보관)');
-    return ghGet('deleted.json').then(function(f){
-      var obj = {};
-      if(f){ try{ obj = JSON.parse(b64d(f.content)) || {}; }catch(e){ obj = {}; } }
+    /* 2026-12-24 수리: 모든 파일을 커밋 직전 최신 head 의 blob(ghJsonGetFresh)으로 읽는다 —
+       contents API 캐시·raw CDN 지연으로 옛 사본을 읽어 방금 한 분류·이동·삭제를 되돌리던 문제를 막는다. */
+    return ghJsonGetFresh('deleted.json').then(function(f){
+      var obj = (f && f.data) || {};
       var list = (obj && obj.items) || [];
       var known = {};
       list.forEach(function(x){ known[String((x && ((x.d != null && String(x.d).trim() !== '') ? x.d : x.i)) || x || '').trim()] = 1; });
@@ -12035,7 +12119,7 @@ window.vividPushState = function(st, url){
       });
       delMain = JSON.stringify({ updated: new Date().toISOString(), items: list }, null, 1);
       delIdsJson = deletedIdsJSON(list);
-      return ghGet('data/deleted.json');
+      return null;
     }).then(function(){
       /* 청크 번호를 모르면(위치 색인이 오래된 경우) 검색 색인에서 그 행의 청크를 찾는다 */
       var missing = items.filter(function(x){ return x.k == null; });
@@ -12046,7 +12130,7 @@ window.vividPushState = function(st, url){
         (byGroup[gk] = byGroup[gk] || []).push(x);
       });
       return Promise.all(Object.keys(byGroup).map(function(gk){
-        return ghJsonGet('data/s-' + gk + '.json').then(function(sf){
+        return ghJsonGetFresh('data/s-' + gk + '.json').then(function(sf){
           if(!sf || !sf.data) return null;
           var rows = sf.data;
           byGroup[gk].forEach(function(x){
@@ -12071,10 +12155,9 @@ window.vividPushState = function(st, url){
       });
       adminMsg('일괄 삭제 중… (2/4 게시글 청크 정리)');
       return Promise.all(keys.map(function(key){
-        return ghGet('data/c/' + key + '.json').then(function(cf){
+        return ghJsonGetFresh('data/c/' + key + '.json').then(function(cf){
           if(!cf) return null;
-          var arr = [];
-          try{ arr = JSON.parse(b64d(cf.content)) || []; }catch(e){ arr = []; }
+          var arr = (cf.data && cf.data.slice) ? cf.data : [];
           var next = arr.filter(function(q){
             var qd = String(q.d || '').trim();
             return !(qd && delCodes[qd]) && !delIds[String(q.i || '')];
@@ -12091,7 +12174,7 @@ window.vividPushState = function(st, url){
         if(groups.indexOf(gk) < 0) groups.push(gk);
       });
       return Promise.all(groups.map(function(gk){
-        return ghJsonGet('data/s-' + gk + '.json').then(function(f){
+        return ghJsonGetFresh('data/s-' + gk + '.json').then(function(f){
           if(!f || !f.data) return null;
           var rows = f.data;
           var next = rows.filter(function(r){
@@ -12105,9 +12188,9 @@ window.vividPushState = function(st, url){
       }));
     }).then(function(){
       adminMsg('일괄 삭제 중… (4/4 상품 수·커밋)');
-      return ghGet('data/meta.json').then(function(f){
-        if(!f) return null;
-        var m = JSON.parse(b64d(f.content));
+      return ghJsonGetFresh('data/meta.json').then(function(f){
+        if(!f || !f.data) return null;
+        var m = f.data;
         items.forEach(function(x){
           m.total = Math.max(0, (m.total || 0) - 1);
           (m.categories || []).forEach(function(c){ if(c.slug === (x.slug || x.p.x)) c.count = Math.max(0, (c.count || 1) - 1); });
@@ -12148,16 +12231,16 @@ window.vividPushState = function(st, url){
     var chunkFile = null, idxFile = null, metaFile = null;
     adminMsg('복구 중… (1/3 게시글 되살리기)');
     showToast('복구 중…');
-    return ghGet('data/c/' + slug + '-' + chunk + '.json').then(function(f){
+    return ghJsonGetFresh('data/c/' + slug + '-' + chunk + '.json').then(function(f){
       var arr = [];
-      if(f){ try{ arr = JSON.parse(b64d(f.content)) || []; }catch(e){ arr = []; } }
+      if(f && f.data && f.data.slice){ arr = f.data.slice(); }
       if(!arr.some(function(q){ return String(q.d || '').trim() === d || (prod.i && q.i === prod.i); })){
         var at = arr.length;
         for(var i=0;i<arr.length;i++){ if((arr[i].t || 0) < (prod.t || 0)){ at = i; break; } }
         arr.splice(at, 0, prod);
       }
       chunkFile = { path: 'data/c/' + slug + '-' + chunk + '.json', content: JSON.stringify(arr) };
-      return ghJsonGet('data/s-' + gk + '.json');
+      return ghJsonGetFresh('data/s-' + gk + '.json');
     }).then(function(f){
       adminMsg('복구 중… (2/3 검색 목록에 넣기)');
       if(f && f.data){
@@ -12174,11 +12257,11 @@ window.vividPushState = function(st, url){
         }
         idxFile = { path: 'data/s-' + gk + '.json', content: JSON.stringify(rows) };
       }
-      return ghGet('data/meta.json');
+      return ghJsonGetFresh('data/meta.json');
     }).then(function(f){
       adminMsg('복구 중… (3/3 상품 수·커밋)');
-      if(f){
-        var m = JSON.parse(b64d(f.content));
+      if(f && f.data){
+        var m = f.data;
         m.total = (m.total || 0) + 1;
         (m.categories || []).forEach(function(c){ if(c.slug === slug) c.count = (c.count || 0) + 1; });
         var mgk = (prod.s === 'jewelry') ? 'watch' : (prod.s || '');
@@ -12186,10 +12269,9 @@ window.vividPushState = function(st, url){
         m.updated = new Date().toISOString();   /* 2026-12-10: 복구도 캐시 키 갱신 */
         metaFile = { path: 'data/meta.json', content: JSON.stringify(m) };
       }
-      return ghGet('deleted.json');
+      return ghJsonGetFresh('deleted.json');
     }).then(function(f){
-      var obj = {};
-      if(f){ try{ obj = JSON.parse(b64d(f.content)) || {}; }catch(e){ obj = {}; } }
+      var obj = (f && f.data) || {};
       var list = (obj.items || []).filter(function(x){ x = x || {}; return String(x.d || x || '').trim() !== d; });
       var out = JSON.stringify({ updated: new Date().toISOString(), items: list }, null, 1);
       var files = [{ path: 'deleted.json', content: out }, { path: 'data/deleted.json', content: out },
@@ -12540,23 +12622,43 @@ window.vividPushState = function(st, url){
      GitHub contents API GET(?ref=main)이 방금 커밋 직후 잠깐 옛 내용을 돌려주어, 그 옛 본문으로
      다음 커밋을 만들면 직전 상품의 분류가 덮였다. 현재 head 커밋의 tree 에서 파일 blob sha 를 찾아
      (내용이 바뀌면 sha 도 바뀌는 불변 blob) 그 blob 을 읽어 항상 최신 본문 위에 저장한다. */
-  function ghJsonGetFresh(path){
-    var base = 'https://api.github.com/repos/' + GH_REPO, t = '?t=' + Date.now() + Math.random();
+  /* 현재 head 커밋의 tree 에서 파일 blob 을 그대로 읽는다(2026-12-24 수리: 모든 저장 경로가 이 함수를 쓴다).
+     읽은 파일의 blob sha 는 FRESH_SHA 에 적어, 커밋 직전 최신 head 와 다르면(다른 탭·기기가 먼저 바꿈)
+     옛 내용으로 덮어쓰지 않고 충돌로 되돌려 다시 읽게 한다. */
+  function ghFreshBlob(path, noTrack){
+    var base = 'https://api.github.com/repos/' + GH_REPO;
     function j(u){ return fetch(u, { headers: ghHeaders(), cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }); }
-    return j(base + '/git/ref/heads/' + GH_BRANCH + t).then(function(ref){
-      if(!ref || !ref.object) return ghJsonGet(path);
-      return j(base + '/git/trees/' + ref.object.sha + '?recursive=1&t=' + Date.now() + Math.random()).then(function(tr){
-        var ent = null;
-        ((tr && tr.tree) || []).forEach(function(x){ if(x.type === 'blob' && x.path === path) ent = x; });
-        if(!ent) return null;
-        return j(base + '/git/blobs/' + ent.sha + '?t=' + Date.now() + Math.random()).then(function(b){
-          if(!b || !b.content) return { sha: ent.sha, data: null };
-          var txt = ''; try{ txt = b64d(b.content); }catch(e){ txt = ''; }
-          var data = null; try{ data = txt ? JSON.parse(txt) : null; }catch(e){ data = null; }
-          return { sha: ent.sha, data: data };
+    return j(base + '/git/ref/heads/' + GH_BRANCH + '?t=' + Date.now() + Math.random()).then(function(ref){
+      if(!ref || !ref.object) return null;
+      /* 2026-12-24 속도 수리 B: 예전엔 /git/trees/{commit}?recursive=1(71,804개·16.75MB)을 파일마다 4번 받았다.
+         이제 브랜치 이름이 아니라 '지금 이 커밋 SHA'로 /contents/{path}?ref={sha} 를 읽는다(불변 커밋이라 옛 캐시가 없다).
+         1MB 를 넘는 파일(data/s-bag.json)은 contents 응답의 content 가 비어 sha 만 오므로, 그 blob 만 따로 읽는다. */
+      return j(base + '/contents/' + path + '?ref=' + ref.object.sha + '&t=' + Date.now() + Math.random()).then(function(c){
+        if(!c) return null;
+        var bsha = c.sha || null;
+        if(bsha && !noTrack){ try{ FRESH_SHA[path] = bsha; }catch(e0){} }
+        if(c.content){
+          var t1 = ''; try{ t1 = b64d(c.content); }catch(e1){ t1 = ''; }
+          return { sha: bsha, text: t1 || null };
+        }
+        if(!bsha) return null;
+        return j(base + '/git/blobs/' + bsha + '?t=' + Date.now() + Math.random()).then(function(b){
+          if(!b || !b.content) return { sha: bsha, text: null };
+          var t2 = ''; try{ t2 = b64d(b.content); }catch(e2){ t2 = ''; }
+          return { sha: bsha, text: t2 || null };
         });
       });
+    });
+  }
+  function ghJsonGetFresh(path){
+    return ghFreshBlob(path).then(function(b){
+      if(!b) return null;
+      var data = null; try{ data = b.text ? JSON.parse(b.text) : null; }catch(e){ data = null; }
+      return { sha: b.sha, data: data };
     }).catch(function(){ return ghJsonGet(path); });
+  }
+  function ghTextGetFresh(path){
+    return ghFreshBlob(path).then(function(b){ return b ? (b.text || '') : ''; }).catch(function(){ return ghRawText(path); });
   }
   function ghJsonPut(path, data, sha, msg){
     return ghPut(path, JSON.stringify(data), sha, msg);
@@ -12855,11 +12957,11 @@ window.vividPushState = function(st, url){
 
     var sameSearch = (srcKey === dstS);
     return Promise.all([
-      ghJsonGet('data/s-' + srcKey + '.json'),
-      sameSearch ? Promise.resolve(null) : ghJsonGet('data/s-' + dstS + '.json'),
-      ghJsonGet('data/c/' + dstSlug + '-0.json'),
-      ghJsonGet('data/meta.json'),
-      ghJsonGet('moved.json')
+      ghJsonGetFresh('data/s-' + srcKey + '.json'),
+      sameSearch ? Promise.resolve(null) : ghJsonGetFresh('data/s-' + dstS + '.json'),
+      ghJsonGetFresh('data/c/' + dstSlug + '-0.json'),
+      ghJsonGetFresh('data/meta.json'),
+      ghJsonGetFresh('moved.json')
     ]).then(function(res){
       var sfSrc = res[0], sfDst = res[1], tfDst = res[2], mf = res[3], mv = res[4];
       var srcRows = (sfSrc && sfSrc.data) ? sfSrc.data.slice() : [];
@@ -12876,7 +12978,7 @@ window.vividPushState = function(st, url){
         opts._undo.prevMoved = _mv0.filter(function(x){ x = x || {}; return String(x.d || '') === d || String(x.i || '') === String(p.i || ''); });
       }
       var srcPath = 'data/c/' + srcSlug + '-' + srcChunk + '.json';
-      return ghJsonGet(srcPath).then(function(cfSrc){
+      return ghJsonGetFresh(srcPath).then(function(cfSrc){
         if(!cfSrc || !cfSrc.data) throw new Error('이전 게시판 청크를 찾지 못했습니다 (' + srcPath + ')');
         var ok = cfSrc.data.some(function(q){ return q.i === p.i || String(q.d || '').trim() === d; });
         if(!ok) throw new Error('이전 게시판에서 상품을 찾지 못했습니다');
@@ -13366,7 +13468,7 @@ window.vividPushState = function(st, url){
       var feedA = (loc && loc[2] != null && loc[2] !== '') ? parseInt(loc[2], 10) : -1;
       var feedG = (loc && loc[3] != null && loc[3] !== '') ? parseInt(loc[3], 10) : -1;
       if(!needS && chunkNo != null && loc && loc.length >= 4) return { sf: null, chunkNo: chunkNo, feedA: feedA, feedG: feedG };
-      return ghJsonGet('data/s-' + srcKey + '.json').then(function(sf){
+      return ghJsonGetFresh('data/s-' + srcKey + '.json').then(function(sf){
         var rows = (sf && sf.data) || [];
         if(chunkNo == null) chunkNo = 0;
         for(var k=0;k<rows.length;k++){
@@ -13393,28 +13495,29 @@ window.vividPushState = function(st, url){
       paths.push('data/meta.json');
       if(changes.sub != null) paths.push('data/ambiguous.json');
       return Promise.all(paths.map(function(pp){
-        return ghGet(pp).catch(function(){ return null; });
+        if(stubPath && pp === stubPath) return ghTextGetFresh(pp).then(function(t){ return t ? { text: t } : null; }).catch(function(){ return null; });
+        return ghJsonGetFresh(pp).catch(function(){ return null; });
       })).then(function(rs){
         var got = {}; paths.forEach(function(pp,i){ got[pp] = rs[i]; });
         var files = [];
         /* 게시글 + 피드: 같은 상품 객체의 이름·설명·사진배열을 바꾼다 */
         [cPath].concat(paths.filter(function(x){ return x.indexOf('data/n/') === 0; })).forEach(function(pp){
-          var f = got[pp]; if(!f || !f.content) return;
-          var arr = []; try{ arr = JSON.parse(b64d(f.content)) || []; }catch(e){ return; }
+          var f = got[pp]; if(!f || !f.data || !f.data.slice) return;
+          var arr = f.data.slice();
           var ok = false;
           for(var k=0;k<arr.length;k++){ if(patch(arr[k])){ ok = true; break; } }
           if(ok) files.push({ path: pp, content: JSON.stringify(arr) });
         });
         /* 목록 썸네일(겉표지) — 1번 사진이 곧 카드 겉표지 */
         var tf = got[tPath];
-        if(tf && tf.content && changes.m && pid){
-          var tobj = {}; try{ tobj = JSON.parse(b64d(tf.content)) || {}; }catch(e){ tobj = {}; }
+        if(tf && tf.data && typeof tf.data === 'object' && changes.m && pid){
+          var tobj = tf.data;
           if(tobj[pid] !== newCover){ tobj[pid] = newCover; files.push({ path: tPath, content: JSON.stringify(tobj) }); }
         }
         /* 상품 스텁(og:image) — 링크 미리보기 사진도 같은 겉표지로 */
         var stf = stubPath ? got[stubPath] : null;
-        if(stf && stf.content && changes.m && oldCover && oldCover !== newCover){
-          var html = b64d(stf.content);
+        if(stf && stf.text && changes.m && oldCover && oldCover !== newCover){
+          var html = stf.text;
           if(html.indexOf(oldCover) >= 0){
             files.push({ path: stubPath, content: html.split(oldCover).join(newCover) });
           }
@@ -13437,7 +13540,7 @@ window.vividPushState = function(st, url){
         }
         /* 수정 기록(edited.json + 사본) — 2026-12-23: 이미 있는 기록(예: ambSet 이 남긴 sub)을 덮어쓰지 않고 합친다 */
         var ef = got['edited.json'], eo = {};
-        if(ef && ef.content){ try{ eo = JSON.parse(b64d(ef.content)) || {}; }catch(e){ eo = {}; } }
+        if(ef && ef.data && typeof ef.data === 'object'){ eo = ef.data; }
         if(!eo.items || typeof eo.items !== 'object' || Object.prototype.toString.call(eo.items) === '[object Array]') eo.items = {};
         var prevRec = eo.items[d || pid];
         var rec = (prevRec && typeof prevRec === 'object') ? prevRec : {};
@@ -13456,9 +13559,9 @@ window.vividPushState = function(st, url){
         /* 세부 카테고리를 정했으면 «애매한 분류» 목록(data/ambiguous.json)에서도 이 상품을 뺀다 — ambSet 과 같은 규칙 */
         if(changes.sub != null){
           var af = got['data/ambiguous.json'];
-          if(af && af.content){
+          if(af && af.data){
             try{
-              var ao = JSON.parse(b64d(af.content));
+              var ao = af.data;
               if(ao && ao.items && ao.items.length){
                 var abefore = ao.items.length;
                 ao.items = ao.items.filter(function(x){ return String(x.i) !== pid && String(x.d) !== d; });
@@ -13471,9 +13574,9 @@ window.vividPushState = function(st, url){
           }
         }
         var mf = got['data/meta.json'];
-        if(mf && mf.content){
+        if(mf && mf.data){
           try{
-            var mo = JSON.parse(b64d(mf.content));
+            var mo = mf.data;
             if(mo && typeof mo === 'object'){
               mo.updated = rec.at;
               /* 2026-12-23: 세부 카테고리만 바꾼 저장(r[10] 만 변경 · data/n·data/c·data/l 카드 불변)은
@@ -13491,18 +13594,8 @@ window.vividPushState = function(st, url){
         }
         if(!files.length) throw new Error('바꿀 파일을 찾지 못했습니다(' + (d || pid) + ')');
         var cmsg = 'Data: edit post ' + (d || pid) + ' in ' + p.x + (changes.sub != null ? ' · sub ' + changes.sub : '') + ' (admin)';
-        return ghCommit(files, cmsg).catch(function(e){
-          /* 다른 기기가 먼저 올린 경우(409/422) 최신 트리로 한 번 더 —
-             2026-12-07 개선 #2: 다만 이미 이 수정이 반영돼 있으면(응답만 유실) 또 커밋하지 않는다 */
-          var m = (e && e.message) || '';
-          if(/\b(409|422)\b/.test(m)) return ghJsonGet('edited.json').catch(function(){ return null; }).then(function(ef){
-            var eo = (ef && ef.data) ? ef.data : {};
-            var cur = (eo && eo.items) ? eo.items[d || pid] : null;
-            if(cur && cur.at === rec.at) return null;
-            return ghCommit(files, 'Data: edit post retry ' + (d || pid) + ' in ' + p.x + ' (admin)');
-          });
-          throw e;
-        });
+        /* 2026-12-24: 409/422·충돌은 ghCommit 이 conflict 로 던지고 saveEnqueue 가 최신 본문을 다시 읽어 재시도한다 */
+        return ghCommit(files, cmsg);
       });
     }).then(function(sha){
       /* 세부 카테고리를 정했으면 «애매한 분류» 패널의 메모리 목록에서도 뺀다 */
@@ -13632,8 +13725,8 @@ window.vividPushState = function(st, url){
     }
   }
   function aaddRawJson(path){
-    return fetch('https://raw.githubusercontent.com/' + GH_REPO + '/' + GH_BRANCH + '/' + path + '?t=' + Date.now(),
-      { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
+    /* 2026-12-24 수리: raw CDN 은 방금 커밋을 몇 초~몇 분 늦게 준다 — 최신 head 의 blob 으로 읽는다 */
+    return ghJsonGetFresh(path).then(function(f){ return (f && f.data) ? f.data : null; }).catch(function(){ return null; });
   }
   /* 폰에서 고른 사진 1장 → 최대 변 1200px JPEG(0.85) base64 */
   function aaddCompress(file){
@@ -13782,14 +13875,14 @@ window.vividPushState = function(st, url){
     var groupKeys = ((META.groups) || []).map(function(g){ return g.key; });
     var otherKeys = groupKeys.filter(function(k){ return k !== groupKey; });
     Promise.all([
-      ghJsonGet('data/meta.json'),
-      ghJsonGet('data/nx.json'),
-      ghJsonGet('data/c/' + slug + '-0.json'),
-      ghJsonGet('data/t/' + slug + '-0.json'),
-      ghJsonGet('data/n/all-0.json'),
-      ghJsonGet('data/n/' + groupKey + '-0.json'),
-      ghJsonGet('data/s-' + groupKey + '.json'),
-      ghJsonGet('data/deleted-ids.json'),
+      ghJsonGetFresh('data/meta.json'),
+      ghJsonGetFresh('data/nx.json'),
+      ghJsonGetFresh('data/c/' + slug + '-0.json'),
+      ghJsonGetFresh('data/t/' + slug + '-0.json'),
+      ghJsonGetFresh('data/n/all-0.json'),
+      ghJsonGetFresh('data/n/' + groupKey + '-0.json'),
+      ghJsonGetFresh('data/s-' + groupKey + '.json'),
+      ghJsonGetFresh('data/deleted-ids.json'),
       Promise.all(otherKeys.map(function(k){ return aaddRawJson('data/s-' + k + '.json'); }))
     ]).then(function(rs){
       var gotMeta = rs[0], gotNx = rs[1], gotC = rs[2], gotT = rs[3], gotAll = rs[4], gotG = rs[5], gotS = rs[6], gotDel = rs[7];
@@ -13837,7 +13930,7 @@ window.vividPushState = function(st, url){
       if(size){ if(!tObj._s || typeof tObj._s !== 'object') tObj._s = {}; tObj._s[pid] = size; }
       files.push({ path: 'data/t/' + slug + '-0.json', content: JSON.stringify(tObj) });
       var shard = piHash(pid);
-      return ghJsonGet('data/pi/' + shard + '.json').catch(function(){ return null; }).then(function(gotPi){
+      return ghJsonGetFresh('data/pi/' + shard + '.json').catch(function(){ return null; }).then(function(gotPi){
         var piObj = (gotPi && gotPi.data && typeof gotPi.data === 'object') ? gotPi.data : {};
         piObj[pid] = [slug, 0, 0, 0];
         files.push({ path: 'data/pi/' + shard + '.json', content: JSON.stringify(piObj) });
