@@ -5031,7 +5031,7 @@ window.vividPushState = function(st, url){
   /* 2026-12-23 지은님 확정 세부 카테고리: 이번 1차 배포는 신발 운동화·구두/로퍼·부츠·샌들/슬리퍼만 연다.
      가방 토트백·숄더백·크로스백·백팩 / 의류 아우터·원피스는 분류가 쌓인 뒤 다음 배포에 연다.
      값은 검색 색인(data/s-*.json) 11번째 칸 r[10] 에 적힌다. */
-  var BAG_SUBS = ['토트백', '숄더백', '크로스백', '백팩'];
+  var BAG_SUBS = ['숄더·크로스·토트', '클러치', '백팩'];
   var CLOTHES_SUBS = ['아우터', '원피스', '상의', '하의'];
   var SHOES_SUBS = ['운동화', '구두/로퍼', '부츠', '샌들/슬리퍼'];
   function itemSubsOf(group){
@@ -10841,7 +10841,7 @@ window.vividPushState = function(st, url){
        (edited.json 에도 sub 로 남긴다 · 한 커밋). 손님 화면 세부 분류 칩이 이 r[10] 을 읽는다. */
   var AMB = {panel:null, body:null, stat:null, tabs:null, btn:null, qbtn:null, list:[], loaded:false, filter:'all', busy:{}};
   var AMB_SUBS = {
-    bag: ['토트백', '숄더백', '크로스백', '백팩'],
+    bag: ['숄더·크로스·토트', '클러치', '백팩'],
     clothes: ['아우터', '원피스', '상의', '하의'],
     shoes: ['운동화', '구두/로퍼', '부츠', '샌들/슬리퍼']
   };
@@ -11335,10 +11335,10 @@ window.vividPushState = function(st, url){
   function adminSubSaveJob(p, g, sub){
     var d = String(p.d || '').trim(), pid = String(p.i || '');
     return Promise.all([
-      ghJsonGet('data/s-' + g + '.json'),
-      ghJsonGet('edited.json'),
-      ghJsonGet('data/meta.json'),
-      ghJsonGet('data/ambiguous.json')
+      ghJsonGetFresh('data/s-' + g + '.json'),
+      ghJsonGetFresh('edited.json'),
+      ghJsonGetFresh('data/meta.json'),
+      ghJsonGetFresh('data/ambiguous.json')
     ]).then(function(res){
       var sf = res[0], ef = res[1], mf = res[2], af = res[3];
       var rows = (sf && sf.data) ? sf.data.slice() : [];
@@ -11460,7 +11460,7 @@ window.vividPushState = function(st, url){
   function admUndoSubJob(rec){
     var p = rec.p, g = String(rec.g || p.s || ''), d = String(p.d || '').trim(), pid = String(p.i || '');
     return Promise.all([
-      ghJsonGet('data/s-' + g + '.json'), ghJsonGet('edited.json'), ghJsonGet('data/meta.json'), ghJsonGet('data/ambiguous.json')
+      ghJsonGetFresh('data/s-' + g + '.json'), ghJsonGetFresh('edited.json'), ghJsonGetFresh('data/meta.json'), ghJsonGetFresh('data/ambiguous.json')
     ]).then(function(res){
       var sf = res[0], ef = res[1], mf = res[2], af = res[3];
       var rows = (sf && sf.data) ? sf.data.slice() : [];
@@ -12535,6 +12535,28 @@ window.vividPushState = function(st, url){
       try{ data = JSON.parse(txt); }catch(e){ data = null; }
       return { sha: f.sha, data: data };
     });
+  }
+  /* 2026-12-24 수리: 빠른 분류 연타 때 직전 분류 r[10] 이 옛 값으로 되돌아가던 원인 —
+     GitHub contents API GET(?ref=main)이 방금 커밋 직후 잠깐 옛 내용을 돌려주어, 그 옛 본문으로
+     다음 커밋을 만들면 직전 상품의 분류가 덮였다. 현재 head 커밋의 tree 에서 파일 blob sha 를 찾아
+     (내용이 바뀌면 sha 도 바뀌는 불변 blob) 그 blob 을 읽어 항상 최신 본문 위에 저장한다. */
+  function ghJsonGetFresh(path){
+    var base = 'https://api.github.com/repos/' + GH_REPO, t = '?t=' + Date.now() + Math.random();
+    function j(u){ return fetch(u, { headers: ghHeaders(), cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }); }
+    return j(base + '/git/ref/heads/' + GH_BRANCH + t).then(function(ref){
+      if(!ref || !ref.object) return ghJsonGet(path);
+      return j(base + '/git/trees/' + ref.object.sha + '?recursive=1&t=' + Date.now() + Math.random()).then(function(tr){
+        var ent = null;
+        ((tr && tr.tree) || []).forEach(function(x){ if(x.type === 'blob' && x.path === path) ent = x; });
+        if(!ent) return null;
+        return j(base + '/git/blobs/' + ent.sha + '?t=' + Date.now() + Math.random()).then(function(b){
+          if(!b || !b.content) return { sha: ent.sha, data: null };
+          var txt = ''; try{ txt = b64d(b.content); }catch(e){ txt = ''; }
+          var data = null; try{ data = txt ? JSON.parse(txt) : null; }catch(e){ data = null; }
+          return { sha: ent.sha, data: data };
+        });
+      });
+    }).catch(function(){ return ghJsonGet(path); });
   }
   function ghJsonPut(path, data, sha, msg){
     return ghPut(path, JSON.stringify(data), sha, msg);
