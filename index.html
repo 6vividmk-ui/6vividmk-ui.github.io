@@ -62,9 +62,14 @@
 }
 </script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%230B0B0D'/><text x='50' y='68' font-family='Georgia' font-size='58' fill='%23D9A38E' text-anchor='middle'>V</text></svg>">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@400&display=swap" rel="stylesheet">
+<!-- 2026-12-24 성능: 폰트 CSS를 렌더 차단 없이 비동기로 받는다(preload+onload). 실제 쓰는 굵기만: Cormorant 400/500/700(600 미사용 제거, 700은 순위 뱃지) · Noto Sans KR 300/400/500/700 · Noto Serif KR 400 -->
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@400&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Noto+Serif+KR:wght@400&display=swap"></noscript>
 <style>
 :root{
   /* 2026-12-10 지은님 지시: 올블랙 + 샴페인 골드 리뉴얼 → 2026-12-23 지은님 지시: 블랙 + 로즈골드 고급화 */
@@ -2615,8 +2620,11 @@ window.vividPushState = function(st, url){
   function loadDeletedFull(fresh){
     if(DEL_FULL_P) return DEL_FULL_P;
     /* fresh===false: ?t·no-store 없이 요청해 브라우저 캐시를 쓴다(뒤에서 조용히 맞추는 용도) */
-    var opt = fresh === false ? undefined : { cache: 'no-store' };
-    var q = fresh === false ? '' : ('?t=' + Date.now());
+    /* 2026-12-24 성능: 손님은 DATA_V(meta.updated) 버전 쿼리로 브라우저 캐시를 쓴다(매번 캐시를 깨지 않음).
+       관리자(?admin=1)와 DATA_V 가 아직 없는 첫 호출만 예전처럼 no-store + ?t 로 최신을 확인한다. */
+    var guestV = (fresh !== false && !ADMIN && DATA_V);
+    var opt = (fresh === false || guestV) ? undefined : { cache: 'no-store' };
+    var q = fresh === false ? '' : (guestV ? ('?v=' + encodeURIComponent(DATA_V)) : ('?t=' + Date.now()));
     /* 2026-12-24: 관리자(?admin=1)는 Pages 빌드 지연(1~2분)을 건너뛰고 GitHub API 현재 main의 삭제 목록을 바로 읽는다 */
     var delBase = (ADMIN && admToken() && fresh !== false)
       ? admFreshGet('deleted.json').then(function(o){ if(o && (o.items || o.ids)) return o; return fetchRetry('deleted.json' + q, opt, 0); })
@@ -2651,7 +2659,11 @@ window.vividPushState = function(st, url){
   function loadMerged(){
     if(mergedPromise) return mergedPromise;
     function grab(path){
-      return fetch(path + '?t=' + Date.now(), { cache: 'no-store' }).then(function(r){
+      /* 2026-12-24 성능: 손님은 DATA_V 버전 쿼리로 캐시를 쓴다(매번 no-store 로 받지 않음) */
+      var gv = (!ADMIN && DATA_V);
+      var u = path + (gv ? ('?v=' + encodeURIComponent(DATA_V)) : ('?t=' + Date.now()));
+      var o = gv ? undefined : { cache: 'no-store' };
+      return fetch(u, o).then(function(r){
         if(!r.ok) return null; return r.json();
       }).catch(function(){ return null; });
     }
