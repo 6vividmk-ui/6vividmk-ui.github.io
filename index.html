@@ -2111,6 +2111,8 @@ window.vividPushState = function(st, url){
   /* 2026-12-24 성능: 첫 화면에서 카드 60장(사진 60장)이 한꺼번에 내려받아 LTE 대역폭을 나눠 먹던 것을
      24장 먼저 → 스크롤에 맞춰 이어 그리게 줄인다(순서·개수는 그대로). */
   var CARD_BATCH = 24, pendingCards = [];
+  /* 2026-12-24 성능: 스크롤이 바닥에 닿기 전에 다음 조각을 미리 받는다(경량 1조각 32KB gz) */
+  var LOAD_AHEAD = 1100;
   /* 지갑·모자·스카프·벨트·시계·주얼리는 브랜드가 아니라 품목이므로 '전체' 브랜드 칩 집계에서 뺀다 */
   var ITEMTYPE = {wallet:1, hat:1, scarf:1, belt:1, jewelry:1, watch:1};
 
@@ -2615,7 +2617,11 @@ window.vividPushState = function(st, url){
     /* fresh===false: ?t·no-store 없이 요청해 브라우저 캐시를 쓴다(뒤에서 조용히 맞추는 용도) */
     var opt = fresh === false ? undefined : { cache: 'no-store' };
     var q = fresh === false ? '' : ('?t=' + Date.now());
-    DEL_FULL_P = fetchRetry('deleted.json' + q, opt, 0)
+    /* 2026-12-24: 관리자(?admin=1)는 Pages 빌드 지연(1~2분)을 건너뛰고 GitHub API 현재 main의 삭제 목록을 바로 읽는다 */
+    var delBase = (ADMIN && admToken() && fresh !== false)
+      ? admFreshGet('deleted.json').then(function(o){ if(o && (o.items || o.ids)) return o; return fetchRetry('deleted.json' + q, opt, 0); })
+      : fetchRetry('deleted.json' + q, opt, 0);
+    DEL_FULL_P = delBase
       .catch(function(){ return fetchRetry('data/deleted.json' + q, opt, 0); })
       .then(function(o){
         var items = (o && (o.items || o.ids)) || o || [];
@@ -2722,9 +2728,11 @@ window.vividPushState = function(st, url){
     var tm = 0;
     if(ac){ o.signal = ac.signal; tm = setTimeout(function(){ try{ ac.abort(); }catch(e){} }, 15000); }
     return fetch(url, o).then(function(r){
-      if(tm) clearTimeout(tm);
-      if(!r.ok) throw new Error(r.status);
-      return r.json();
+      if(!r.ok){ if(tm) clearTimeout(tm); throw new Error(r.status); }
+      /* 2026-12-24: 응답 헤더 뒤 본문(r.json)을 읽다 멈추는 경우에도 15초에 끊기게
+         타이머를 본문 파싱이 끝날 때까지 유지한다(로딩 점 무한 정지 방지). */
+      return r.json().then(function(j){ if(tm) clearTimeout(tm); return j; },
+        function(e){ if(tm) clearTimeout(tm); throw e; });
     }).catch(function(err){
       if(tm) clearTimeout(tm);
       if(tries <= 0) throw err;
@@ -2744,14 +2752,33 @@ window.vividPushState = function(st, url){
        자동으로 기존 원본 조각(data/n·data/c)으로 돌아가 화면이 어긋나지 않는다.
      · 관리자(?admin=1)는 원본 조각만 쓴다. */
   function lightOn(){
-    return !ADMIN && !!(META && META.light && META.light.tag && META.light.tag === META.updated);
+    /* 2026-12-24 수리 D/경량화: 관리자(?admin=1)도 목록 카드·피드는 경량 목록(data/l)을 쓴다.
+       상세(openProduct)·수정·이동·삭제·빠른분류는 ensureFull(p)로 원본(data/m·data/c)을 먼저 채운 뒤 실행한다.
+       · light.v===2 : build_light.py v2(세부분류 전용 data/l/s 포함)가 만든 목록만 쓴다.
+         (v 표시가 없는 예전 meta.light 로는 경량 목록을 쓰지 않는다 — 낡은 data/l 노출 방지)
+       · light.stale : 이름·사진·삭제·이동처럼 경량 목록 내용을 바꾸는 저장이 있으면 true 로 찍혀
+         경량 목록을 버리고 최신 원본(data/n·data/c)을 읽는다 — "수정한게 반영 안 됨" 방지. */
+    return !!(META && META.light && META.light.v === 2 && !META.light.stale && META.light.tag && META.light.tag === META.updated);
+  }
+  /* 목록 카드가 경량이면 s(대분류 키)가 없다 — 품목 슬러그(x)의 분류(group)로 대신 찾는다 */
+  function prodGroupKey(p){
+    if(!p) return '';
+    if(p.s) return String(p.s);
+    var c = (p.x && typeof CATS === 'object' && CATS && CATS[p.x]) ? CATS[p.x] : null;
+    return (c && c.group) ? String(c.group) : '';
   }
   function listPath(path){
     if(!lightOn()) return path;
     var m = /^data\/(n|c)\/([^?#]+)\.json/.exec(path);
     return m ? ('data/l/' + m[1] + '/' + m[2] + '.json') : path;
   }
-  function listFetch(path){ return fetchJSON(listPath(path)); }
+  function listFetch(path){
+    var u = listPath(path);
+    /* 2026-12-24: 관리자(?admin=1)는 GitHub Pages 빌드가 1~2분 늦거나 실패해도 방금 저장한 내용을
+       바로 봐야 한다. 토큰이 있으면 현재 main 커밋의 파일을 GitHub API로 직접 읽고, 실패하면 기존 fetch로. */
+    if(ADMIN && admToken()) return admFreshGet(u).then(function(d){ return (d != null) ? d : fetchJSON(u); });
+    return fetchJSON(u);
+  }
   function photoN(p){ return (p && Array.isArray(p.m)) ? p.m.length : ((p && p._n) || 0); }
   function vsCount(p){
     if(p && Array.isArray(p.m)) return vsCardList(p).length;
@@ -2761,7 +2788,7 @@ window.vividPushState = function(st, url){
   function lightCChunk(slug, chunk){
     var key = slug + '-' + chunk;
     if(!LC_P[key]){
-      LC_P[key] = fetchJSON('data/l/c/' + key + '.json').then(function(ll){ return (ll && ll.length) ? ll : null; })
+      LC_P[key] = admFetchJson('data/l/c/' + key + '.json').then(function(ll){ return (ll && ll.length) ? ll : null; })
         .catch(function(){ return null; });
     }
     return LC_P[key];
@@ -2769,7 +2796,7 @@ window.vividPushState = function(st, url){
   function mBucket(slug, chunk, bucket){
     var key = slug + '-' + chunk + '-' + bucket;
     if(!MB_P[key]){
-      MB_P[key] = fetchJSON('data/m/' + key + '.json').then(function(o){ return (o && typeof o === 'object') ? o : null; })
+      MB_P[key] = admFetchJson('data/m/' + key + '.json').then(function(o){ return (o && typeof o === 'object') ? o : null; })
         .catch(function(){ return null; });
     }
     return MB_P[key];
@@ -3152,7 +3179,11 @@ window.vividPushState = function(st, url){
   }, 8000);
 
   function bootMeta(){
-  fetchRetry('data/meta.json?t=' + Date.now(), { cache: 'no-store' })
+  bootGuard();
+  var _metaP = (ADMIN && admToken())
+    ? admFreshGet('data/meta.json').then(function(d){ return d || fetchRetry('data/meta.json?t=' + Date.now(), { cache: 'no-store' }); })
+    : fetchRetry('data/meta.json?t=' + Date.now(), { cache: 'no-store' });
+  _metaP
     .then(function(m){
     DATA_V = m.updated || String(Date.now());
     META = m;
@@ -3187,6 +3218,47 @@ window.vividPushState = function(st, url){
     var b = document.getElementById('bootRetry');
     if(b) b.addEventListener('click', function(){ grid.innerHTML = ''; bootMeta(); });
   });
+  }
+  /* 2026-12-24: 부팅 15초 보증 — 느린 회선·멈춘 요청 때문에 TODAY UPDATE 가 '불러오는 중…'에,
+     ALL ITEMS 가 로딩 점 3개에 15초 넘게 머물지 않게 한다.
+     · 12초: 아직 첫 화면이 안 나왔으면 폴백 안내(+ [다시 시도])로 바꾼다.
+     · 15초: 그래도 안 나왔으면 로딩 점을 끄고 안내를 확실히 보여 준다.
+     늦게라도 데이터가 오면 paintToday()·appendCards() 가 정상 화면으로 덮어 그린다. */
+  /* 핸들은 hoisting 전에 bootMeta() 가 먼저 불릴 수 있어 초기값 대입을 두지 않는다 */
+  var _bootGuardT1, _bootGuardT2;
+  function bootSlowHTML(){
+    return '<div class="empty" id="feedSlow"><div class="big">조금만 더 기다려 주세요</div>' +
+      '<p>상품 목록을 아직 불러오고 있어요.<br>잠시 뒤 새로고침하거나 아래 [다시 시도]를 눌러 주세요.</p>' +
+      '<button type="button" class="boot-retry" id="feedSlowRetry">다시 시도</button></div>';
+  }
+  function bootSlowRetry(){
+    try{ firstChunkP = null; todayBrandP = null; }catch(e){}
+    try{ state.busy = false; grid.innerHTML = ''; reset(); updateLine(); }catch(e){}
+    try{ loadNext(); loadMoreFill(); }catch(e){}
+    try{ loadRails(); }catch(e){}
+    bootGuard();
+  }
+  function bootGuard(){
+    if(_bootGuardT1) clearTimeout(_bootGuardT1);
+    if(_bootGuardT2) clearTimeout(_bootGuardT2);
+    function todaySlow(){
+      var lab = el('todayDate'), box = el('todayGrid');
+      if(TODAY_TAB !== 'today') return;
+      if(todayItems.length) return;
+      if(lab && /불러오는 중/.test(lab.textContent)) lab.textContent = '최신순';
+      if(box && !box.querySelector('.card')) box.innerHTML = '<div class="best-empty" id="todaySlow">오늘 신상이 아직 안 들어왔어요.<br>잠시 뒤 새로고침해 주세요.</div>';
+    }
+    function feedSlow(){
+      if(state.mode !== 'feed' || state.items.length || state.done) return;
+      if(sentinel) sentinel.style.display = 'none';
+      if(!document.getElementById('feedSlow')){
+        grid.innerHTML = bootSlowHTML();
+        var b = document.getElementById('feedSlowRetry');
+        if(b) b.addEventListener('click', bootSlowRetry);
+      }
+    }
+    _bootGuardT1 = setTimeout(function(){ try{ todaySlow(); feedSlow(); }catch(e){} }, 12000);
+    _bootGuardT2 = setTimeout(function(){ try{ todaySlow(); feedSlow(); }catch(e){} }, 15000);
   }
   /* 삭제 목록이 늦게 도착했을 때: 이미 그린 카드 중 삭제된 것을 걷어내고 다시 그린다 */
   function applyDeletedView(){
@@ -3557,7 +3629,10 @@ window.vividPushState = function(st, url){
     searchBusy = true;
     var files = (META && META.groups && META.groups.length) ? META.groups.map(function(g){ return g.key; }) : ['bag','clothes','shoes','wallet','watch','jewelry','hat','belt'];
     searchPromise = Promise.all(files.map(function(k){
-      return fetchJSON('data/s-' + k + '.json').catch(function(){ return []; });
+      var p = (ADMIN && admToken())
+        ? admFreshGet('data/s-' + k + '.json').then(function(d){ return d || fetchJSON('data/s-' + k + '.json'); })
+        : fetchJSON('data/s-' + k + '.json');
+      return p.catch(function(){ return []; });
     })).then(function(parts){
       var arr = [];
       /* r[9] = 색상 태그(k 배열) 문자열 — 2026-12-01 추가. 9칸짜리 옛 파일도 그대로 읽힌다. */
@@ -4124,7 +4199,7 @@ window.vividPushState = function(st, url){
           if(full){ var pref0 = (slug && CATS[slug]) ? {kind:'c', key:slug} : null; openProduct(full, push !== false, pref0, navList); }
         });
       }
-      return fetchJSON('data/c/' + slug + '-' + chunk + '.json').then(function(list){
+      return admFetchJson('data/c/' + slug + '-' + chunk + '.json').then(function(list){
         lastChunkList = list;
         regChunk('c', slug, chunk, list);
         var pref = (slug && CATS[slug]) ? {kind:'c', key:slug} : null;
@@ -4454,7 +4529,7 @@ window.vividPushState = function(st, url){
           openProduct(full, false, pref0); return true;
         });
       }
-      return fetchJSON('data/c/' + slug + '-' + k + '.json').then(function(list){
+      return admFetchJson('data/c/' + slug + '-' + k + '.json').then(function(list){
         lastChunkList = list;
         regChunk('c', slug, k, list);
         var pref = CATS[slug] ? {kind:'c', key:slug} : null;
@@ -5744,7 +5819,7 @@ window.vividPushState = function(st, url){
         if(state.done){
           state.busy = false;
           if(pendingCards.length){
-            if(sentinel.getBoundingClientRect().top < window.innerHeight + 700) loadNext();
+            if(sentinel.getBoundingClientRect().top < window.innerHeight + LOAD_AHEAD) loadNext();
           } else {
             sentinel.style.display = 'none';
             if(!state.items.length) feedFail();
@@ -5756,7 +5831,7 @@ window.vividPushState = function(st, url){
           if(state.page >= total && !pendingCards.length){
             state.done = true; sentinel.style.display = 'none';
             if(!state.items.length) feedFail();
-          } else if(sentinel.getBoundingClientRect().top < window.innerHeight + 700){
+          } else if(sentinel.getBoundingClientRect().top < window.innerHeight + LOAD_AHEAD){
             loadNext();
           }
           return;
@@ -6099,7 +6174,11 @@ window.vividPushState = function(st, url){
     if(key !== 'bag' && key !== 'clothes' && key !== 'shoes') return Promise.resolve(null);
     if(SUBCAT[key]) return Promise.resolve(SUBCAT[key]);
     if(SUBCAT_P[key]) return SUBCAT_P[key];
-    SUBCAT_P[key] = fetchJSON('data/s-' + key + '.json').then(function(rows){
+    /* 2026-12-24: 관리자(?admin=1)는 Pages 지연을 건너뛰고 GitHub API 현재 main의 세부분류 색인을 바로 읽는다 */
+    var _siP = (ADMIN && admToken())
+      ? admFreshGet('data/s-' + key + '.json').then(function(d){ return d || fetchJSON('data/s-' + key + '.json'); })
+      : fetchJSON('data/s-' + key + '.json');
+    SUBCAT_P[key] = _siP.then(function(rows){
       var m = {}, cnt = {}, byslug = {};
       (rows || []).forEach(function(r){
         if(!r) return;
@@ -6292,6 +6371,12 @@ window.vividPushState = function(st, url){
     if(state.mode === 'acc') accReset();
   }
   function updateLine(){ syncSharedView(); syncWishView(); updateLineRaw(); renderSearchNote(); renderWishBar(); renderRecent(); syncDocTitle(); }
+  /* 2026-12-24: 스크롤 중 카드를 이어 그릴 때마다 updateLine 이 DOM 을 여러 번 고치지 않게 한 프레임에 한 번만 */
+  var _updRaf = 0;
+  function updateLineSoon(){
+    if(_updRaf) return;
+    _updRaf = (window.requestAnimationFrame || function(f){ return setTimeout(f, 16); })(function(){ _updRaf = 0; updateLine(); });
+  }
   /* 2026-12-17 개선 #2: 찜 화면에서만 「카테고리로 골라보기」 버튼을 보여 주고, 접힌 상태면 탭을 감춘다.
      찜 화면에 들어올 때는 항상 접힌 채로 시작해 첫 상품이 바로 보이게 한다. */
   var wishCatFold = true;
@@ -6496,6 +6581,28 @@ window.vividPushState = function(st, url){
   (function(){ sortFromURL(); renderSort(); })();
 
   /* 정렬: 최신순(new)은 앞 페이지부터, 오래된순(old)은 끝 페이지부터 되짚으며 각 페이지 배열도 뒤집는다 */
+  /* 2026-12-24 수리 D: 세부분류 전용 경량 목록(data/l/s/{g}-{key}-{k}.json — build_light.py v2가 생성).
+     예: 가방 → 백팩은 49조각을 하나씩 필터링(약 22초)하는 대신 작은 파일 1개만 받는다.
+     파일/정보가 없으면(예전 데이터) 지금처럼 그룹 목록을 읽으며 subcatHit 로 거른다. */
+  var SUB_SLUG = {
+    bag: {'숄더·크로스·토트':'shoulder', '클러치':'clutch', '백팩':'backpack'},
+    clothes: {'아우터':'outer', '원피스':'onepiece', '상의':'top', '하의':'bottom'},
+    shoes: {'운동화':'sneakers', '구두/로퍼':'loafer', '부츠':'boots', '샌들/슬리퍼':'sandal'}
+  };
+  function subListInfo(){
+    if(!state.sSub || state.mode !== 'feed' || state.cat || state.brand || seasonOn()) return null;
+    if(!lightOn()) return null;
+    var g = groupKeyOf(state.group);
+    var sl = (g && SUB_SLUG[g] && SUB_SLUG[g][state.sSub]) ? SUB_SLUG[g][state.sSub] : '';
+    if(!g || !sl) return null;
+    var si = META && META.light && META.light.sub && META.light.sub[g] && META.light.sub[g][sl];
+    if(!si || !(si.n > 0)) return null;
+    /* 2026-12-24: 그 뒤 관리자가 세부분류(r[10])를 바꿨으면 data/l/s 전용 목록 건수와 data/s 색인 건수가
+       달라진다(관리자 분류 저장은 data/s·edited·meta 만 고치고 data/l/s 는 다시 만들지 않는다).
+       이때는 낡은 전용 목록을 쓰지 않고 그룹 목록을 받으며 subcatHit(subcatOf → data/s)로 거른다. */
+    if(SUBCAT[g] && SUBCAT_CNT[g] && (SUBCAT_CNT[g][state.sSub] || 0) !== (si.count || 0)) return null;
+    return { g: g, slug: sl, n: si.n, count: si.count || 0 };
+  }
   function chunkCount(){
     if(state.mode === 'brand'){
       return state.queue ? state.queue.length : 0;
@@ -6504,6 +6611,8 @@ window.vividPushState = function(st, url){
       var c = CATS[state.cat];
       return c ? (c.chunks || 0) : 0;
     }
+    var sub = subListInfo();
+    if(sub) return sub.n;
     var g = groupOf(state.group);
     return g.chunks || 0;
   }
@@ -6512,7 +6621,56 @@ window.vividPushState = function(st, url){
       var r = state.queue && state.queue[idx];
       return r ? ('data/c/' + r.s + '-' + r.k + '.json') : '';
     }
+    var sub = subListInfo();
+    if(sub) return 'data/l/s/' + sub.g + '-' + sub.slug + '-' + idx + '.json';
     return (state.mode === 'cat' ? 'data/c/' + state.cat + '-' : 'data/n/' + groupOf(state.group).key + '-') + idx + '.json';
+  }
+  /* 2026-12-24: 다음 조각 미리 받기 — 스크롤이 끝에 닿기 전에 다음 조각(경량 32KB gz)을 받아 두고,
+     그 안의 다음 카드 썸네일도 미리 워밍해 둔다. 스크롤 중 검정 빈 화면/깜빡임을 줄인다. */
+  var CHUNK_PRE = {}, CHUNK_PRE_ORDER = [];
+  function preChunk(url){
+    if(!url || CHUNK_PRE[url]) return;
+    var p = listFetch(url).then(function(l){
+      if(l) prewarmInOrder(l, 24);
+      return l;
+    }).catch(function(){ delete CHUNK_PRE[url]; return null; });
+    CHUNK_PRE[url] = p;
+    CHUNK_PRE_ORDER.push(url);
+    while(CHUNK_PRE_ORDER.length > 4){
+      var old = CHUNK_PRE_ORDER.shift();
+      if(old !== url) delete CHUNK_PRE[old];
+    }
+  }
+  function getChunk(url){
+    var p = CHUNK_PRE[url];
+    if(p){ delete CHUNK_PRE[url]; return p.then(function(l){ return l || listFetch(url); }); }
+    return listFetch(url);
+  }
+  function prefetchNextChunk(reqMode, reqGen){
+    if(!META || state.mode !== reqMode || (state.gen || 0) !== reqGen) return;
+    if(reqMode !== 'feed' && reqMode !== 'cat' && reqMode !== 'brand') return;
+    if(seasonOn() && reqMode === 'feed') return;
+    var total = chunkCount();
+    var nidx = state.sort === 'old' ? (total - 1 - state.page) : state.page;
+    if(nidx < 0 || nidx >= total) return;
+    var nurl = chunkUrl(nidx);
+    if(nurl) preChunk(nurl);
+  }
+  /* 곧 화면에 붙을 카드의 썸네일을 미리 받아 둔다(디코드 한 이미지는 잡아 두지 않는다 — 메모리 압박 방지) */
+  function prewarmList(list, from, n){
+    if(!list || !list.length) return;
+    from = from || 0;
+    var end = Math.min(list.length, from + (n || 24));
+    for(var i = from; i < end; i++){
+      var p = list[i]; if(!p) continue;
+      var u = covOf(p); if(!u) continue;
+      try{ var im = new Image(); im.decoding = 'async'; im.src = thumb(u); }catch(e){}
+    }
+  }
+  function prewarmInOrder(list, n){
+    if(!list || !list.length) return;
+    if(state.sort === 'old') prewarmList(list.slice().reverse(), 0, n);
+    else prewarmList(list, 0, n);
   }
   /* ---------------- 악세사리 탭 전체 피드 (2026-12-06 개선 #2) ----------------
      data/n/<품목>-<n>.json 은 품목 안에서 최신순으로 이어져 있다. 5개 품목의 다음 청크에서
@@ -6611,7 +6769,7 @@ window.vividPushState = function(st, url){
       state.page++;
       enqueueCards(batch);
       state.busy = false;
-      if(!state.done && sentinel.getBoundingClientRect().top < window.innerHeight + 700) loadNextAcc();
+      if(!state.done && sentinel.getBoundingClientRect().top < window.innerHeight + LOAD_AHEAD) loadNextAcc();
     });
   }
   function loadNext(){
@@ -6625,7 +6783,7 @@ window.vividPushState = function(st, url){
     if(pendingCards.length){
       flushPendingCards(CARD_BATCH);
       if(!pendingCards.length && state.done){ sentinel.style.display = 'none'; return; }
-      if(!state.busy && sentinel.getBoundingClientRect().top < window.innerHeight + 700) loadNext();
+      if(!state.busy && sentinel.getBoundingClientRect().top < window.innerHeight + LOAD_AHEAD) loadNext();
       else loadCheckSoon();
       return;
     }
@@ -6645,14 +6803,15 @@ window.vividPushState = function(st, url){
        개수를 줄이는 게 아니라 순서만 이어지게 하는 변경이라 총 개수·무한 스크롤은 그대로다. */
     var homeFirst = (state.page === 0 && reqMode === 'feed' && state.group === '전체' &&
                      !state.cat && !state.brand && state.sort !== 'old');
-    var req = (homeFirst && idx === 0) ? firstChunk() : listFetch(url);
+    var req = (homeFirst && idx === 0) ? firstChunk() : getChunk(url);
     if(homeFirst) req = Promise.all([req, loadRails()]).then(function(r){ return r[0]; });
     req.then(function(list){
       /* 그사이 검색·찜·공유 목록이나 다른 대분류로 넘어갔으면 늦게 온 목록을 화면에 붙이지 않는다 */
       if(state.mode !== reqMode || (state.gen || 0) !== reqGen){ state.busy = false; return; }
       /* 2026-12-11 개선 #1: 이 청크의 상품 자리를 적어 둔다 — 상세 이전/다음이 화면 목록과
          상관없이 그 상품의 카테고리 전체 순번을 바로 계산할 수 있게 (거르기 전 원본 기준) */
-      if(reqMode === 'feed' && !state.cat && !state.brand && !seasonOn()) regChunk('n', groupOf(state.group).key, idx, list);
+      var _subList = !!subListInfo();
+      if(reqMode === 'feed' && !state.cat && !state.brand && !seasonOn() && !_subList) regChunk('n', groupOf(state.group).key, idx, list);
       else if(reqMode === 'cat' && state.cat) regChunk('c', state.cat, idx, list);
       /* 브랜드 칩(시계·주얼리 / 지갑·잡화)은 품목 청크를 읽어 그 브랜드만 남긴다 */
       var ent = (reqMode === 'brand' && state.queue) ? state.queue[idx] : null;
@@ -6669,10 +6828,12 @@ window.vividPushState = function(st, url){
           list = (list || []).filter(function(p){ return !skip[String(p.i)]; });
         }
       }
-      if(state.sSub) list = (list || []).filter(subcatHit);   /* 2026-12-22 개선 ②: 상의·하의·운동화만 */
+      if(state.sSub && !_subList) list = (list || []).filter(subcatHit);   /* 2026-12-22 개선 ②: 상의·하의·운동화만 (전용 목록이면 이미 걸러져 있음) */
       state.page++;
       if(state.sort === 'old') list = list.slice().reverse();
+      prewarmList(list, 0, 24);   /* 다음 카드 썸네일 워밍 — 스크롤 중 검정 깜빡임 완화 */
       enqueueCards(list);
+      prefetchNextChunk(reqMode, reqGen);   /* 다음 조각 미리 받기 */
       /* 2026-12-18 개선 #3: 왼쪽 메뉴에서 숨긴 0개 브랜드에 주소(#/c/브랜드)로 직접 들어온 경우
          사진 없는 빈 화면 대신 “준비 중” 안내를 한 줄 보여 준다(끝 청크까지 비었을 때만). */
       if(reqMode === 'cat' && !state.items.length && state.page >= chunkCount()){
@@ -6687,7 +6848,7 @@ window.vividPushState = function(st, url){
          바로 종료로 표시한다. 남은 카드가 없으면 로딩 점 3개를 즉시 숨긴다 — 맨 끝에서 계속 돌던 원인. */
       if(state.page >= chunkCount()) state.done = true;
       if(state.done && !pendingCards.length){ sentinel.style.display = 'none'; return; }
-      if((!state.done || pendingCards.length) && sentinel.getBoundingClientRect().top < window.innerHeight + 700) loadNext();
+      if((!state.done || pendingCards.length) && sentinel.getBoundingClientRect().top < window.innerHeight + LOAD_AHEAD) loadNext();
       else loadCheckSoon();
     }).catch(function(){
       state.busy = false; state.done = true; sentinel.style.display = 'none';
@@ -6822,6 +6983,12 @@ window.vividPushState = function(st, url){
   }
   function appendCards(list){
     list = keepLive(list);
+    /* 2026-12-24: 부팅 지연 폴백 안내(#feedSlow)가 떠 있으면 첫 카드가 붙을 때 걷어내고
+       숨겨 두었던 로딩 점(sentinel)도 다시 보이게 한다 */
+    var _fs = document.getElementById('feedSlow');
+    if(_fs && _fs.parentNode) _fs.parentNode.removeChild(_fs);
+    if(sentinel && sentinel.style.display === 'none' && !state.done &&
+       (state.mode === 'feed' || state.mode === 'cat' || state.mode === 'brand' || state.mode === 'acc')) sentinel.style.display = 'flex';
     var frag = document.createDocumentFragment();
     var wrap = document.createElement('div');
     /* 이어 붙이는 조각에서도 전체 순서로 상단 6장을 가려낸다 */
@@ -6841,7 +7008,7 @@ window.vividPushState = function(st, url){
     while(wrap.firstChild){ frag.appendChild(wrap.firstChild); }
     grid.appendChild(frag);
     state.items = state.items.concat(list);
-    updateLine();
+    updateLineSoon();
   }
 
   var searchNoteEl = el('searchNote');
@@ -7186,7 +7353,7 @@ window.vividPushState = function(st, url){
       if(state.mode === 'search'){ loadSearchMore(); return; }
       loadNext();
     });
-  }, {rootMargin:'700px 0px'});
+  }, {rootMargin: '1100px 0px'});
   io.observe(sentinel);
   /* 2026-12-24 수리 A: 관성 스크롤 중 카드가 붙으면 sentinel 이 700px 경계를 나갔다 같은 프레임에
      다시 들어와 IntersectionObserver 가 '들어옴'을 다시 보고하지 않는다 → 점 3개가 영원히 돈다.
@@ -7197,7 +7364,7 @@ window.vividPushState = function(st, url){
     if(!META || state.busy || state.done) return;
     if(state.mode === 'search' || state.mode === 'wish' || state.mode === 'shared' || state.mode === 'chk') return;
     if(sentinel.style.display === 'none') return;
-    if(sentinel.getBoundingClientRect().top < window.innerHeight + 700) loadNext();
+    if(sentinel.getBoundingClientRect().top < window.innerHeight + LOAD_AHEAD) loadNext();
   }
   function loadCheckSoon(){
     if(_loadTo) return;
@@ -7621,7 +7788,7 @@ window.vividPushState = function(st, url){
   function openProduct(p, push, preferScope, navList){
     if(isDeleted(p)){ showToast('삭제된 게시글입니다'); return; }
     /* 2026-12-22 성능 ②: 가벼운 목록 상품이면 사진 배열·모든 칸을 먼저 채운 뒤 연다(data/m 조각 한 번) */
-    if(p && p.i && !p._full && !(Array.isArray(p.m) && p.m.length) && !ADMIN){
+    if(p && p.i && !p._full && !(Array.isArray(p.m) && p.m.length)){
       var pid0 = String(p.i);
       if(OPEN_P[pid0]) return;
       OPEN_P[pid0] = 1;
@@ -10018,7 +10185,13 @@ window.vividPushState = function(st, url){
       '#admEdit .ax-ft button[disabled]{opacity:.55}'+
       '#admEdit .ax-cancel{background:#f1f1f1;color:#333}'+
       '#admEdit .ax-save{background:#1f8a5b;color:#fff}'+
-      '#adminBar{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));bottom:auto;z-index:9999;background:rgba(21,21,21,.97);color:#fff;padding:9px 11px;border-radius:6px;font:12px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;gap:7px;box-shadow:0 8px 26px rgba(0,0,0,.4);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}'+
+      /* 2026-12-24: 고정 바의 backdrop-filter: blur(8px) 는 모바일 GPU 에서 스크롤 중 화면 깜빡임·검정 프레임을 만들 수 있어 뺀다(배경이 97% 불투명이라 모양은 거의 같음) */
+      '#adminBar{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));bottom:auto;z-index:9999;background:rgba(21,21,21,.98);color:#fff;padding:9px 11px;border-radius:6px;font:12px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;gap:7px;box-shadow:0 8px 26px rgba(0,0,0,.4)}'+
+      /* 2026-12-24: 관리자 바가 맨 위 카톡 배너·VIVID 로고·Quiet Luxury 문구를 가리지 않게,
+         관리자 바가 차지한 높이(body padding-top = --adm-h)만큼 페이지를 내리고 그 자리에 바를 띄운다.
+         접으면(ab-min) --adm-h 도 알약 높이만큼 작아지고, 스크롤해도 상단바가 바 아래에 붙는다. */
+      'body.admin-on{padding-top:var(--adm-h,0px)}'+
+      'body.admin-on .topbar{top:var(--adm-h,0px)}'+
       '#adminBar .ab-head{display:flex;align-items:center;gap:8px}'+
       '#adminBar .ab-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}'+
       '#adminBar input{flex:1 1 150px;min-width:110px;padding:7px 9px;border:1px solid #3a3a3a;background:#000;color:#fff;font-size:12px;border-radius:3px}'+
@@ -10201,7 +10374,7 @@ window.vividPushState = function(st, url){
     document.head.appendChild(stAdd);
     /* ---------------- 선택 삭제(다중 선택) 스타일·하단 바 (2026-12-04 지은님 요청 #15727) ---------------- */
     var stSel = document.createElement('style');
-    stSel.textContent = 'body.admin-selmode .card .adm-del,body.admin-selmode .card .adm-move,body.admin-selmode .card .adm-edit,body.admin-selmode .card .heart,body.admin-selmode .srow .heart{display:none}body.admin-selmode .fab{display:none}body.admin-selmode .card .thumb::after{content:"";position:absolute;top:6px;right:6px;z-index:3;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.92);border:1.5px solid rgba(0,0,0,.22);box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.18)}body.admin-selmode .card.sel-on .thumb{box-shadow:inset 0 0 0 3px #c0392b}body.admin-selmode .card.sel-on .thumb::after{content:"✓";background:#c0392b;border-color:#c0392b;color:#fff;font:700 15px/23px system-ui,sans-serif;text-align:center}body.admin-selmode .card.sel-on .p-name{color:#c0392b}body.admin-selmode .srow::after{content:"";flex:none;width:22px;height:22px;margin-left:6px;border-radius:50%;background:#fff;border:1.5px solid #cfcfcf;box-sizing:border-box}body.admin-selmode .srow.sel-on{background:#fff4f1;box-shadow:inset 3px 0 0 #c0392b}body.admin-selmode .srow.sel-on::after{content:"✓";background:#c0392b;border-color:#c0392b;color:#fff;font:700 13px/19px system-ui,sans-serif;text-align:center}#adminBar button.on{background:#c0392b;color:#fff;font-weight:700}#admSelBar{position:fixed;left:50%;transform:translateX(-50%);width:calc(100% - 16px);max-width:560px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:9998;display:none;align-items:center;gap:5px;padding:7px 8px;background:rgba(21,21,21,.97);color:#fff;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45);font:12px/1.3 system-ui,sans-serif;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}body.admin-selmode #admSelBar{display:flex}#admSelBar .sb-n{flex:none;font-weight:700;white-space:nowrap;letter-spacing:.02em}#admSelBar .sb-n b{color:#ff8f7e;font-size:14px}#admSelBar button{border:0;border-radius:6px;padding:7px 8px;font-size:10.5px;font-weight:700;white-space:nowrap;touch-action:manipulation}#admSelBar .sb-clear{background:#3a3a3a;color:#eee;font-weight:500}#admSelBar .sb-move{background:#f0c419;color:#151515}#admSelBar .sb-move:active{background:#d8ae10}#admSelBar .sb-move[disabled]{opacity:.42}#admSelBar .sb-go{background:#c0392b;color:#fff;margin-left:auto}#admSelBar .sb-go:active{background:#9c2a1e}#admSelBar .sb-go[disabled]{opacity:.42}';
+    stSel.textContent = 'body.admin-selmode .card .adm-del,body.admin-selmode .card .adm-move,body.admin-selmode .card .adm-edit,body.admin-selmode .card .heart,body.admin-selmode .srow .heart{display:none}body.admin-selmode .fab{display:none}body.admin-selmode .card .thumb::after{content:"";position:absolute;top:6px;right:6px;z-index:3;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.92);border:1.5px solid rgba(0,0,0,.22);box-sizing:border-box;box-shadow:0 1px 4px rgba(0,0,0,.18)}body.admin-selmode .card.sel-on .thumb{box-shadow:inset 0 0 0 3px #c0392b}body.admin-selmode .card.sel-on .thumb::after{content:"✓";background:#c0392b;border-color:#c0392b;color:#fff;font:700 15px/23px system-ui,sans-serif;text-align:center}body.admin-selmode .card.sel-on .p-name{color:#c0392b}body.admin-selmode .srow::after{content:"";flex:none;width:22px;height:22px;margin-left:6px;border-radius:50%;background:#fff;border:1.5px solid #cfcfcf;box-sizing:border-box}body.admin-selmode .srow.sel-on{background:#fff4f1;box-shadow:inset 3px 0 0 #c0392b}body.admin-selmode .srow.sel-on::after{content:"✓";background:#c0392b;border-color:#c0392b;color:#fff;font:700 13px/19px system-ui,sans-serif;text-align:center}#adminBar button.on{background:#c0392b;color:#fff;font-weight:700}#admSelBar{position:fixed;left:50%;transform:translateX(-50%);width:calc(100% - 16px);max-width:560px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:9998;display:none;align-items:center;gap:5px;padding:7px 8px;background:rgba(21,21,21,.98);color:#fff;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45);font:12px/1.3 system-ui,sans-serif}body.admin-selmode #admSelBar{display:flex}#admSelBar .sb-n{flex:none;font-weight:700;white-space:nowrap;letter-spacing:.02em}#admSelBar .sb-n b{color:#ff8f7e;font-size:14px}#admSelBar button{border:0;border-radius:6px;padding:7px 8px;font-size:10.5px;font-weight:700;white-space:nowrap;touch-action:manipulation}#admSelBar .sb-clear{background:#3a3a3a;color:#eee;font-weight:500}#admSelBar .sb-move{background:#f0c419;color:#151515}#admSelBar .sb-move:active{background:#d8ae10}#admSelBar .sb-move[disabled]{opacity:.42}#admSelBar .sb-go{background:#c0392b;color:#fff;margin-left:auto}#admSelBar .sb-go:active{background:#9c2a1e}#admSelBar .sb-go[disabled]{opacity:.42}';
     document.head.appendChild(stSel);
     var selBar = document.createElement('div');
     selBar.id = 'admSelBar';
@@ -10404,8 +10577,10 @@ window.vividPushState = function(st, url){
   /* 관리자 점검용 내려받기 — [↻ 다시 계산] 직후에는 브라우저 캐시를 건너뛴다 */
   function chkFetch(path){
     if(CHK.fresh){
-      return fetchRetry(path + (path.indexOf('?') >= 0 ? '&' : '?') + 'cb=' + Date.now(), null, 0);
+      var fp = (ADMIN && admToken() && /^data\//.test(path)) ? admFreshGet(path).then(function(d){ return d || fetchRetry(path + (path.indexOf('?') >= 0 ? '&' : '?') + 'cb=' + Date.now(), null, 0); }) : fetchRetry(path + (path.indexOf('?') >= 0 ? '&' : '?') + 'cb=' + Date.now(), null, 0);
+      return fp;
     }
+    if(ADMIN && admToken() && /^data\//.test(path)) return admFreshGet(path).then(function(d){ return d || fetchJSON(path); });
     return fetchJSON(path);
   }
   /* ①②③⑤ — 검색 색인 8개(약 3.5MB)만 받아 전수 집계. 결과는 DATA_V(데이터 버전)별로 기억한다 */
@@ -11054,8 +11229,12 @@ window.vividPushState = function(st, url){
   }
   function ambLoad(){
     if(AMB.stat) AMB.stat.textContent = '불러오는 중…';
-    fetch('data/ambiguous.json?t=' + Date.now(), { cache: 'no-store' }).then(function(r){
-      return r.ok ? r.json() : { items: [] };
+    /* 2026-12-24: 관리자는 Pages 지연 없이 GitHub API 현재 main의 목록을 바로 본다 */
+    admFreshGet('data/ambiguous.json').then(function(d){
+      if(d && (d.items || d.ids !== undefined)) return d;
+      return fetch('data/ambiguous.json?t=' + Date.now(), { cache: 'no-store' }).then(function(r){
+        return r.ok ? r.json() : { items: [] };
+      });
     }).then(function(j){
       AMB.list = (j && j.items) || [];
       AMB.loaded = true;
@@ -11314,13 +11493,15 @@ window.vividPushState = function(st, url){
         throw err;
       });
     }
-    var run = SAVE_Q.then(function(){ FRESH_SHA = {}; return attempt(0); });
+    var run = SAVE_Q.then(function(){ FRESH_SHA = {}; try{ admFreshClear(); }catch(e0){} return attempt(0); });
     var tail = run.then(function(res){
       try{ SAVE_ST.pending = Math.max(0, SAVE_ST.pending - 1); SAVE_ST.ok++; }catch(e){}
+      try{ admFreshClear(); }catch(e1){}
       saveBarPaint();
       return res;
     }, function(err){
       try{ SAVE_ST.pending = Math.max(0, SAVE_ST.pending - 1); SAVE_ST.fail++; SAVE_ST.last = (label || '') + ' — ' + ((err && err.message) || err); }catch(e){}
+      try{ admFreshClear(); }catch(e2){}
       saveBarPaint();
       throw err;
     });
@@ -11420,9 +11601,14 @@ window.vividPushState = function(st, url){
         if(ao.items.length !== before){ ao.updated = rec.at; files.push({ path: 'data/ambiguous.json', content: JSON.stringify(ao) }); }
       }
       if(mf && mf.data){
-        var mo = mf.data; mo.updated = rec.at;
-        if(!mo.light || typeof mo.light !== 'object') mo.light = { bucket: 64 };
-        mo.light.tag = rec.at;
+        var mo = mf.data;
+        var lightWasOK = !!(mo.light && mo.light.v === 2 && !mo.light.stale && mo.light.tag === mo.updated);
+        mo.updated = rec.at;
+        /* 2026-12-24 수리: 세부분류(r[10])만 바꾸면 경량 목록(data/l) 내용은 그대로다.
+           단 그 전에 이름·사진·삭제·이동으로 경량 목록이 낡았으면(=lightWasOK 거짓) tag 를 다시 맞추지 않고
+           stale 을 남겨 최신 원본(data/n·data/c)을 읽게 한다 — "수정한게 반영 안 됨" 원인. */
+        if(lightWasOK) mo.light.tag = rec.at;
+        else { if(!mo.light || typeof mo.light !== 'object') mo.light = {}; mo.light.stale = true; }
         metaDropIds(mo, [pid], [d]);
         files.push({ path: 'data/meta.json', content: JSON.stringify(mo) });
       }
@@ -11438,7 +11624,7 @@ window.vividPushState = function(st, url){
   }
   function quickBarHTML(p){
     if(!p) return '';
-    var g = String(p.s || '');
+    var g = prodGroupKey(p);
     var subs = (typeof AMB_SUBS === 'object' && AMB_SUBS[g]) ? AMB_SUBS[g] : [];
     var cur = '';
     try{ if(SUBCAT[g]) cur = SUBCAT[g][String(p.d || '')] || SUBCAT[g]['i:' + String(p.i || '')] || ''; }catch(e){}
@@ -11455,7 +11641,7 @@ window.vividPushState = function(st, url){
     for(var bi = 0; bi < bars.length; bi++){
       var bar = bars[bi], pid = bar.getAttribute('data-qbar');
       var p = (typeof findLoaded === 'function') ? findLoaded(pid) : null;
-      var g = p ? String(p.s || '') : '';
+      var g = p ? prodGroupKey(p) : '';
       var cur = '';
       try{ if(g && SUBCAT[g]) cur = SUBCAT[g][String(p.d || '')] || SUBCAT[g]['i:' + pid] || ''; }catch(e){}
       var bs = bar.querySelectorAll('.adm-q');
@@ -11550,9 +11736,11 @@ window.vividPushState = function(st, url){
         }
       }
       if(mf && mf.data){
-        var mo = mf.data; mo.updated = now;
-        if(!mo.light || typeof mo.light !== 'object') mo.light = { bucket: 64 };
-        mo.light.tag = now;
+        var mo = mf.data;
+        var lightWasOK2 = !!(mo.light && mo.light.v === 2 && !mo.light.stale && mo.light.tag === mo.updated);
+        mo.updated = now;
+        if(lightWasOK2) mo.light.tag = now;
+        else { if(!mo.light || typeof mo.light !== 'object') mo.light = {}; mo.light.stale = true; }
         files.push({ path: 'data/meta.json', content: JSON.stringify(mo) });
       }
       return ghCommit(files, 'Data: undo subcategory ' + (d || pid) + ' -> ' + (rec.oldSub || '애매') + ' (admin)');
@@ -11605,8 +11793,7 @@ window.vividPushState = function(st, url){
           if(g.key === oldG) g.count = (g.count || 0) + 1;
         });
         m.updated = now;
-        if(!m.light || typeof m.light !== 'object') m.light = { bucket: 64 };
-        m.light.tag = now;
+        if(m.light && typeof m.light === 'object') m.light.stale = true;
         files.push({ path: 'data/meta.json', content: JSON.stringify(m) });
       }
       var obj = (mv && mv.data && mv.data.items) ? mv.data : { items: [] };
@@ -11657,7 +11844,7 @@ window.vividPushState = function(st, url){
   function adminQuickSetSub(pid, sub, btnEl){
     var p = (typeof findLoaded === 'function') ? findLoaded(pid) : null;
     if(!p) return;
-    var g = String(p.s || '');
+    var g = prodGroupKey(p);
     if(!AMB_SUBS[g] || AMB_SUBS[g].indexOf(sub) < 0) return;
     var prev = '';
     try{ if(SUBCAT[g]) prev = SUBCAT[g][String(p.d || '')] || SUBCAT[g]['i:' + pid] || ''; }catch(e){}
@@ -11768,6 +11955,51 @@ window.vividPushState = function(st, url){
         if(!r.ok) return r.text().then(function(t){ throw new Error('GET ' + path + ' ' + r.status + ' ' + t.slice(0,140)); });
         return r.json();
       });
+  }
+  /* 2026-12-24: 관리자 화면 즉시 반영 — GitHub Pages 빌드(약 1분, 연타시 실패)를 기다리지 않고
+     현재 main 커밋의 파일을 GitHub API 로 직접 읽는다. 토큰이 없거나 실패하면 호출부가 기존 fetch 로 폴백.
+     head(커밋 SHA)는 10초, 파일은 8초 메모리 캐시. 저장이 끝나면 admFreshClear 로 비운다. */
+  var ADM_FRESH = null;   /* admFreshState() 가 처음 쓸 때 만든다 — 스크립트 맨 앞 부팅 호출 때도 안전 */
+  function admFreshState(){ if(!ADM_FRESH || typeof ADM_FRESH !== 'object') ADM_FRESH = { head: null, headAt: 0, cache: {} }; return ADM_FRESH; }
+  function admFreshClear(){ var FS = admFreshState(); FS.cache = {}; FS.head = null; FS.headAt = 0; try{ CHUNK_PRE = {}; CHUNK_PRE_ORDER = []; }catch(e){} try{ LC_P = {}; FULLCHUNK_P = {}; MB_P = {}; }catch(e2){} }
+  function admFreshGet(path){
+    if(!(ADMIN && admToken())) return Promise.resolve(null);
+    var FS = admFreshState();
+    var now = Date.now();
+    var c0 = FS.cache[path];
+    if(c0 && (now - c0.at) < 8000) return c0.p;
+    function j(u){ return fetch(u, { headers: ghHeaders(), cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }); }
+    var base = 'https://api.github.com/repos/' + GH_REPO;
+    var headP;
+    if(FS.head && (now - FS.headAt) < 10000) headP = Promise.resolve(FS.head);
+    else headP = j(base + '/git/ref/heads/' + GH_BRANCH + '?t=' + now).then(function(ref){
+      var sha = ref && ref.object && ref.object.sha;
+      if(sha){ FS.head = sha; FS.headAt = Date.now(); }
+      return sha;
+    });
+    var p = headP.then(function(sha){
+      if(!sha) return null;
+      return j(base + '/contents/' + path + '?ref=' + sha + '&t=' + Date.now()).then(function(c){
+        if(!c) return null;
+        if(c.content){
+          var t1 = ''; try{ t1 = b64d(c.content); }catch(e1){ t1 = ''; }
+          if(!t1) return null;
+          try{ return JSON.parse(t1); }catch(e2){ return null; }
+        }
+        if(!c.sha) return null;
+        return j(base + '/git/blobs/' + c.sha + '?t=' + Date.now()).then(function(b){
+          if(!b || !b.content) return null;
+          var t2 = ''; try{ t2 = b64d(b.content); }catch(e3){ t2 = ''; }
+          try{ return t2 ? JSON.parse(t2) : null; }catch(e4){ return null; }
+        });
+      });
+    }).catch(function(){ return null; });
+    FS.cache[path] = { at: now, p: p };
+    return p;
+  }
+  function admFetchJson(path){
+    if(ADMIN && admToken()) return admFreshGet(path).then(function(d){ return d != null ? d : fetchJSON(path); });
+    return fetchJSON(path);
   }
   function ghPut(path, content, sha, msg){
     var body = { message: msg, content: b64e(content), branch: GH_BRANCH };
@@ -11892,6 +12124,11 @@ window.vividPushState = function(st, url){
   }
   /* 상세·카드의 [삭제]: 누르는 즉시 화면에서 빼고 아래 일괄 삭제와 같은 경로(직렬 큐)로 한 커밋에 처리한다 */
   function adminDeleteRun(p, d, onDone){
+    /* 2026-12-24: 삭제 원본 보관(delSnapshot)에 사진 배열·분류키가 남도록 경량 카드면 원본을 먼저 채운다 */
+    if(p && p.i && !p._full && !(Array.isArray(p.m) && p.m.length) && !p.__delTried){
+      p.__delTried = 1;
+      return ensureFull(p).then(function(full){ return adminDeleteRun(full || p, d, onDone); }, function(){ return adminDeleteRun(p, d, onDone); });
+    }
     var code = String(d || (p && p.d) || '').trim();
     var pid = String((p && p.i) || '');
     var lockKey = code || pid;
@@ -12201,6 +12438,7 @@ window.vividPushState = function(st, url){
            이미 사이트를 열어 둔 손님 화면에서도 지운 상품이 캐시로 남지 않는다.
            2026-12-23: fewphoto·sizediff·nod 점검 목록에서도 지운 상품을 함께 뺀다. */
         m.updated = new Date().toISOString();
+        if(m.light && typeof m.light === 'object') m.light.stale = true;   /* 2026-12-24: 삭제로 경량 목록(data/l)이 낡음 */
         metaDropIds(m, items.map(function(x){ return x.pid || x.p.i; }), items.map(function(x){ return x.d; }));
         metaFile = { path: 'data/meta.json', content: JSON.stringify(m) };
       });
@@ -12267,6 +12505,7 @@ window.vividPushState = function(st, url){
         var mgk = (prod.s === 'jewelry') ? 'watch' : (prod.s || '');
         (m.groups || []).forEach(function(g){ if(g.key === mgk) g.count = (g.count || 0) + 1; });
         m.updated = new Date().toISOString();   /* 2026-12-10: 복구도 캐시 키 갱신 */
+        if(m.light && typeof m.light === 'object') m.light.stale = true;   /* 2026-12-24: 복구로 경량 목록이 낡음 */
         metaFile = { path: 'data/meta.json', content: JSON.stringify(m) };
       }
       return ghJsonGetFresh('deleted.json');
@@ -12354,8 +12593,17 @@ window.vividPushState = function(st, url){
     c = c || {};
     var p = c.i ? (findLoaded(c.i) || wish[wishIdx(c.i)] || null) : null;
     var code = String((p && p.d) || c.d || '').trim();
-    if(p && code && p.m && p.m.length) return Promise.resolve({ p: p, d: code, slug: p.x || '', k: (p.k == null ? null : p.k) });
-    function fallback(){ return p ? { p: p, d: code, slug: p.x || '', k: (p.k == null ? null : p.k) } : null; }
+    function pack(pp){ return pp ? { p: pp, d: String(pp.d || code || '').trim(), slug: pp.x || '', k: (pp.k == null ? null : pp.k) } : null; }
+    function fallback(){ return pack(p); }
+    if(p && (p._full || (Array.isArray(p.m) && p.m.length))) return Promise.resolve(pack(p));
+    /* 2026-12-24: 관리자 목록이 경량 카드면 사진 배열이 없다 — data/m 원본 조각을 먼저 채워
+       삭제 보관(deleted.json 원본)·이동(moved)이 사진·제목을 잃지 않게 한다. */
+    if(p && p.i){
+      return ensureFull(p).then(function(full){
+        if(full && Array.isArray(full.m) && full.m.length) return pack(full);
+        return fallback();
+      }, fallback);
+    }
     if(code){
       return resolveCode(code).then(function(r){
         if(r) return { p: r.p, d: r.d, slug: r.slug, k: r.k };
@@ -12681,6 +12929,14 @@ window.vividPushState = function(st, url){
       showToast('목록을 불러오는 중입니다');
       return;
     }
+    if(p.i && !p._full && !(Array.isArray(p.m) && p.m.length)){
+      adminMsg('상품 정보 불러오는 중… ' + (p.n || p.d || ''));
+      ensureFull(p).then(function(full){
+        if(full) adminMovePicker([{ p: full, d: full.d, slug: full.x, k: null }], false);
+        else { adminMsg('이동할 상품 원본을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'); showToast('상품 정보를 불러오지 못했습니다'); }
+      }, function(){ showToast('상품 정보를 불러오지 못했습니다'); });
+      return;
+    }
     adminMovePicker([{ p: p, d: p.d, slug: p.x, k: null }], false);
   }
 
@@ -12881,6 +13137,13 @@ window.vividPushState = function(st, url){
   function adminMoveRun(p, cat, opts){
     var quiet = !!(opts && opts.quiet);
     if(!admToken()){ adminNeedToken(); return Promise.resolve({ok:false, msg:'토큰 없음'}); }
+    /* 2026-12-24: 경량 카드(p에 m·title·s 없음)로는 원본 상품을 옮길 수 없다 — 원본을 먼저 채운다 */
+    if(p && p.i && !p._full && !(Array.isArray(p.m) && p.m.length)){
+      return ensureFull(p).then(function(full){
+        if(!full){ adminFail('이동', new Error('상품 원본을 불러오지 못했습니다')); return { ok:false, msg:'상품 원본 없음' }; }
+        return adminMoveRun(full, cat, opts);
+      });
+    }
     var d = String(p.d || '').trim();
     var srcSlug = String(p.x || ''), dstSlug = String(cat.slug || '');
     if(!d){ if(!quiet){ adminMsg('상품번호가 없어 옮길 수 없습니다.'); showToast('상품번호가 없어 이동할 수 없습니다'); } return Promise.resolve({ok:false, msg:'상품번호 없음'}); }
@@ -13036,6 +13299,7 @@ window.vividPushState = function(st, url){
             if(g.key === newG) g.count = (g.count || 0) + 1;
           });
           m.updated = new Date().toISOString();   /* 2026-12-10: 이동도 캐시 키 갱신 */
+          if(m.light && typeof m.light === 'object') m.light.stale = true;   /* 2026-12-24: 이동으로 경량 목록이 낡음 */
           metaDropIds(m, [p.i], [d]);
           files.push({ path: 'data/meta.json', content: JSON.stringify(m) });
         }
@@ -13084,6 +13348,16 @@ window.vividPushState = function(st, url){
   function adminEdit(p){
     dismissKeyboard();
     if(!p){ adminMsg('상품 정보를 찾지 못했습니다. 새로고침 후 다시 시도해 주세요.'); showToast('수정 정보를 찾지 못했습니다'); return; }
+    /* 2026-12-24: 관리자 목록은 경량 카드라 수정 창이 필요로 하는 사진 배열(m)·제목(title)·안내(u)·분류키(s)를
+       원본(data/m 조각)에서 먼저 채운 뒤 연다. (이미 원본이면 즉시 통과) */
+    if(p.i && !p._full && !(Array.isArray(p.m) && p.m.length)){
+      adminMsg('상품 정보 불러오는 중… ' + (p.n || p.d || ''));
+      ensureFull(p).then(function(full){
+        if(full) adminEditModal(full);
+        else { showToast('상품 정보를 불러오지 못했습니다 · 잠시 후 다시 시도해 주세요'); adminMsg('수정 정보를 불러오지 못했습니다'); }
+      }, function(){ showToast('상품 정보를 불러오지 못했습니다 · 잠시 후 다시 시도해 주세요'); });
+      return;
+    }
     adminEditModal(p);
   }
 
@@ -13144,9 +13418,9 @@ window.vividPushState = function(st, url){
     if(typeof AMB_SUBS !== 'object' || !AMB_SUBS[g]) return Promise.resolve(null);
     if(SUBCAT[g]) return Promise.resolve(SUBCAT[g]);
     if(ADM_SUB_P[g]) return ADM_SUB_P[g];
-    ADM_SUB_P[g] = fetch('data/s-' + g + '.json?t=' + Date.now(), { cache: 'no-store' }).then(function(r){
-      return r.ok ? r.json() : [];
-    }).then(function(rows){
+    /* 2026-12-24: 관리자(?admin=1)는 Pages 지연을 건너뛰고 GitHub API 현재 main의 세부분류 색인을 바로 읽는다 */
+    function _subFetch(){ return fetch('data/s-' + g + '.json?t=' + Date.now(), { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : []; }).catch(function(){ return []; }); }
+    ADM_SUB_P[g] = admFreshGet('data/s-' + g + '.json').then(function(d){ return d || _subFetch(); }).then(function(rows){
       var m = {};
       (rows || []).forEach(function(r){
         if(!r) return;
@@ -13163,7 +13437,7 @@ window.vividPushState = function(st, url){
   function adminEditModal(p){
     var prev = document.getElementById('admEdit');
     if(prev && prev.parentNode) prev.parentNode.removeChild(prev);
-    var isShoes = (p.s === 'shoes');
+    var isShoes = (prodGroupKey(p) === 'shoes');
     var imgs = (p.m || []).slice();
     /* 2026-12-06 지은님 고정: 겉표지(카드·상세 상단·OG)는 cv 사진이다. 사진 순서(m)는 원 사이트 순서 그대로.
        수정창의 [대표] 배지는 손님창 겉표지와 같은 사진에 붙는다(관리자창·손님창 일치). */
@@ -13176,7 +13450,8 @@ window.vividPushState = function(st, url){
     /* 2026-12-23: 일반 상품 수정 창에서도 세부 카테고리를 바꾼다 — "운동화에 부츠 넣어놔서 옮기려니 없어".
        목록은 «애매한 분류» 패널과 같은 AMB_SUBS(가방·의류·신발)이고, 저장되는 곳도 같은 data/s-{g}.json r[10] · edited.json sub 다.
        지금 정해진 값은 data/s-{g}.json 에서 읽어 기본 선택으로 보여 준다. */
-    var subGroup = (typeof AMB_SUBS === 'object' && p.s && AMB_SUBS[p.s]) ? p.s
+    var _pgk = prodGroupKey(p);
+    var subGroup = (typeof AMB_SUBS === 'object' && _pgk && AMB_SUBS[_pgk]) ? _pgk
                      : (typeof aaddGroupOf === 'function' ? aaddGroupOf(p.x) : '');
     var hasSubs = !!(typeof AMB_SUBS === 'object' && subGroup && AMB_SUBS[subGroup]);
     var subList = hasSubs ? AMB_SUBS[subGroup] : [];
@@ -13385,6 +13660,12 @@ window.vividPushState = function(st, url){
      2026-12-23: 저장을 누르는 순간 창을 닫고 화면을 먼저 바꾼 뒤, 실제 커밋은 adminEditRun 이 직렬 큐에 넣는다.
      아래 adminEditRunJob 이 실제 커밋 작업(최신 파일을 자기 차례에 다시 읽는다). */
   function adminEditRun(p, ch, onDone, onFail){
+    if(p && p.i && !p._full && !(Array.isArray(p.m) && p.m.length)){
+      return ensureFull(p).then(function(full){
+        if(!full){ showToast('상품 원본을 불러오지 못했습니다'); if(onFail) onFail('no full'); return null; }
+        return adminEditRun(full, ch, onDone, onFail);
+      });
+    }
     var d = String(p.d || '').trim(), pid = String(p.i || '');
     var before = { n: p.n, title: p.title, u: p.u, b: p.b, z: p.z, m: (p.m || []).slice(), cv: p.cv, sub: '' };
     if(ch.sub != null){
@@ -13580,13 +13861,17 @@ window.vividPushState = function(st, url){
           try{
             var mo = mf.data;
             if(mo && typeof mo === 'object'){
+              var lightWasOK3 = !!(mo.light && mo.light.v === 2 && !mo.light.stale && mo.light.tag === mo.updated);
               mo.updated = rec.at;
               /* 2026-12-23: 세부 카테고리만 바꾼 저장(r[10] 만 변경 · data/n·data/c·data/l 카드 불변)은
-                 ambSet() 처럼 light.tag 도 updated 와 맞춰 손님이 경량 목록(data/l)을 그대로 쓰게 한다.
-                 다른 칸(이름·브랜드·사이즈·사진·설명)이 함께 바뀌면 light.tag 는 두고, 손님이 원본 조각을 읽게 한다. */
+                 lightWasOK3 일 때만 light.tag 도 updated 와 맞춰 경량 목록(data/l)을 그대로 쓰게 한다.
+                 2026-12-24 수리: 다른 칸이 바뀌었거나 그 전에 경량 목록이 이미 낡았으면 stale 을 남겨
+                 손님이 최신 원본 조각(data/n·data/c)을 읽게 한다 — "수정한게 반영 안 됨" 원인. */
               if(changes.sub != null && Object.keys(changes).length === 1){
-                if(!mo.light || typeof mo.light !== 'object') mo.light = { bucket: 64 };
-                mo.light.tag = rec.at;
+                if(lightWasOK3) mo.light.tag = rec.at;
+                else { if(!mo.light || typeof mo.light !== 'object') mo.light = {}; mo.light.stale = true; }
+              } else if(mo.light && typeof mo.light === 'object'){
+                mo.light.stale = true;
               }
               metaDropIds(mo, [pid], [d]);
               files.push({ path: 'data/meta.json', content: JSON.stringify(mo) });
@@ -13954,6 +14239,7 @@ window.vividPushState = function(st, url){
         meta.total = (parseInt(meta.total, 10) || 0) + 1;
         if(nowSec > (parseInt(meta.latest, 10) || 0)) meta.latest = nowSec;
         meta.updated = new Date().toISOString();
+        if(meta.light && typeof meta.light === 'object') meta.light.stale = true;   /* 2026-12-24: 새 상품으로 경량 목록이 낡음 */
         (meta.categories || []).forEach(function(c){
           if(c && c.slug === slug){
             c.count = (parseInt(c.count, 10) || 0) + 1;
