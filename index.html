@@ -3403,6 +3403,11 @@ window.vividPushState = function(st, url){
     if(!c) return;
     var tb = document.querySelector('.topbar');
     var off = tb ? tb.getBoundingClientRect().height : 0;
+    /* 2026-12-24: 관리자 모드에서는 상단바가 관리자 바 아래(--adm-h)에 붙으므로 그만큼 더 내려 멈춘다 */
+    if(document.body && document.body.classList.contains('admin-on')){
+      var ah = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--adm-h')) || 0;
+      off += ah;
+    }
     var y = c.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop || 0) - off;
     if(y < 0) y = 0;
     try{ window.scrollTo({top:y, behavior: smooth === false ? 'auto' : 'smooth'}); }
