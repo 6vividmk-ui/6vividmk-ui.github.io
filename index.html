@@ -11082,7 +11082,8 @@ window.vividPushState = function(st, url){
      · 패널은 상품 사진·상품명·브랜드·원문(본문)을 한 줄씩 보여 주고, 그 대분류(가방·의류·신발)의
        세부 카테고리 버튼을 한 번 누르면 data/s-{g}.json 의 11번째 칸 r[10] 에 값을 적어 저장한다
        (edited.json 에도 sub 로 남긴다 · 한 커밋). 손님 화면 세부 분류 칩이 이 r[10] 을 읽는다. */
-  var AMB = {panel:null, body:null, stat:null, tabs:null, btn:null, qbtn:null, list:[], loaded:false, filter:'all', busy:{}};
+  var AMB = {panel:null, body:null, stat:null, tabs:null, btn:null, qbtn:null, list:[], loaded:false, filter:'all', busy:{}, shown:40};
+  var AMB_PAGE = 40;
   var AMB_SUBS = {
     bag: ['숄더·크로스·토트', '클러치', '백팩'],
     clothes: ['아우터', '원피스', '상의', '하의'],
@@ -11120,6 +11121,7 @@ window.vividPushState = function(st, url){
       '#admAmb .aa-b{flex:1 1 auto;min-width:62px;min-height:34px;border:1px solid #3a3a3a;border-radius:6px;background:#202020;color:#f0f0f0;font-size:11px;font-weight:600;padding:0 8px;touch-action:manipulation}' +
       '#admAmb .aa-b:active{background:#f0c419;color:#151515}' +
       '#admAmb .aa-b[disabled]{opacity:.4}' +
+      '#admAmb .aa-more{display:block;width:100%;margin:12px 0 2px;min-height:42px;border:1px solid #3a3a3a;border-radius:8px;background:#202020;color:#f0c419;font-size:12.5px;font-weight:700;touch-action:manipulation}' +
       '#admAmb .aa-empty{padding:26px 6px;text-align:center;color:#9a9a9a;font-size:12px;line-height:1.7}' +
       '#admAmb .ab-ft{padding:9px 14px 12px;border-top:1px solid #262626;font-size:10.5px;color:#8a8a8a;line-height:1.6}' +
       '#admAmbZoom{position:fixed;inset:0;z-index:100010;display:none;background:rgba(4,4,4,.94);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);font-family:system-ui,sans-serif}' +
@@ -11212,11 +11214,12 @@ window.vividPushState = function(st, url){
       if(e.target === box){ ambClose(); return; }
       var ph = e.target.closest ? e.target.closest('.aa-ph') : null;
       if(ph && ph.getAttribute('data-az')){ e.preventDefault(); e.stopPropagation(); dismissKeyboard(); ambZoomOpen(ph.getAttribute('data-az')); return; }
-      var near = e.target.closest ? e.target.closest('#ambClose, #ambReload, .ab-tab, .aa-b') : null;
+      var near = e.target.closest ? e.target.closest('#ambClose, #ambReload, #ambMore, .ab-tab, .aa-b') : null;
       if(!near) return;
       e.preventDefault(); e.stopPropagation(); dismissKeyboard();
       if(near.id === 'ambClose'){ ambClose(); return; }
       if(near.id === 'ambReload'){ AMB.loaded = false; ambLoad(); return; }
+      if(near.id === 'ambMore'){ AMB.shown = (AMB.shown || 0) + AMB_PAGE; ambRender(true); return; }
       if(near.classList.contains('ab-tab')){ AMB.filter = near.getAttribute('data-g') || 'all'; ambRender(); return; }
       if(near.classList.contains('aa-b')){
         var pid = near.getAttribute('data-i'), sub = near.getAttribute('data-sub'), g = near.getAttribute('data-g');
@@ -11304,11 +11307,8 @@ window.vividPushState = function(st, url){
   function ambStatText(){
     return (AMB.pending ? '저장 중 ' + AMB.pending + '건 · ' : '') + '애매한 상품 ' + AMB.list.length + '개 · 사진·상품명·원문을 보고 버튼 한 번으로 정하세요';
   }
-  function ambRender(){
-    if(!AMB.panel) return;
+  function ambTabPaint(){
     var all = AMB.list;
-    if(AMB.stat) AMB.stat.textContent = ambStatText();
-    /* 대분류 탭 */
     var gc = { all: all.length };
     all.forEach(function(it){ var g = it.g || (it.p && it.p.s) || ''; if(g) gc[g] = (gc[g] || 0) + 1; });
     var tabs = '<button type="button" class="ab-tab' + (AMB.filter === 'all' ? ' on' : '') + '" data-g="all">전체 ' + all.length + '</button>';
@@ -11318,32 +11318,79 @@ window.vividPushState = function(st, url){
     });
     tabs += '<button type="button" id="ambReload" class="ab-tab">↻ 새로고침</button>';
     if(AMB.tabs) AMB.tabs.innerHTML = tabs;
-
-    var rows = all.filter(function(it){ return AMB.filter === 'all' || (it.g || (it.p && it.p.s)) === AMB.filter; });
+  }
+  function ambFilteredRows(){
+    return AMB.list.filter(function(it){ return AMB.filter === 'all' || (it.g || (it.p && it.p.s)) === AMB.filter; });
+  }
+  function ambChromePaint(){
+    if(AMB.stat) AMB.stat.textContent = ambStatText();
+    ambTabPaint();
+  }
+  function ambRowHTML(it){
+    var p = it.p || {};
+    var g = it.g || p.s || '';
+    var cov = (p.m && p.m.length) ? p.m[0] : '';
+    var subs = AMB_SUBS[g] || [];
+    var t = String(p.title || '').replace(/\s+/g, ' ').trim();
+    var meta = [p.b || '', it.d || p.d || '', AMB_GROUP_LAB[g] || g].filter(Boolean).join(' · ');
+    var pidZ = String(p.i || it.i || '');
+    return '<div class="aa-row" data-i="' + esc(pidZ) + '" data-d="' + esc(String(it.d || p.d || '').trim()) + '">' +
+      '<div class="aa-ph"' + (cov ? ' data-az="' + esc(pidZ) + '" role="button" tabindex="0" title="사진 크게 보기" aria-label="사진 크게 보기"' : '') + '>' + (cov ? '<img src="' + esc(thumb(cov)) + '" alt="" loading="lazy" decoding="async" onerror="retryImg(this)">' : '') + '</div>' +
+      '<div class="aa-i">' +
+        '<div class="aa-n">' + esc(p.n || '(이름 없음)') + '</div>' +
+        '<div class="aa-m">' + esc(meta) + '</div>' +
+        (t ? '<div class="aa-t">' + esc(t) + '</div>' : '') +
+        (it.why ? '<div class="aa-why">⚠ ' + esc(it.why) + '</div>' : '') +
+        '<div class="aa-btns">' + subs.map(function(x){
+          return '<button type="button" class="aa-b" data-sub="' + esc(x) + '" data-g="' + esc(g) + '" data-i="' + esc(String(p.i || it.i || '')) + '">' + esc(x) + '</button>';
+        }).join('') + '</div>' +
+      '</div></div>';
+  }
+  /* 2026-12-25 수리: 3,975건을 한꺼번에 그리면 모바일 메인 스레드가 얼어 버튼이 안 눌린다.
+     처음 40개(AMB_PAGE)만 그리고 아래 «더 보기» 로 40개씩 이어서 펼친다. */
+  function ambRender(keepShown){
+    if(!AMB.panel) return;
+    if(!keepShown || !AMB.shown || AMB.shown < AMB_PAGE) AMB.shown = AMB_PAGE;
+    ambChromePaint();
+    var rows = ambFilteredRows();
     if(!rows.length){
       AMB.body.innerHTML = '<div class="aa-empty">애매한 분류가 없습니다.<br>업데이트 때마다 애매한 상품이 여기에 모입니다.</div>';
       return;
     }
-    AMB.body.innerHTML = rows.map(function(it){
-      var p = it.p || {};
-      var g = it.g || p.s || '';
-      var cov = (p.m && p.m.length) ? p.m[0] : '';
-      var subs = AMB_SUBS[g] || [];
-      var t = String(p.title || '').replace(/\s+/g, ' ').trim();
-      var meta = [p.b || '', it.d || p.d || '', AMB_GROUP_LAB[g] || g].filter(Boolean).join(' · ');
-      var pidZ = String(p.i || it.i || '');
-      return '<div class="aa-row" data-i="' + esc(pidZ) + '">' +
-        '<div class="aa-ph"' + (cov ? ' data-az="' + esc(pidZ) + '" role="button" tabindex="0" title="사진 크게 보기" aria-label="사진 크게 보기"' : '') + '>' + (cov ? '<img src="' + esc(thumb(cov)) + '" alt="" loading="lazy" decoding="async" onerror="retryImg(this)">' : '') + '</div>' +
-        '<div class="aa-i">' +
-          '<div class="aa-n">' + esc(p.n || '(이름 없음)') + '</div>' +
-          '<div class="aa-m">' + esc(meta) + '</div>' +
-          (t ? '<div class="aa-t">' + esc(t) + '</div>' : '') +
-          (it.why ? '<div class="aa-why">⚠ ' + esc(it.why) + '</div>' : '') +
-          '<div class="aa-btns">' + subs.map(function(x){
-            return '<button type="button" class="aa-b" data-sub="' + esc(x) + '" data-g="' + esc(g) + '" data-i="' + esc(String(p.i || it.i || '')) + '">' + esc(x) + '</button>';
-          }).join('') + '</div>' +
-        '</div></div>';
-    }).join('');
+    var lim = Math.min(rows.length, AMB.shown);
+    var html = '';
+    for(var i = 0; i < lim; i++) html += ambRowHTML(rows[i]);
+    if(rows.length > lim){
+      var n = Math.min(AMB_PAGE, rows.length - lim);
+      html += '<button type="button" id="ambMore" class="aa-more">더 보기 (남은 ' + (rows.length - lim) + '개 중 ' + n + '개)</button>';
+    }
+    AMB.shown = lim;
+    AMB.body.innerHTML = html;
+  }
+  /* 누른 카드 한 줄만 DOM 에서 바로 뺀다 — 전체 재렌더 없이 즉시 반응 */
+  function ambRemoveDom(pid, d){
+    if(!AMB.body) return;
+    var els = AMB.body.querySelectorAll('.aa-row');
+    for(var k = 0; k < els.length; k++){
+      var el = els[k];
+      if((pid && el.getAttribute('data-i') === pid) || (d && el.getAttribute('data-d') === d)){
+        if(el.parentNode) el.parentNode.removeChild(el);
+      }
+    }
+    var total = ambFilteredRows().length;
+    var remain = AMB.body.querySelectorAll('.aa-row').length;
+    var more = AMB.body.querySelector('#ambMore');
+    if(!remain && total <= 0){
+      AMB.body.innerHTML = '<div class="aa-empty">애매한 분류가 없습니다.<br>업데이트 때마다 애매한 상품이 여기에 모입니다.</div>';
+      return;
+    }
+    if(more){
+      if(total > remain){
+        more.textContent = '더 보기 (남은 ' + (total - remain) + '개 중 ' + Math.min(AMB_PAGE, total - remain) + '개)';
+      } else if(more.parentNode){
+        more.parentNode.removeChild(more);
+      }
+    }
   }
   /* 2026-12-23: «애매한 분류» 사진 크게 보기(라이트박스) — 썸네일을 누르면 그 상품의 사진 전체(p.m)를
      큰 이미지로 보여 주고 좌우 버튼·화살표 키·아래 썸네일 띠로 넘긴다. X·배경 클릭·ESC 로 닫으며,
@@ -11443,7 +11490,8 @@ window.vividPushState = function(st, url){
     AMB.list = AMB.list.filter(function(x){ return !ambMatch(x); });
     admUndoPush({ type:'sub', p: admUndoSnap(p), g: g, oldSub: admUndoCurrentSub(p, g), oldWasAmb: removed.length > 0, ambItems: removed.slice() });
     AMB.pending = (AMB.pending || 0) + 1;
-    ambRender();
+    ambRemoveDom(pid, d);
+    ambChromePaint();
     adminMsg('세부 분류 저장 중… ' + (p.n || code) + ' → ' + sub);
     var job = function(){ return adminSubSaveJob(p, g, sub); };
     var run = saveEnqueue('세부 분류 ' + sub, job);
@@ -11460,7 +11508,8 @@ window.vividPushState = function(st, url){
       }catch(e){}
       /* 저장 중에 새로고침 등으로 다시 들어온 항목이 있으면 한 번 더 거른다 */
       AMB.list = AMB.list.filter(function(x){ return !ambMatch(x); });
-      ambRender();
+      ambRemoveDom(pid, d);
+      ambChromePaint();
       adminMsg('세부 분류 저장 · ' + (p.n || '') + ' → ' + sub + ' · 커밋 ' + String(sha).slice(0, 7) + ' (새로고침하면 손님 화면에 반영)');
       showToast((p.n || '') + ' → ' + sub);
     }, function(e){
@@ -11475,7 +11524,7 @@ window.vividPushState = function(st, url){
         var at2 = (pos0 >= 0 && pos0 <= AMB.list.length) ? pos0 : 0;
         AMB.list.splice(at2, 0, it0);
       }
-      ambRender();
+      ambRender(true);
       var m = (e && e.message ? e.message : String(e));
       if(/\b(401|403)\b/.test(m)) m += ' — 토큰 권한(Contents: Read and write)과 만료를 확인해 주세요.';
       adminMsg('세부 분류 저장 실패: ' + m);
