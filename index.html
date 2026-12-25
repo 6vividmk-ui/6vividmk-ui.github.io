@@ -4702,6 +4702,20 @@ window.vividPushState = function(st, url){
             var selTd = e.target.closest('.card');
             if(selTd){ e.preventDefault(); e.stopPropagation(); selToggleNode(selTd); return; }
           }
+          /* 2026-12-25 수리: TODAY 12칸 카드 아래 ⚡ 빠른 분류 버튼도 목록(#grid)과 똑같이 동작하게 */
+          var qb = e.target.closest('.adm-q');
+          if(qb && ADMIN && QCLS_ON){
+            e.preventDefault(); e.stopPropagation();
+            adminQuickSetSub(qb.getAttribute('data-qid'), qb.getAttribute('data-qsub'), qb);
+            return;
+          }
+          var qdb = e.target.closest('.adm-qdel');
+          if(qdb && ADMIN && QCLS_ON){
+            e.preventDefault(); e.stopPropagation();
+            var qdp = todayById(qdb.getAttribute('data-qdel'));
+            if(qdp) adminQuickDelete(qdp);
+            return;
+          }
           var mbtn = e.target.closest('.adm-move');
           if(mbtn && ADMIN){
             e.preventDefault(); e.stopPropagation();
@@ -9707,12 +9721,13 @@ window.vividPushState = function(st, url){
      인스타 계정별: 지은님이 계정마다 프로필 링크에 ?from=계정이름 을 다르게 붙이면 src_ig_<계정> 으로 따로 쌓인다.
      (예: ?from=ohharinroom · ?from=ig_ohharinroom · ?utm_source=ohharinroom → 모두 src_ig_ohharinroom) */
   var STAT_SRC_ORDER = ['src_insta', 'src_kakao', 'src_naver', 'src_google', 'src_linktree', 'src_linkfly', 'src_direct', 'src_etc'];
-  /* 인스타 4계정 유입 경로: 방문자가 0명이어도 목록에 항상 0 / 0 으로 보인다(이 순서대로). */
-  var STAT_IG_PINNED = ['src_ig_6vivid', 'src_ig_cocolala01', 'src_ig_jina141692', 'src_ig_v0914'];
+  /* 인스타 5계정 유입 경로: 방문자가 0명이어도 목록에 항상 0 / 0 으로 보인다(이 순서대로). */
+  var STAT_IG_PINNED = ['src_ig_6vivid', 'src_ig_cocolala01', 'src_ig_jina141692', 'src_ig_v0914', 'src_ig_jina1416'];
   var STAT_SRC_LABELS = { src_insta:'인스타그램', src_kakao:'카카오톡', src_naver:'네이버', src_google:'구글',
                           src_linktree:'링크트리', src_linkfly:'링크플라이', src_direct:'직접·링크', src_etc:'기타',
                           'src_ig_6vivid':'인스타 (6.vivid)', 'src_ig_cocolala01':'인스타 (coco.lala01)',
-                          'src_ig_jina141692':'인스타 (jina141692)', 'src_ig_v0914':'인스타 (v.0914)' };
+                          'src_ig_jina141692':'인스타 (jina141692)', 'src_ig_v0914':'인스타 (v.0914)',
+                          'src_ig_jina1416':'인스타 (jina.1416)' };
   var STAT_SRC_NOTE = '인스타 계정별로 보려면 계정마다 프로필 링크 주소 뒤에 ?from=계정이름 을 붙여 주세요. 예: 6vividmk-ui.github.io/?from=ohharinroom (이름표가 없으면 인스타그램으로만 쌓입니다)';
   var STAT_LOC_ORDER = ['loc_seoul','loc_busan','loc_daegu','loc_incheon','loc_gwangju','loc_daejeon','loc_ulsan','loc_sejong',
                         'loc_gyeonggi','loc_gangwon','loc_chungbuk','loc_chungnam','loc_jeonbuk','loc_jeonnam',
@@ -10203,7 +10218,7 @@ window.vividPushState = function(st, url){
       '#admEdit .ax-cancel{background:#f1f1f1;color:#333}'+
       '#admEdit .ax-save{background:#1f8a5b;color:#fff}'+
       /* 2026-12-24: 고정 바의 backdrop-filter: blur(8px) 는 모바일 GPU 에서 스크롤 중 화면 깜빡임·검정 프레임을 만들 수 있어 뺀다(배경이 97% 불투명이라 모양은 거의 같음) */
-      '#adminBar{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));bottom:auto;z-index:9999;background:rgba(21,21,21,.98);color:#fff;padding:9px 11px;border-radius:6px;font:12px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;gap:7px;box-shadow:0 8px 26px rgba(0,0,0,.4)}'+
+      '#adminBar{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));bottom:auto;z-index:9999;background:rgba(21,21,21,.98);color:#fff;padding:9px 11px;border-radius:6px;font:12px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;gap:7px;box-shadow:0 8px 26px rgba(0,0,0,.4);max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}'+
       /* 2026-12-24: 관리자 바가 맨 위 카톡 배너·VIVID 로고·Quiet Luxury 문구를 가리지 않게,
          관리자 바가 차지한 높이(body padding-top = --adm-h)만큼 페이지를 내리고 그 자리에 바를 띄운다.
          접으면(ab-min) --adm-h 도 알약 높이만큼 작아지고, 스크롤해도 상단바가 바 아래에 붙는다. */
@@ -10245,7 +10260,7 @@ window.vividPushState = function(st, url){
       '#admBulkBox .bk-ft .bk-yes[disabled]{opacity:.5}'+
       '#adminBar .ab-t{flex:1 1 auto;font-size:10px;letter-spacing:.12em;color:#f0c419}'+
       /* 접힌 상태: 바 본체를 완전히 숨기고 오른쪽 위 작은 알약 버튼만 남긴다(지은님 2026-12-03 "관리자창 아예 접고 펼수있게") */
-      '#adminBar.ab-min{left:auto;right:10px;top:calc(8px + env(safe-area-inset-top));width:auto;max-width:calc(100% - 20px);padding:0;gap:6px;flex-direction:row;align-items:center;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}'+
+      '#adminBar.ab-min{left:auto;right:10px;top:calc(8px + env(safe-area-inset-top));width:auto;max-width:calc(100% - 20px);max-height:none;overflow:visible;padding:0;gap:6px;flex-direction:row;align-items:center;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}'+
       '#adminBar .ab-selquick{display:none}'+
       '#adminBar.ab-min .ab-selquick{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 12px;border:0;border-radius:17px;background:rgba(21,21,21,.92);color:#fff;font:600 10.5px/1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 3px 12px rgba(0,0,0,.32);touch-action:manipulation;white-space:nowrap}'+
       '#adminBar.ab-min .ab-selquick.on{background:#c0392b;color:#fff}'+
@@ -11658,6 +11673,7 @@ window.vividPushState = function(st, url){
     for(var bi = 0; bi < bars.length; bi++){
       var bar = bars[bi], pid = bar.getAttribute('data-qbar');
       var p = (typeof findLoaded === 'function') ? findLoaded(pid) : null;
+      if(!p && typeof VS_CARDS === 'object' && VS_CARDS) p = VS_CARDS[String(pid)] || null;
       var g = p ? prodGroupKey(p) : '';
       var cur = '';
       try{ if(g && SUBCAT[g]) cur = SUBCAT[g][String(p.d || '')] || SUBCAT[g]['i:' + pid] || ''; }catch(e){}
@@ -11681,6 +11697,8 @@ window.vividPushState = function(st, url){
         try{ adminSubLoad(g).then(function(){ repaintQuickBars(); }); }catch(e){}
       });
       showToast('빠른 분류 켜짐 — 카드 아래 버튼으로 바로 분류·삭제');
+      /* 2026-12-25: 켜면 관리자 바를 접어 카드가 가리지 않게 한다(접힌 위 알약 '⚡ 분류 켜짐'으로 끈다) */
+      try{ adminFold(true, false); }catch(e){}
     } else showToast('빠른 분류 꺼짐');
   }
   /* ---------------- 2026-12-24: 관리자 [↩ 이전 취소] (Undo) ----------------
@@ -11860,12 +11878,14 @@ window.vividPushState = function(st, url){
   }
   function adminQuickSetSub(pid, sub, btnEl){
     var p = (typeof findLoaded === 'function') ? findLoaded(pid) : null;
+    if(!p && typeof VS_CARDS === 'object' && VS_CARDS) p = VS_CARDS[String(pid)] || null;
     if(!p) return;
     var g = prodGroupKey(p);
     if(!AMB_SUBS[g] || AMB_SUBS[g].indexOf(sub) < 0) return;
     var prev = '';
     try{ if(SUBCAT[g]) prev = SUBCAT[g][String(p.d || '')] || SUBCAT[g]['i:' + pid] || ''; }catch(e){}
     if(prev === sub) return;
+    if(!admToken()){ adminNeedToken(); return; }
     var _wasAmb = false, _ambItems = [];
     try{
       if(window.AMB && AMB.list) AMB.list.forEach(function(x){
