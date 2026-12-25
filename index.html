@@ -11926,14 +11926,33 @@ window.vividPushState = function(st, url){
     });
   }
   function adminQuickSetSub(pid, sub, btnEl){
-    var p = (typeof findLoaded === 'function') ? findLoaded(pid) : null;
-    if(!p && typeof VS_CARDS === 'object' && VS_CARDS) p = VS_CARDS[String(pid)] || null;
-    if(!p) return;
-    var g = prodGroupKey(p);
-    if(!AMB_SUBS[g] || AMB_SUBS[g].indexOf(sub) < 0) return;
+    /* 2026-12-25 근본 수리: 조용한 return 전면 제거 — 상품 조회를 목록·TODAY·카드 캐시로 넓히고
+       상품 없음·분류 불가·이미 분류됨·예외도 반드시 토스트로 알린다(무반응 0). */
+    try{
+    var p = (typeof findLoaded === 'function' ? findLoaded(pid) : null) || (typeof todayById === 'function' ? todayById(pid) : null) || ((typeof VS_CARDS === 'object' && VS_CARDS) ? VS_CARDS[String(pid)] : null) || null;
+    if(!p){
+      showToast('상품 정보를 찾지 못했어요 (새로고침 후 다시 눌러 주세요)');
+      adminMsg('상품 정보를 찾지 못했습니다 · 상품번호 ' + (pid || '') + ' — 새로고침 후 다시 시도해 주세요.');
+      return;
+    }
+    var g = '';
+    try{ g = prodGroupKey(p); }catch(e0){}
+    /* 상품의 대분류(s/x)를 못 찾거나 SUBCAT 이 아직 없을 때는 버튼의 data-qg 로 보조 판단 */
+    if(btnEl && btnEl.getAttribute && (!g || !AMB_SUBS[g])){
+      var _qg = btnEl.getAttribute('data-qg');
+      if(_qg && AMB_SUBS[_qg]) g = _qg;
+    }
+    if(!AMB_SUBS[g] || AMB_SUBS[g].indexOf(sub) < 0){
+      showToast('이 상품은 [' + (sub || '') + ']로 분류할 수 없어요');
+      adminMsg('분류할 수 없는 값입니다 · 대분류 ' + (g || '?') + ' · [' + (sub || '') + ']');
+      return;
+    }
     var prev = '';
-    try{ if(SUBCAT[g]) prev = SUBCAT[g][String(p.d || '')] || SUBCAT[g]['i:' + pid] || ''; }catch(e){}
-    if(prev === sub) return;
+    try{ if(SUBCAT[g]) prev = SUBCAT[g][String(p.d || '')] || SUBCAT[g]['i:' + pid] || ''; }catch(e1){}
+    if(prev === sub){
+      showToast('이미 [' + sub + ']로 분류되어 있어요');
+      return;
+    }
     if(!admToken()){ adminNeedToken(); return; }
     var _wasAmb = false, _ambItems = [];
     try{
@@ -11969,6 +11988,11 @@ window.vividPushState = function(st, url){
       showToast('저장 실패 — 위 관리자 바를 확인해 주세요');
       return null;
     });
+    }catch(err){
+      var _qm = (err && err.message) ? err.message : String(err);
+      try{ showToast('분류 오류: ' + _qm); }catch(e4){}
+      try{ adminMsg('분류 오류: ' + _qm); }catch(e5){}
+    }
   }
   function adminQuickDelete(p){
     if(!p) return;
@@ -11996,11 +12020,11 @@ window.vividPushState = function(st, url){
       '#adminBar .ab-undoq{display:none}' +
       '#adminBar.ab-min .ab-undoq{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 12px;border:0;border-radius:17px;background:rgba(31,111,235,.95);color:#fff;font:700 10.5px/1 system-ui,sans-serif;letter-spacing:.02em;box-shadow:0 3px 12px rgba(0,0,0,.32);touch-action:manipulation;white-space:nowrap}' +
       '#adminBar.ab-min .ab-undoq[aria-disabled="true"]{display:none}' +
-      '.adm-qbar{display:none;flex-wrap:wrap;gap:4px;width:100%;margin-top:7px}' +
+      '.adm-qbar{display:none;flex-wrap:wrap;gap:4px;width:100%;margin-top:7px;position:relative;z-index:6;pointer-events:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:rgba(31,138,91,.28);cursor:pointer}' +
       'body.admin-qcls .card .adm-qbar{display:flex}' +
-      '.adm-qbar .adm-q{flex:1 1 44px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;border-radius:4px;background:#eef7f2;color:#12603f;border:1px solid #b9dcc9;font:600 10px/1.1 system-ui,sans-serif;text-align:center;cursor:pointer}' +
+      '.adm-qbar .adm-q{flex:1 1 44px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;border-radius:4px;background:#eef7f2;color:#12603f;border:1px solid #b9dcc9;font:600 10px/1.1 system-ui,sans-serif;text-align:center;position:relative;z-index:6;pointer-events:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:rgba(31,138,91,.28);cursor:pointer}' +
       '.adm-qbar .adm-q.on{background:#1f8a5b;color:#fff;border-color:#1f8a5b}' +
-      '.adm-qbar .adm-qdel{flex:0 0 44px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;border-radius:4px;background:#c0392b;color:#fff;border:1px solid #c0392b;font:600 10px/1.1 system-ui,sans-serif;cursor:pointer}' +
+      '.adm-qbar .adm-qdel{flex:0 0 44px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px;border-radius:4px;background:#c0392b;color:#fff;border:1px solid #c0392b;font:600 10px/1.1 system-ui,sans-serif;position:relative;z-index:6;pointer-events:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:rgba(31,138,91,.28);cursor:pointer}' +
       'body.admin-selmode .card .adm-qbar{display:none}';
     document.head.appendChild(st);
     var slot = adminBar.querySelector('.ab-bulk-btns');
@@ -12024,6 +12048,27 @@ window.vividPushState = function(st, url){
     var msgEl = adminBar.querySelector('.ab-msg');
     if(msgEl && msgEl.parentNode === adminBar) adminBar.insertBefore(stEl, msgEl); else adminBar.appendChild(stEl);
     try{ admUndoPaint(); }catch(e){}
+    /* 2026-12-25 근본 수리: document 캡처 단계 전역 클릭 핸들러 — 카드가 <button> 안의 span 이라
+       모바일에서 클릭이 카드로 흘러가거나 참조 노드가 텍스트여도 .adm-q/.adm-qdel 을 한 번만 정확히 실행한다. */
+    document.addEventListener('click', function(e){
+      var tgt = (e.target && e.target.nodeType === 1) ? e.target : (e.target && e.target.parentElement);
+      if(!tgt || !tgt.closest) return;
+      var qb = tgt.closest('.adm-q');
+      if(qb && ADMIN && QCLS_ON){
+        e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+        adminQuickSetSub(qb.getAttribute('data-qid'), qb.getAttribute('data-qsub'), qb);
+        return;
+      }
+      var qdb = tgt.closest('.adm-qdel');
+      if(qdb && ADMIN && QCLS_ON){
+        e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+        var _qid = qdb.getAttribute('data-qdel');
+        var _qp = (typeof findLoaded === 'function' ? findLoaded(_qid) : null) || (typeof todayById === 'function' ? todayById(_qid) : null) || ((typeof VS_CARDS === 'object' && VS_CARDS) ? VS_CARDS[String(_qid)] : null) || null;
+        if(_qp) adminQuickDelete(_qp);
+        else { adminMsg('상품 정보를 찾지 못했습니다. 새로고침 후 다시 시도해 주세요.'); showToast('삭제 정보를 찾지 못했습니다'); }
+        return;
+      }
+    }, true);
   }
 
   function admToken(){
