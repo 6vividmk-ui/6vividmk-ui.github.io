@@ -7198,7 +7198,8 @@ window.vividPushState = function(st, url){
     var list = onlyList || wishShown();
     var lines = ['비비드 찜한 상품 문의 (' + list.length + '개)'];
     list.forEach(function(p, i){
-      lines.push((i+1) + '. ' + (p.n || '') + ' ' + productUrl(p));
+      var no = String(p.d == null ? '' : p.d).trim();
+      lines.push((i+1) + '. ' + (no ? '[No.' + no + '] ' : '') + (p.n || '') + ' ' + productUrl(p));
     });
     lines.push('');
     lines.push('위 상품 재고·사이즈·가격 문의드립니다.');
