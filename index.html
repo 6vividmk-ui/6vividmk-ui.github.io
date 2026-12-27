@@ -5965,7 +5965,7 @@ window.vividPushState = function(st, url){
   /* 2026-12-27 수리: '클래식 플랩' 칩의 검색어를 '클래식'으로 둔다 — 상품명이 붙여쓰기(샤넬클래식플랩백·
      샤넬11.12클래식핸드백)로 바뀌어 '클래식 플랩' 두 단어 교집합은 559건뿐이었다. '클래식' 한 단어가
      가방 안의 클래식 플랩 559건 + 11.12 클래식 핸드백 684건 = 1,243건을 모두 잡는다. */
-  var bagModelCounts = null, bagModelBusy = false;
+  var bagModelCounts = null, bagModelBusy = false, bagModelTimer = 0;
   function bagModelHits(q){
     if(typeof sQueryWords === 'function' && typeof sResolve === 'function'){
       var words = sQueryWords(q);
@@ -6002,12 +6002,19 @@ window.vividPushState = function(st, url){
                state.mode !== 'shared' && state.mode !== 'chk' && !state.week && !state.winter && !state.holiday;
     if(!show){ box.classList.add('hide'); box.innerHTML = ''; return; }
     var counts = bagModelsCalc();
-    if(!counts && !bagModelBusy && typeof loadSearchIndex === 'function'){
-      bagModelBusy = true;
-      loadSearchIndex().then(function(){
-        bagModelBusy = false; bagModelCounts = null;
-        if(state.group === BAG_GROUP) renderModelChips();
-      }).catch(function(){ bagModelBusy = false; });
+    if(!counts && !bagModelBusy && !bagModelTimer && typeof loadSearchIndex === 'function'){
+      /* 2026-12-27 속도: 가방 탭을 누르자마자 검색 색인 8개(약 3.5MB raw·346KB gz)를 한꺼번에 받아
+         첫 카드·사진 로딩과 대역폭을 다투던 것(가방 탭 Slow 4G 5.8~6.6초)을, 첫 카드가 그려진 뒤로 미룬다.
+         칩 이름은 지금 그대로 보이고 개수만 잠시 뒤 숫자로 채워진다. */
+      bagModelTimer = setTimeout(function(){
+        bagModelTimer = 0;
+        if(bagModelCounts) return;
+        bagModelBusy = true;
+        loadSearchIndex().then(function(){
+          bagModelBusy = false; bagModelCounts = null;
+          if(state.group === BAG_GROUP) renderModelChips();
+        }).catch(function(){ bagModelBusy = false; });
+      }, 1800);
     }
     box.classList.remove('hide');
     var html = '<span class="brands-lbl">Model</span>';
