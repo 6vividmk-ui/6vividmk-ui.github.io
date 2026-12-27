@@ -2299,7 +2299,9 @@ window.vividPushState = function(st, url){
       ['머플러','목도리','스카프','muffler','scarf'],
       ['가방','여성가방','핸드백','handbag'],
       ['모자','비니','beanie'],
-      ['이어링','귀걸이','earring']
+      ['이어링','귀걸이','earring'],
+      /* 2026-12-27 수리: 인기 모델 칩 카퓌신(상품명 149건) — 손님이 '카푸신'으로 쳐도 찾게 두 표기를 잇는다 */
+      ['카퓌신','카푸신']
     ];
     var map = {};
     for(var i=0;i<groups.length;i++){
@@ -5887,9 +5889,12 @@ window.vividPushState = function(st, url){
      그 모델 검색(#/s/모델명/bag)으로 바로 이동한다. 상품 이름·데이터는 바꾸지 않는다.
      개수는 검색 색인에서 그 이름이 맞는 가방 상품 수를 그대로 센다. */
   var BAG_MODELS = [
-    {l:'버킨', q:'버킨'}, {l:'켈리', q:'켈리'}, {l:'클래식 플랩', q:'클래식 플랩'},
-    {l:'트리옹프', q:'트리옹프'}, {l:'카푸신', q:'카푸신'}, {l:'린디', q:'린디'}, {l:'콘스탄스', q:'콘스탄스'}
+    {l:'버킨', q:'버킨'}, {l:'켈리', q:'켈리'}, {l:'클래식 플랩', q:'클래식'},
+    {l:'트리옹프', q:'트리옹프'}, {l:'카퓌신', q:'카퓌신'}, {l:'린디', q:'린디'}, {l:'콘스탄스', q:'콘스탄스'}
   ];
+  /* 2026-12-27 수리: '클래식 플랩' 칩의 검색어를 '클래식'으로 둔다 — 상품명이 붙여쓰기(샤넬클래식플랩백·
+     샤넬11.12클래식핸드백)로 바뀌어 '클래식 플랩' 두 단어 교집합은 559건뿐이었다. '클래식' 한 단어가
+     가방 안의 클래식 플랩 559건 + 11.12 클래식 핸드백 684건 = 1,243건을 모두 잡는다. */
   var bagModelCounts = null, bagModelBusy = false;
   function bagModelHits(q){
     if(typeof sQueryWords === 'function' && typeof sResolve === 'function'){
@@ -5960,7 +5965,7 @@ window.vividPushState = function(st, url){
   });
   /* 2026-12-21 개선 ③: 가방 상세 '같은 모델 OOO N건 보기 →' — MODEL 칩(12-20 ③)과 같은
      함수(bagModelHits · bagModelsCalc)와 같은 주소(#/s/모델명/bag)를 쓴다.
-     상품 이름에 인기 모델(버킨·켈리·클래식 플랩·트리옹프·카푸신·린디·콘스탄스)이 있을 때만 보여 준다. */
+     상품 이름에 인기 모델(버킨·켈리·클래식 플랩·트리옹프·카퓌신·린디·콘스탄스)이 있을 때만 보여 준다. */
   function bagModelOfName(n){
     var s = String(n || '');
     for(var i = 0; i < BAG_MODELS.length; i++){ if(s.indexOf(BAG_MODELS[i].q) >= 0) return BAG_MODELS[i]; }
