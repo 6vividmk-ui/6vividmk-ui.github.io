@@ -12165,43 +12165,64 @@ window.vividPushState = function(st, url){
         return r.json();
       });
   }
-  /* 2026-12-24: 관리자 화면 즉시 반영 — GitHub Pages 빌드(약 1분, 연타시 실패)를 기다리지 않고
-     현재 main 커밋의 파일을 GitHub API 로 직접 읽는다. 토큰이 없거나 실패하면 호출부가 기존 fetch 로 폴백.
-     head(커밋 SHA)는 10초, 파일은 8초 메모리 캐시. 저장이 끝나면 admFreshClear 로 비운다. */
+  /* 2026-12-27 속도 수리: 관리자 토큰이 있어도 모든 data 요청을 GitHub API 로 보내지 않는다.
+     · 저장이 없는 평소에는 손님과 같은 GitHub Pages CDN(data/l·data/s)을 그대로 쓴다 — 첫 화면·탭 전환이 손님과 같은 속도.
+       (예전엔 토큰이 있으면 모든 data 요청이 api.github.com/contents 로 가 Slow 4G 에서 첫 화면 12.4초·탭 전환 7~11초가 걸렸다.
+        같은 head 를 10번 중복 조회하고, 1MB 넘는 파일은 blob API 로 base64 2.3MB 를 받았다.)
+     · 저장 커밋이 성공한 뒤 12분 동안만(Pages 배포 약 1분 + CDN max-age 600초를 덮는다) «방금 저장한 내용»을
+       그 커밋 SHA 의 raw.githubusercontent.com 에서 gzip 그대로 바로 읽는다. SHA 고정 주소라 옛 캐시가 없고
+       API 할당량(시간당 5,000)도 쓰지 않는다.
+     · 모든 요청에 8초 타임아웃 — 예전엔 API 요청이 멈추면 '불러오는 중'이 영원히 남았다. 실패하면 호출부가 CDN fetch 로 폴백. */
+  var ADM_FRESH_TTL = 12 * 60 * 1000;
+  var ADM_FRESH_KEY = 'vivid_adm_fresh_v1';   /* 새로고침해도 12분 신선 읽기가 이어지게 저장 */
   var ADM_FRESH = null;   /* admFreshState() 가 처음 쓸 때 만든다 — 스크립트 맨 앞 부팅 호출 때도 안전 */
-  function admFreshState(){ if(!ADM_FRESH || typeof ADM_FRESH !== 'object') ADM_FRESH = { head: null, headAt: 0, cache: {} }; return ADM_FRESH; }
-  function admFreshClear(){ var FS = admFreshState(); FS.cache = {}; FS.head = null; FS.headAt = 0; try{ CHUNK_PRE = {}; CHUNK_PRE_ORDER = []; }catch(e){} try{ LC_P = {}; FULLCHUNK_P = {}; MB_P = {}; }catch(e2){} }
+  function admFreshState(){
+    if(!ADM_FRESH || typeof ADM_FRESH !== 'object'){
+      var loaded = null;
+      try{ var o = JSON.parse(localStorage.getItem(ADM_FRESH_KEY) || 'null'); if(o && o.sha && o.until > Date.now()) loaded = { head: String(o.sha), headAt: Date.now(), headP: null, cache: {}, until: o.until }; }catch(e){}
+      ADM_FRESH = loaded || { head: null, headAt: 0, headP: null, cache: {}, until: 0 };
+    }
+    return ADM_FRESH;
+  }
+  function admFreshOn(){ var FS = admFreshState(); return !!(FS.until && Date.now() < FS.until); }
+  function admFreshClear(){ var FS = admFreshState(); FS.cache = {}; try{ CHUNK_PRE = {}; CHUNK_PRE_ORDER = []; }catch(e){} try{ LC_P = {}; FULLCHUNK_P = {}; MB_P = {}; }catch(e2){} }
+  /* 저장 커밋 성공(ghCommit) 직후: 그 커밋 SHA 로 12분간 신선 읽기 모드 — 바뀐 data·meta·edited·deleted 를 raw 에서 바로 읽는다 */
+  function admFreshStart(sha){
+    if(!sha) return;
+    var FS = admFreshState();
+    FS.head = String(sha); FS.headAt = Date.now(); FS.headP = null;
+    FS.cache = {}; FS.until = Date.now() + ADM_FRESH_TTL;
+    try{ localStorage.setItem(ADM_FRESH_KEY, JSON.stringify({ sha: FS.head, until: FS.until })); }catch(e0){}
+    try{ DATA_V = new Date().toISOString(); }catch(e){}   /* 브라우저 캐시(?v=)도 새 버전으로 */
+  }
+  function admFreshFetchJson(u, opt, timeoutMs){
+    opt = opt || {};
+    var ac = (typeof AbortController === 'function') ? new AbortController() : null;
+    var tm = 0;
+    if(ac && !opt.signal){ opt.signal = ac.signal; tm = setTimeout(function(){ try{ ac.abort(); }catch(e){} }, timeoutMs || 8000); }
+    return fetch(u, opt).then(function(r){
+      if(!r.ok) return null;
+      return r.json().then(function(j){ if(tm) clearTimeout(tm); return j; }, function(){ if(tm) clearTimeout(tm); return null; });
+    }).catch(function(){ if(tm) clearTimeout(tm); return null; });
+  }
   function admFreshGet(path){
     if(!(ADMIN && admToken())) return Promise.resolve(null);
     var FS = admFreshState();
+    if(!admFreshOn()) return Promise.resolve(null);   /* 저장 후 12분 밖이면 CDN 그대로 */
     var now = Date.now();
     var c0 = FS.cache[path];
     if(c0 && (now - c0.at) < 8000) return c0.p;
-    function j(u){ return fetch(u, { headers: ghHeaders(), cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }); }
-    var base = 'https://api.github.com/repos/' + GH_REPO;
     var headP;
     if(FS.head && (now - FS.headAt) < 10000) headP = Promise.resolve(FS.head);
-    else headP = j(base + '/git/ref/heads/' + GH_BRANCH + '?t=' + now).then(function(ref){
-      var sha = ref && ref.object && ref.object.sha;
-      if(sha){ FS.head = sha; FS.headAt = Date.now(); }
-      return sha;
-    });
+    else {
+      if(!FS.headP) FS.headP = admFreshFetchJson('https://api.github.com/repos/' + GH_REPO + '/git/ref/heads/' + GH_BRANCH + '?t=' + now, { headers: ghHeaders(), cache: 'no-store' }, 8000)
+        .then(function(ref){ FS.headP = null; var sha = ref && ref.object && ref.object.sha; if(sha){ FS.head = sha; FS.headAt = Date.now(); } return sha; });
+      headP = FS.headP;
+    }
     var p = headP.then(function(sha){
       if(!sha) return null;
-      return j(base + '/contents/' + path + '?ref=' + sha + '&t=' + Date.now()).then(function(c){
-        if(!c) return null;
-        if(c.content){
-          var t1 = ''; try{ t1 = b64d(c.content); }catch(e1){ t1 = ''; }
-          if(!t1) return null;
-          try{ return JSON.parse(t1); }catch(e2){ return null; }
-        }
-        if(!c.sha) return null;
-        return j(base + '/git/blobs/' + c.sha + '?t=' + Date.now()).then(function(b){
-          if(!b || !b.content) return null;
-          var t2 = ''; try{ t2 = b64d(b.content); }catch(e3){ t2 = ''; }
-          try{ return t2 ? JSON.parse(t2) : null; }catch(e4){ return null; }
-        });
-      });
+      var raw = 'https://raw.githubusercontent.com/' + GH_REPO + '/' + sha + '/' + String(path).replace(/^\/+/, '');
+      return admFreshFetchJson(raw, null, 8000);   /* SHA 고정 주소라 브라우저 캐시도 그대로 써도 된다 */
     }).catch(function(){ return null; });
     FS.cache[path] = { at: now, p: p };
     return p;
@@ -12459,7 +12480,7 @@ window.vividPushState = function(st, url){
         return api('/git/refs/heads/' + GH_BRANCH, {
           method: 'PATCH', headers: ghHeaders(),
           body: JSON.stringify({ sha: cm.sha, force: false })
-        }).then(function(){ FRESH_SHA = {}; return cm.sha; });
+        }).then(function(){ FRESH_SHA = {}; try{ admFreshStart(cm.sha); }catch(e0){} return cm.sha; });
       }).catch(function(e){
         var m = (e && e.message) || '';
         if(e && e.conflict) throw e;
@@ -12468,7 +12489,7 @@ window.vividPushState = function(st, url){
             /* 2026-12-07 개선 #2: 이미 반영된 내용이면 커밋을 새로 만들지 않고 그 head 를 돌려준다.
                2026-12-24: 아직 반영 전이면 옛 내용으로 다시 시도하지 않고 충돌로 돌려줘 최신 본문으로 다시 읽게 한다. */
             return alreadyApplied().then(function(applied){
-              if(applied){ FRESH_SHA = {}; return applied; }
+              if(applied){ FRESH_SHA = {}; try{ admFreshStart(applied); }catch(e0){} return applied; }
               var ce = new Error('다른 기기에서 먼저 저장했습니다 (' + m.slice(0, 80) + ')');
               ce.conflict = true;
               throw ce;
