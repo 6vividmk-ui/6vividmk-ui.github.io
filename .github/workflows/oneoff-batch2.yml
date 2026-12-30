@@ -1,0 +1,28 @@
+name: oneoff-batch2
+on:
+  push:
+    paths:
+      - '.github/workflows/oneoff-batch2.yml'
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Apply batch2
+        run: |
+          if git log -1 --pretty=%s | grep -q '^신발 60·의류 44건'; then echo "already applied - skip"; exit 0; fi
+          if [ ! -f tools/apply_batch2.py ]; then echo "script missing - skip"; exit 0; fi
+          python3 tools/apply_batch2.py
+          python3 tools/verify_feed.py
+          git config user.name "6vividmk-ui"
+          git config user.email "6.vividmk@gmail.com"
+          git add -A
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          echo "--- staged files ---"
+          git diff --cached --name-only | wc -l
+          git commit -m "신발 60·의류 44건(S9 선택) — 신발 sub 확정 60(운동화 24·샌들/슬리퍼 4·구두/로퍼 32) · 의류 sub 확정 11(하의 8·원피스 2·상의 1) · 의류 삭제 33(중복 13_266 포함) · ambiguous 3,860→3,756 · deleted.json 466→499 · edited.json 5,396→5,467 · meta 총 36,769→36,736(의류 5,669→5,636) · c/n/s-shoes/s-clothes/t/pi/nx 재생성 · p 스텁 33쪽 제거 · light/m 재생성"
+          git push
