@@ -5219,7 +5219,7 @@ window.vividPushState = function(st, url){
      가방 토트백·숄더백·크로스백·백팩 / 의류 아우터·원피스는 분류가 쌓인 뒤 다음 배포에 연다.
      값은 검색 색인(data/s-*.json) 11번째 칸 r[10] 에 적힌다. */
   var BAG_SUBS = ['숄더·크로스·토트', '클러치', '백팩'];
-  var CLOTHES_SUBS = ['아우터', '원피스', '상의', '하의'];
+  var CLOTHES_SUBS = ['아우터', '원피스', '상의', '하의', '셋업'];
   var SHOES_SUBS = ['운동화', '구두/로퍼', '부츠', '샌들/슬리퍼'];
   function itemSubsOf(group){
     if(group === BAG_GROUP) return BAG_SUBS;
@@ -6699,7 +6699,7 @@ window.vividPushState = function(st, url){
      파일/정보가 없으면(예전 데이터) 지금처럼 그룹 목록을 읽으며 subcatHit 로 거른다. */
   var SUB_SLUG = {
     bag: {'숄더·크로스·토트':'shoulder', '클러치':'clutch', '백팩':'backpack'},
-    clothes: {'아우터':'outer', '원피스':'onepiece', '상의':'top', '하의':'bottom'},
+    clothes: {'아우터':'outer', '원피스':'onepiece', '상의':'top', '하의':'bottom', '셋업':'setup'},
     shoes: {'운동화':'sneakers', '구두/로퍼':'loafer', '부츠':'boots', '샌들/슬리퍼':'sandal'}
   };
   function subListInfo(){
@@ -11169,7 +11169,7 @@ window.vividPushState = function(st, url){
   var AMB_PAGE = 40;
   var AMB_SUBS = {
     bag: ['숄더·크로스·토트', '클러치', '백팩'],
-    clothes: ['아우터', '원피스', '상의', '하의'],
+    clothes: ['아우터', '원피스', '상의', '하의', '셋업'],
     shoes: ['운동화', '구두/로퍼', '부츠', '샌들/슬리퍼']
   };
   var AMB_GROUP_LAB = { bag: '가방', clothes: '의류', shoes: '신발' };

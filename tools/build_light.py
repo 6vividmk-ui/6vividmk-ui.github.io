@@ -136,7 +136,7 @@ def main(root):
     # meta.light.sub[g][slug] = {n: 조각수, count: 건수} — index.html 의 subListInfo() 가 읽는다.
     SUB_SLUG = {
         'bag': {'숄더·크로스·토트': 'shoulder', '클러치': 'clutch', '백팩': 'backpack'},
-        'clothes': {'아우터': 'outer', '원피스': 'onepiece', '상의': 'top', '하의': 'bottom'},
+        'clothes': {'아우터': 'outer', '원피스': 'onepiece', '상의': 'top', '하의': 'bottom', '셋업': 'setup'},
         'shoes': {'운동화': 'sneakers', '구두/로퍼': 'loafer', '부츠': 'boots', '샌들/슬리퍼': 'sandal'},
     }
     SUB_CHUNK = 300
