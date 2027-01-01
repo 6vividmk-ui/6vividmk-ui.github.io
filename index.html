@@ -1262,37 +1262,6 @@ footer .copy{border-top:1px solid var(--line-soft);color:#6E6E78}
 .toast-big{background:rgba(18,18,22,.97);border:1px solid rgba(220,170,150,.4)}
 .toast-big .tb-t span{color:#C9C9D1}
 
-/* ============================================================================
-   12월 25일까지 가방 · 신발 10% 할인 이벤트 팝업 (지은님 지시)
-   ========================================================================== */
-.promo{position:fixed;inset:0;z-index:400;display:none;align-items:center;justify-content:center;padding:22px}
-.promo.on{display:flex;animation:promoFade .26s ease-out}
-.promo-dim{position:absolute;inset:0;background:rgba(4,4,6,.74);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
-.promo-card{position:relative;width:min(340px,100%);max-height:92vh;overflow:auto;outline:none;
-  background:linear-gradient(168deg,#17171B 0%,#0D0D10 100%);
-  border:1px solid rgba(220,170,150,.55);box-shadow:0 28px 70px rgba(0,0,0,.78);
-  padding:32px 22px 18px;text-align:center;animation:promoCard .34s cubic-bezier(.22,.61,.36,1)}
-.promo-card:before{content:"";position:absolute;left:18px;right:18px;top:10px;height:1px;
-  background:linear-gradient(90deg,transparent,rgba(220,170,150,.75),transparent)}
-.promo-card:after{content:"";position:absolute;left:18px;right:18px;bottom:10px;height:1px;
-  background:linear-gradient(90deg,transparent,rgba(220,170,150,.35),transparent)}
-.promo-x{position:absolute;top:8px;right:8px;width:36px;height:36px;display:grid;place-items:center;color:#8E8E98;font-size:14px;line-height:1}
-.promo-x:active{color:#EDEDF0}
-.promo-k{font-family:"Noto Sans KR",sans-serif;font-size:8.5px;letter-spacing:.4em;padding-left:.4em;color:var(--gold);text-transform:uppercase;font-weight:500}
-.promo-sub{margin:9px 0 0;font-family:"Cormorant Garamond",Georgia,serif;font-size:11px;letter-spacing:.3em;padding-left:.3em;color:#9C9A90;text-transform:uppercase}
-.promo-h{margin:12px 0 0;font-family:"Noto Serif KR",Georgia,serif;font-size:16.5px;line-height:1.7;color:#F7F3E9;font-weight:400}
-.promo-h b{display:block;margin-top:6px;font-family:"Cormorant Garamond","Noto Serif KR",Georgia,serif;font-size:23px;letter-spacing:.01em;color:var(--gold-hi);font-weight:500;line-height:1.35}
-.promo-d{margin:14px 0 0;font-size:11px;line-height:1.95;color:#B5B0A4;font-weight:300;letter-spacing:.01em}
-.promo-cta{display:flex;align-items:center;justify-content:center;gap:8px;margin:20px 0 0;padding:14px 16px;
-  background:var(--gold);color:#0B0A0B;font-size:11.5px;font-weight:700;letter-spacing:.05em}
-.promo-cta:active{background:var(--gold-hi)}
-.promo-cta svg{width:15px;height:15px;flex:none}
-.promo-ft{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:12px}
-.promo-ft button{font-size:9.5px;letter-spacing:.05em;color:#8E8E98;padding:7px 2px;border-bottom:1px solid transparent}
-.promo-ft button:active{color:var(--gold-hi);border-bottom-color:rgba(220,170,150,.5)}
-body.promo-open{overflow:hidden}
-@keyframes promoFade{from{opacity:0}to{opacity:1}}
-@keyframes promoCard{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
 /* ===== 2026-12-19 개선 ②: 최근 본 상품·찜 «비우기» 확인 창 =====
    «비우기»를 누르면 바로 지우지 않고 몇 개를 비울지 한 번 더 묻는다(취소/비우기). 색은 테마 변수만 쓴다. */
 .clr{position:fixed;inset:0;z-index:420;display:flex;align-items:center;justify-content:center;padding:22px;
@@ -1431,7 +1400,6 @@ body.admin-on .card .cnav-dots{top:auto;bottom:7px}
 }
 /* 상세 화면·라이트박스·모달·검색·서랍이 열리면 4버튼 바를 숨긴다 */
 body.detail-open .mbar{display:none}
-body.promo-open .mbar{display:none}
 @supports selector(body:has(a)){
   body:has(.lb:not([hidden])) .mbar,
   body:has(.qr:not([hidden])) .mbar,
@@ -1441,7 +1409,7 @@ body.promo-open .mbar{display:none}
 
 /* ===== 2026-12-18 개선안 3가지 (지은님 "123 다" 승인) =====
    ① 상세 상단 돋보기  ② 검색 결과 끝·0건 '사진으로 찾아드려요' 카톡 카드
-   ③ 사이즈 버튼 시인성 + '카톡 친구 추가하면 1만원 할인' 안내 클릭
+   ③ 사이즈 버튼 시인성 + '앱 다운받으면 1만원 할인' 안내 클릭
    색은 이 사이트의 테마 변수(--paper·--line·--accent·--gold·--ink·--muted)만 쓴다. */
 
 /* ① 상세 상단 돋보기 — 검색창(.sp)이 상세(z90)·하단 카톡바(z95)보다 위에 뜨게 한다 */
@@ -1493,7 +1461,7 @@ body.promo-open .mbar{display:none}
 .vs-chip.on{background:var(--gold);border-color:var(--gold-hi);color:#0B0A0B;font-weight:700;
   box-shadow:0 0 0 2px rgba(220,170,150,.32)}
 
-/* ③-2 '카톡 친구 추가하면 1만원 할인' 안내 — 누를 수 있는 버튼으로 */
+/* ③-2 '앱 다운받으면 1만원 할인' 안내 — 누를 수 있는 버튼으로 */
 .d-note{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
   font-family:inherit;text-align:left;cursor:pointer;border:1px solid rgba(220,170,150,.45);background:#1C1615;
   transition:border-color .15s,background .15s}
@@ -1727,27 +1695,6 @@ window.vividPushState = function(st, url){
   }catch(e){}
 };
 </script>
-
-<!-- 2026-12-10 지은님 지시: 12월 25일까지 가방 · 신발 10% 할인 이벤트 팝업
-     첫 방문 1회만 뜨고, [오늘 하루 보지 않기]는 그날 하루, [닫기]는 이번 접속 동안만 숨긴다. -->
-<div class="promo" id="promo" role="dialog" aria-modal="true" aria-labelledby="promoH" aria-describedby="promoD">
-  <div class="promo-dim" id="promoDim"></div>
-  <div class="promo-card" id="promoCard" tabindex="-1">
-    <button type="button" class="promo-x" id="promoX" aria-label="닫기">&#10005;</button>
-    <p class="promo-k">Holiday Event</p>
-    <p class="promo-sub">Vivid Selected Showroom</p>
-    <h2 class="promo-h" id="promoH">12월 25일까지<b>가방 &middot; 신발 10% 할인</b></h2>
-    <p class="promo-d" id="promoD">카카오톡 문의 시 전 가방 &middot; 신발 품목<br>10% 할인 혜택을 드려요.</p>
-    <a class="promo-cta" id="promoCta" href="https://vividmk.shop/kakao/" target="_blank" rel="noopener noreferrer">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3C6.9 3 2.8 6.2 2.8 10.2c0 2.5 1.6 4.7 4.1 6.2l-1 3.6c-.1.3.3.6.6.4l4.2-2.8c.4.1.9.1 1.3.1 5.1 0 9.2-3.2 9.2-7.5S17.1 3 12 3z"/></svg>
-      카톡으로 문의하기
-    </a>
-    <div class="promo-ft">
-      <button type="button" id="promoToday">오늘 하루 보지 않기</button>
-      <button type="button" id="promoClose">닫기</button>
-    </div>
-  </div>
-</div>
 
 <!-- 2027-01-01 지은님 지시: '1월 9일까지 의류 10% 세일' 첫 화면 팝업 (닫기 · 오늘 하루 보지 않기 · 한국시간 1/9 23:59:59 자동 종료) -->
 <div class="slp" id="salePop" role="dialog" aria-modal="true" aria-labelledby="salePopH" aria-describedby="salePopD">
@@ -5280,7 +5227,7 @@ window.vividPushState = function(st, url){
   var TOP_GROUPS = ['전체', '가방', '의류', '신발', '악세사리'];
   var ACC_TAB = '악세사리';                 /* 5번째 상단 탭 이름 (2026-12-06 개선 #2) */
   var ACC_TAB_LEGACY = '악세사리 외';        /* 12/06 오전 개편 때 쓰던 이름 — 옛 링크·해시도 받아 준다 */
-  var ACC_SUBS = ['지갑·파우치', '목걸이·반지·팔찌·브로치·귀걸이', '모자·머플러·장갑', '시계', '벨트·선글라스·키링'];
+  var ACC_SUBS = ['지갑·파우치', '주얼리', '모자·머플러·장갑', '시계', '벨트·안경·선글라스·키링'];
   /* 가방 탭 세부 품목(2026-12-07 개선 #2) — 2026-12-22 개선 ②로 가방·악세사리(지갑·모자·패션잡화 등) 탭의
      세부 품목 칩 줄은 모두 없앴다. 세부 분류 칩은 의류(전체·상의·하의)와 신발(전체·운동화)에만 둔다.
      검색 색인(data/s-clothes.json · data/s-shoes.json) 11번째 칸 r[10] = '상의'|'하의' / '운동화'. */
@@ -5301,8 +5248,8 @@ window.vividPushState = function(st, url){
   }
   /* 폰 폭(384px)에서도 5개가 한눈에 보이도록 세부 품목 버튼에만 쓰는 줄인 이름.
      누를 때 넘기는 값은 위의 실제 품목 이름 그대로라 META.groups 조회는 달라지지 않는다. */
-  var ACC_SUB_SHORT = {'지갑·파우치':'지갑·파우치', '목걸이·반지·팔찌·브로치·귀걸이':'주얼리',
-                       '모자·머플러·장갑':'모자·머플러', '시계':'시계', '벨트·선글라스·키링':'벨트·선글라스'};
+  var ACC_SUB_SHORT = {'지갑·파우치':'지갑·파우치', '주얼리':'주얼리',
+                       '모자·머플러·장갑':'모자·머플러', '시계':'시계', '벨트·안경·선글라스·키링':'벨트·안경·선글라스'};
   function accSubShort(label){ return ACC_SUB_SHORT[label] || label; }
   function isAccGroup(label){ return label === ACC_TAB || label === ACC_TAB_LEGACY || ACC_SUBS.indexOf(label) >= 0; }
   function accSubKeys(){
@@ -8454,12 +8401,12 @@ window.vividPushState = function(st, url){
         vsSizeHTML(p)+
         guideHTML(p)+
       '</div>'+
-      /* 2026-12-16 개선 #1·#6: 카톡 문의 줄에 '친구 추가 1만원 할인'을 넣고, 안내는 한 줄로 줄여
+      /* 2026-12-16 개선 #1·#6: 카톡 문의 줄에 '앱 다운받으면 1만원 할인'을 넣고, 안내는 한 줄로 줄여
          첫 상세 사진이 더 위에서 보이게 한다. */
       /* 2026-12-18 개선 #3: 안내 박스를 눌러도 아무 반응이 없어 할인·문의로 이어지지 않았다.
          누를 수 있는 버튼으로 바꾸고, 아래 bindDetail 에서 [카톡 문의]와 같은 동작을 건다. */
-      '<button type="button" class="d-note" id="dNote" aria-label="카톡 친구 추가하고 1만원 할인 받기 — 카톡 문의">'+
-        '<span class="dn-t"><b>카톡 친구 추가하면 1만원 할인</b> · 사진 함께 문의해 주세요</span>'+
+      '<button type="button" class="d-note" id="dNote" aria-label="앱 다운받으면 1만원 할인 받기 — 카톡 문의">'+
+        '<span class="dn-t"><b>앱 다운받으면 1만원 할인</b> · 사진 함께 문의해 주세요</span>'+
         '<span class="dn-a">카톡 문의<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 5l7 7-7 7"/></svg></span>'+
       '</button>'+
       '</div>'+
@@ -8773,7 +8720,7 @@ window.vividPushState = function(st, url){
   }
   /* 2026-12-19 개선 #1: 상세 하단 '다른 품목' 카드에 보이는 품목 이름만 짧게 줄인다.
      (상단 메뉴·목록·검색 필터의 분류 이름은 그대로 두고, 카드를 누를 때 이동하는 그룹 이름도 원래 이름을 쓴다) */
-  var XCAT_LABEL_SHORT = {'목걸이·반지·팔찌·브로치·귀걸이':'주얼리', '모자·머플러·장갑':'모자·머플러', '벨트·선글라스·키링':'패션잡화'};
+  var XCAT_LABEL_SHORT = {'주얼리':'주얼리', '모자·머플러·장갑':'모자·머플러', '벨트·안경·선글라스·키링':'패션잡화'};
   function xcatLabelOf(label){ return XCAT_LABEL_SHORT[label] || label; }
   function otherCatsOf(p){
     if(!META || !p || !p.b) return [];
@@ -14263,7 +14210,7 @@ window.vividPushState = function(st, url){
   /* 2026-12-20 개선 ③: 사진 «N장» 배지 · 최소 장수 미만 경고 · [그래도 올리기] 확인 단계
      고정규칙 25 «신상 수집·등록 시 사진 최소 장수» (2026-12-20 품목별 조정):
        - 가방(bag)·지갑(wallet)·의류(clothes)·신발(shoes) = 사진 8장부터
-       - 머플러·악세사리(모자·머플러·장갑 hat · 벨트·선글라스·키링 belt · 주얼리 jewelry · 시계 watch) = 사진 5장부터
+       - 머플러·악세사리(모자·머플러·장갑 hat · 벨트·안경·선글라스·키링 belt · 주얼리 jewelry · 시계 watch) = 사진 5장부터
      고른 카테고리(대분류)에 맞춰 기준이 바뀌고, 미만이면 그 자리에서 경고하고 한 번 더 확인받는다. */
   var AADD_MINP = 8;
   var AADD_MINP_ACC = 5;
@@ -14835,53 +14782,6 @@ window.vividPushState = function(st, url){
 })();
 </script>
 
-<script>
-/* 2026-12-10 지은님 지시: 12월 25일까지 가방 · 신발 10% 할인 이벤트 팝업
-   - 한국 시간 2026-12-25 23:59:59 까지만 자동 노출, 12/26 부터는 뜨지 않는다.
-   - 손님이 카톡으로 받은 상세 링크(#/p/...)로 바로 들어와도 첫 방문 1회는 뜨고,
-     [오늘 하루 보지 않기]는 그날 하루, [닫기]는 이번 접속(세션) 동안만 숨긴다.
-   - 관리자(?admin=1) 화면에서는 상품 작업을 막지 않도록 띄우지 않는다. */
-(function(){
-  "use strict";
-  var PROMO_END = new Date('2026-12-25T23:59:59+09:00').getTime();
-  function kstDay(){
-    var d = new Date(Date.now() + 9 * 3600 * 1000);
-    return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2);
-  }
-  function boot(){
-    try {
-      if (!(Date.now() <= PROMO_END)) return;                                  /* 12/26 부터는 자동으로 사라짐 */
-      if (/[?&]admin=1(&|$)/.test(location.search)) return;                     /* 관리자 화면은 방해하지 않음 */
-      var el = document.getElementById('promo');
-      if (!el) return;
-      var today = kstDay();
-      try { if (localStorage.getItem('vivid_promo_hide') === today) return; } catch(e) {}
-      try { if (sessionStorage.getItem('vivid_promo_seen') === '1') return; } catch(e) {}
-      try { sessionStorage.setItem('vivid_promo_seen', '1'); } catch(e) {}
-
-      var body = document.body, lastFocus = document.activeElement;
-      function hide(){ el.classList.remove('on'); body.classList.remove('promo-open'); if(window.VIVID_OVL) VIVID_OVL.close('promo'); }
-      function show(){
-        el.classList.add('on'); body.classList.add('promo-open'); if(window.VIVID_OVL) VIVID_OVL.open('promo', hide);
-        var c = document.getElementById('promoCard');
-        if (c && c.focus) { try { c.focus({preventScroll:true}); } catch(e){} }
-      }
-      document.getElementById('promoX').addEventListener('click', hide);
-      document.getElementById('promoClose').addEventListener('click', hide);
-      document.getElementById('promoDim').addEventListener('click', hide);
-      document.getElementById('promoToday').addEventListener('click', function(){
-        try { localStorage.setItem('vivid_promo_hide', kstDay()); } catch(e) {}
-        hide();
-      });
-      document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape') hide(); });
-      /* 상세 화면(카톡으로 받은 링크)으로 바로 들어와도 팝업이 위에 뜨도록 화면에 그린 뒤 살짝 늦춰 띄운다 */
-      setTimeout(show, 420);
-    } catch(e) {}
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
-})();
-</script>
 <script>
 /* 2026-12-27: 홈 화면에 앱 추가(PWA) + 다운받으면 1만원 할인
    - 갤럭시/안드로이드에서 설치창(beforeinstallprompt)을 잡아 두었다가 '앱 추가'를 누르면 바로 띄운다.
