@@ -11223,6 +11223,13 @@ window.vividPushState = function(st, url){
       '#admAmb .aa-b{flex:1 1 auto;min-width:62px;min-height:34px;border:1px solid #3a3a3a;border-radius:6px;background:#202020;color:#f0f0f0;font-size:11px;font-weight:600;padding:0 8px;touch-action:manipulation}' +
       '#admAmb .aa-b:active{background:#f0c419;color:#151515}' +
       '#admAmb .aa-b[disabled]{opacity:.4}' +
+      /* 2027-01-02 지은님 지시("애매한 분류에 삭제버튼 넣어줘"): 카드 하단 액션 줄의 빨간 [삭제] 버튼 */
+      '#admAmb .aa-act{display:flex;justify-content:flex-end;align-items:center;margin-top:5px}' +
+      '#admAmb .aa-del{flex:none;min-width:66px;min-height:36px;padding:0 12px;border:1px solid #e05545;border-radius:6px;background:#c0392b;color:#fff;font-size:11px;font-weight:700;letter-spacing:.04em;touch-action:manipulation;-webkit-tap-highlight-color:transparent}' +
+      '#admAmb .aa-del:active{background:#9c2a1e}' +
+      '#admAmb .aa-del[disabled]{opacity:.45}' +
+      /* «애매한 분류» 패널(z-index 100002) 위에서도 삭제 확인창(#admConfirm, 10000)이 보이게 올린다 */
+      'body.admamb-open #admConfirm{z-index:100020}' +
       '#admAmb .aa-more{display:block;width:100%;margin:12px 0 2px;min-height:42px;border:1px solid #3a3a3a;border-radius:8px;background:#202020;color:#f0c419;font-size:12.5px;font-weight:700;touch-action:manipulation}' +
       '#admAmb .aa-empty{padding:26px 6px;text-align:center;color:#9a9a9a;font-size:12px;line-height:1.7}' +
       '#admAmb .ab-ft{padding:9px 14px 12px;border-top:1px solid #262626;font-size:10.5px;color:#8a8a8a;line-height:1.6}' +
@@ -11275,7 +11282,7 @@ window.vividPushState = function(st, url){
           '<button type="button" class="ab-x" id="ambClose" aria-label="닫기">✕</button></div>' +
         '<div class="ab-tabs" id="ambTabs"></div>' +
         '<div class="ab-bd" id="ambBody"><div class="aa-empty">불러오는 중…</div></div>' +
-        '<div class="ab-ft">※ 관리자(?admin=1)에서만 열립니다. 상품 사진·상품명·원문(본문)을 보고 세부 카테고리 버튼을 한 번 누르면 바로 저장됩니다 · 사진을 누르면 크게 봅니다 · data/s-*.json 11번째 칸 + edited.json sub · 커밋 후 남은 목록에서 빠집니다.</div>' +
+        '<div class="ab-ft">※ 관리자(?admin=1)에서만 열립니다. 상품 사진·상품명·원문(본문)을 보고 세부 카테고리 버튼을 한 번 누르면 바로 저장됩니다 · 사진을 누르면 크게 봅니다 · data/s-*.json 11번째 칸 + edited.json sub · 커밋 후 남은 목록에서 빠집니다 · [삭제]는 확인 후 상품을 삭제합니다.</div>' +
       '</div>';
     document.body.appendChild(box);
     AMB.panel = box;
@@ -11316,13 +11323,22 @@ window.vividPushState = function(st, url){
       if(e.target === box){ ambClose(); return; }
       var ph = e.target.closest ? e.target.closest('.aa-ph') : null;
       if(ph && ph.getAttribute('data-az')){ e.preventDefault(); e.stopPropagation(); dismissKeyboard(); ambZoomOpen(ph.getAttribute('data-az')); return; }
-      var near = e.target.closest ? e.target.closest('#ambClose, #ambReload, #ambMore, .ab-tab, .aa-b') : null;
+      var near = e.target.closest ? e.target.closest('#ambClose, #ambReload, #ambMore, .ab-tab, .aa-b, .aa-del') : null;
       if(!near) return;
       e.preventDefault(); e.stopPropagation(); dismissKeyboard();
       if(near.id === 'ambClose'){ ambClose(); return; }
       if(near.id === 'ambReload'){ AMB.loaded = false; ambLoad(); return; }
       if(near.id === 'ambMore'){ AMB.shown = (AMB.shown || 0) + AMB_PAGE; ambRender(true); return; }
       if(near.classList.contains('ab-tab')){ AMB.filter = near.getAttribute('data-g') || 'all'; ambRender(); return; }
+      if(near.classList.contains('aa-del')){
+        /* 2027-01-02: 카드의 빨간 [삭제] — 같은 상품(상품ID 우선, 없으면 상품번호)을 «애매한 분류» 목록에서 찾아 삭제 */
+        var dpid = near.getAttribute('data-i'), dd = near.getAttribute('data-d');
+        var dit = null;
+        AMB.list.forEach(function(x){ if(dpid && String(x.i) === String(dpid)) dit = x; });
+        if(!dit && dd) AMB.list.forEach(function(x){ if(String(x.d == null ? '' : x.d).trim() === String(dd).trim()) dit = x; });
+        if(dit) ambDelete(dit);
+        return;
+      }
       if(near.classList.contains('aa-b')){
         var pid = near.getAttribute('data-i'), sub = near.getAttribute('data-sub'), g = near.getAttribute('data-g');
         var it = null;
@@ -11446,6 +11462,7 @@ window.vividPushState = function(st, url){
         '<div class="aa-btns">' + subs.map(function(x){
           return '<button type="button" class="aa-b" data-sub="' + esc(x) + '" data-g="' + esc(g) + '" data-i="' + esc(String(p.i || it.i || '')) + '">' + esc(x) + '</button>';
         }).join('') + '</div>' +
+        '<div class="aa-act"><button type="button" class="aa-del" data-i="' + esc(String(p.i || it.i || '')) + '" data-d="' + esc(String(it.d || p.d || '').trim()) + '" aria-label="상품 삭제">삭제</button></div>' +
       '</div></div>';
   }
   /* 2026-12-25 수리: 3,975건을 한꺼번에 그리면 모바일 메인 스레드가 얼어 버튼이 안 눌린다.
@@ -11631,6 +11648,69 @@ window.vividPushState = function(st, url){
       if(/\b(401|403)\b/.test(m)) m += ' — 토큰 권한(Contents: Read and write)과 만료를 확인해 주세요.';
       adminMsg('세부 분류 저장 실패: ' + m);
       showToast('저장 실패 — 위 관리자 바를 확인해 주세요');
+    });
+  }
+
+  /* 2027-01-02 지은님 지시("애매한 분류에 삭제버튼 넣어줘"): «애매한 분류» 카드의 빨간 [삭제].
+     기존 관리자 삭제 로직(확인창 adminConfirm → adminDeleteRun → adminDeleteMany)을 그대로 재사용한다.
+     확인을 누르면 이 목록에서 카드를 먼저 빼고 상단 건수도 바로 줄인 뒤, 직렬 저장 큐가 한 커밋으로
+     삭제한다(deleted.json·청크·검색 색인·meta·data/ambiguous.json). 실패하면 뺐던 카드를 제자리에 되돌린다. */
+  function ambDelete(it){
+    if(!it) return;
+    var p = it.p || { i: it.i, d: it.d, s: it.g, x: it.x };
+    var code = String(p.d || p.i || '').trim();
+    if(!code) return;
+    if(AMB.busy[code]) return;
+    if(!admToken()){ adminNeedToken(); return; }
+    dismissKeyboard();
+    adminConfirm(p, function(){ ambDeleteRun(it, p, code); });
+  }
+  function ambDeleteRun(it, p, code){
+    if(AMB.busy[code]) return;
+    AMB.busy[code] = 1;
+    var pid = String(p.i || ''), d = String(p.d || '').trim();
+    function ambMatch(x){ return (pid && String(x.i) === pid) || (d && String(x.d == null ? '' : x.d).trim() === d); }
+    /* 화면에서 먼저 뺀다 — 기다리지 않고 바로 다음 항목으로 넘어간다(ambSet 과 같은 방식) */
+    var removed = [], pos0 = -1;
+    AMB.list.forEach(function(x, ix){
+      if(ambMatch(x)){ if(pos0 < 0) pos0 = ix; removed.push(x); }
+    });
+    AMB.list = AMB.list.filter(function(x){ return !ambMatch(x); });
+    AMB.pending = (AMB.pending || 0) + 1;
+    ambRemoveDom(pid, d);
+    ambChromePaint();
+    adminMsg('삭제 저장 중… ' + (p.n || code));
+    function ambDeleteBack(){
+      var still = {};
+      AMB.list.forEach(function(x){ still[String(x.i) + '|' + String(x.d)] = 1; });
+      for(var r = removed.length - 1; r >= 0; r--){
+        var it0 = removed[r];
+        if(still[String(it0.i) + '|' + String(it0.d)]) continue;
+        var at = (pos0 >= 0 && pos0 <= AMB.list.length) ? pos0 : 0;
+        AMB.list.splice(at, 0, it0);
+      }
+      ambRender(true);
+    }
+    var pr = null;
+    try{ pr = adminDeleteRun(p, d, null); }catch(err){ pr = Promise.reject(err); }
+    Promise.resolve(pr).then(function(sha){
+      delete AMB.busy[code];
+      AMB.pending = Math.max(0, (AMB.pending || 1) - 1);
+      if(!sha){
+        /* adminDeleteMany 가 실패를 관리자 바·토스트로 알렸다 — 뺐던 카드를 제자리에 되돌린다 */
+        ambDeleteBack();
+        ambChromePaint();
+        return;
+      }
+      AMB.list = AMB.list.filter(function(x){ return !ambMatch(x); });
+      ambRemoveDom(pid, d);
+      ambChromePaint();
+    }, function(e){
+      delete AMB.busy[code];
+      AMB.pending = Math.max(0, (AMB.pending || 1) - 1);
+      ambDeleteBack();
+      ambChromePaint();
+      adminFail('삭제', e);
     });
   }
 
@@ -12597,7 +12677,7 @@ window.vividPushState = function(st, url){
     var codes = items.map(function(x){ return String(x.d || x.pid); });
     var delIds = {}, delCodes = {};
     items.forEach(function(x){ delIds[String(x.pid || x.p.i || '')] = 1; if(x.d) delCodes[String(x.d)] = 1; });
-    var delMain = null, delIdsJson = null, chunks = {}, idxFiles = {}, metaFile = null;
+    var delMain = null, delIdsJson = null, chunks = {}, idxFiles = {}, metaFile = null, ambFile = null;
     adminMsg('일괄 삭제 중… (1/4 삭제 목록·원본 보관)');
     /* 2026-12-24 수리: 모든 파일을 커밋 직전 최신 head 의 blob(ghJsonGetFresh)으로 읽는다 —
        contents API 캐시·raw CDN 지연으로 옛 사본을 읽어 방금 한 분류·이동·삭제를 되돌리던 문제를 막는다. */
@@ -12681,6 +12761,24 @@ window.vividPushState = function(st, url){
       }));
     }).then(function(){
       adminMsg('일괄 삭제 중… (4/4 상품 수·커밋)');
+      /* 2027-01-02: «애매한 분류»에서 지운 상품이 목록(data/ambiguous.json)에 남으면 새로고침 뒤 사진·이름 없는
+         빈 줄로 다시 뜬다 — 삭제와 같은 커밋에서 이 상품 항목도 뺀다. */
+      return ghJsonGetFresh('data/ambiguous.json').then(function(af){
+        if(!af || !af.data || !af.data.items || !af.data.items.length) return null;
+        var ao = af.data;
+        var before = ao.items.length;
+        ao.items = ao.items.filter(function(x){
+          x = x || {};
+          var xi = String(x.i == null ? '' : x.i).trim(), xd = String(x.d == null ? '' : x.d).trim();
+          return !(xi && delIds[xi]) && !(xd && delCodes[xd]);
+        });
+        if(ao.items.length !== before){
+          ao.updated = new Date().toISOString();
+          ambFile = { path: 'data/ambiguous.json', content: JSON.stringify(ao) };
+        }
+        return null;
+      });
+    }).then(function(){
       return ghJsonGetFresh('data/meta.json').then(function(f){
         if(!f || !f.data) return null;
         var m = f.data;
@@ -12703,6 +12801,7 @@ window.vividPushState = function(st, url){
                    { path: 'data/deleted-ids.json', content: delIdsJson }];
       Object.keys(chunks).forEach(function(key){ files.push(chunks[key]); });
       Object.keys(idxFiles).forEach(function(gk){ files.push(idxFiles[gk]); });
+      if(ambFile) files.push(ambFile);
       if(metaFile) files.push(metaFile);
       return ghCommit(files, 'Data: delete ' + codes.length + ' post(s) ' + codes.slice(0,6).join(',') +
         (codes.length > 6 ? ' …' : '') + ' (admin)');
